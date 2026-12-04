@@ -27,6 +27,12 @@ servers:
           class error
       - name: prometheus
         parameters: 0.0.0.0:9153
+      # In-cluster clients reach smtp-relay by the name on its Let's Encrypt
+      # certificate, so STARTTLS verifies. Only pods see this; the relay stays
+      # ClusterIP. The bootstrap helmfile reads this file unsubstituted, so the
+      # rule is inert until Flux renders it.
+      - name: rewrite
+        parameters: name exact smtp.${SECRET_DOMAIN} smtp-relay.default.svc.cluster.local answer auto
       - name: kubernetes
         parameters: cluster.local in-addr.arpa ip6.arpa
         configBlock: |-
