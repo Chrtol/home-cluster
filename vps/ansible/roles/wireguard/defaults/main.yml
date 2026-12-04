@@ -9,6 +9,11 @@ wireguard_listen_port: 51820
 wireguard_private_key: ""
 wireguard_home_public_key: ""
 
+# Symmetric key mixed into the handshake, so the tunnel stays confidential even
+# if Curve25519 falls. Must equal the "Pre-shared key" on the OPNsense peer;
+# empty leaves it out of the config.
+wireguard_home_preshared_key: ""
+
 # Home hosts (CIDRs) that SSH to the VPS over the tunnel; set from 1Password.
 # Only lets the VPS reply: OPNsense has no WG0 rule toward them, so the VPS can
 # never open a connection.

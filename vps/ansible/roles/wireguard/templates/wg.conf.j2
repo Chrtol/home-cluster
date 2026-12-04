@@ -7,5 +7,8 @@ PrivateKey = {{ wireguard_private_key }}
 # Home (OPNsense)
 [Peer]
 PublicKey = {{ wireguard_home_public_key }}
+{% if wireguard_home_preshared_key %}
+PresharedKey = {{ wireguard_home_preshared_key }}
+{% endif %}
 AllowedIPs = {{ wireguard_home_allowed_ips | join(', ') }}
 PersistentKeepalive = {{ wireguard_home_keepalive }}

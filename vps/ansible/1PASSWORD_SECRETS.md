@@ -9,6 +9,10 @@ This document lists all the 1Password secrets required for VPS deployment via Gi
 - `VPS_SSH_PORT` - SSH port (default: 22)
 - `VPS_SSH_PRIVATE_KEY` - SSH private key for VPS access
 - `VPS_SSH_USER` - SSH username
+- `VPS_WIREGUARD_PRIVATE_KEY` - VPS end of the WireGuard tunnel
+- `VPS_WG_HOME_PUBLIC_KEY` - OPNsense peer's public key
+- `VPS_WG_HOME_PRESHARED_KEY` - WireGuard pre-shared key (`wg genpsk`); must match the OPNsense peer's "Pre-shared key". The field must exist before the workflow runs, or the secrets step fails
+- `VPS_WG_SSH_CLIENTS` - Comma-separated home CIDRs allowed to SSH over the tunnel
 
 ### 2. Traefik Proxy Configuration (Vault: `Lab`, Item: `vps-proxy`)
 

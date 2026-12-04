@@ -12,8 +12,30 @@ spec:
     - group: gateway.networking.k8s.io
       kind: Gateway
       name: internal
+  tls:
+    # Hybrid post-quantum key exchange first; clients without ML-KEM fall back.
+    ecdhCurves:
+      - X25519MLKEM768
+      - X25519
+      - P-256
   timeout:
     http:
       # Time to wait for the client to send the complete request body
       # Extended for large video/photo uploads over slow WiFi connections
       requestReceivedTimeout: 900s  # 15 minutes for large files
+---
+# The VPS Traefik is this gateway's client; it already offers X25519MLKEM768.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: external-gateway-client-policy
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: external
+  tls:
+    ecdhCurves:
+      - X25519MLKEM768
+      - X25519
+      - P-256

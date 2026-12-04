@@ -66,6 +66,7 @@ jobs:
           # WireGuard tunnel (the home private key belongs to OPNsense; not loaded here)
           VPS_WG_PRIVATE_KEY: "op://Lab/vps-wireguard/VPS_WIREGUARD_PRIVATE_KEY"
           VPS_WG_HOME_PUBLIC_KEY: "op://Lab/vps-wireguard/VPS_WG_HOME_PUBLIC_KEY"
+          VPS_WG_HOME_PRESHARED_KEY: "op://Lab/vps-wireguard/VPS_WG_HOME_PRESHARED_KEY"
           VPS_WG_SSH_CLIENTS: "op://Lab/vps-wireguard/VPS_WG_SSH_CLIENTS"
 
           # Traefik Configuration

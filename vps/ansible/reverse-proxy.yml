@@ -35,6 +35,7 @@
     # WireGuard tunnel keys from 1Password
     wireguard_private_key: "{{ lookup('env', 'VPS_WG_PRIVATE_KEY') }}"
     wireguard_home_public_key: "{{ lookup('env', 'VPS_WG_HOME_PUBLIC_KEY') }}"
+    wireguard_home_preshared_key: "{{ lookup('env', 'VPS_WG_HOME_PRESHARED_KEY') | default('', true) }}"
     # Comma-separated CIDRs; kept out of the repo like DESKTOP_LAN_IP in cluster-secrets.
     wireguard_ssh_clients: "{{ lookup('env', 'VPS_WG_SSH_CLIENTS').split(',') | map('trim') | select | list }}"
 
