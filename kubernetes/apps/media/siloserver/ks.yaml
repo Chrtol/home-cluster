@@ -49,6 +49,7 @@ spec:
   path: ./kubernetes/apps/media/siloserver/app
   components:
     - ../../../../components/cnpg
+    - ../../../../components/dragonfly
     - ../../../../components/ceph-rbd
   postBuild:
     substitute:

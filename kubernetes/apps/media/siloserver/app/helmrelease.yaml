@@ -20,6 +20,8 @@ spec:
   valuesFrom:
     - kind: ConfigMap
       name: ${APP}-cnpg-values
+    - kind: ConfigMap
+      name: ${APP}-dragonfly-values
   values:
     controllers:
       siloserver:
@@ -43,9 +45,18 @@ spec:
               PORT: &port 8080
               JF_PORT: &jfPort 8096
               ABS_PORT: &absPort 13378
+              # What clients are told to connect to; the in-pod defaults are 127.0.0.1
+              SILO_PUBLIC_URL: https://silo.${SECRET_DOMAIN}
+              SILO_JELLYFIN_PUBLIC_URL: https://silo-jf.${SECRET_DOMAIN}
               HOME: /tmp
               SILO_PLUGIN_CACHE_DIR: /tmp/silo-plugins
               SILO_METRICS_LISTEN: :9091
+              # Recommendations on the capped Gemini project. The first stored vector
+              # locks the model: changing it later wipes and re-embeds everything.
+              SILO_CONFIG: '{"apiVersion":1,"ai_providers":{"gemini":{"type":"gemini","api_key":{"fromEnv":"SILO_GEMINI_API_KEY"}}}}'
+              SILO_RECOMMENDATIONS_ENABLED: "true"
+              SILO_RECOMMENDATIONS_PROVIDER: gemini
+              SILO_RECOMMENDATIONS_MODEL: gemini-embedding-001
               # Shared CNPG cluster: Silo must never ALTER SYSTEM it
               POSTGRES_TUNE: "off"
             envFrom:
