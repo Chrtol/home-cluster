@@ -19,6 +19,13 @@ stringData:
     metadata:
       name: ${APP}-proxy-groups
     entries:
+      # Apply the chart's blueprint first so the Application the bindings !Find
+      # exists on a first deploy; see the same entry in oidc-application.
+      - model: authentik_blueprints.metaapplyblueprint
+        attrs:
+          identifiers:
+            name: ${APP}-proxy-authentik-application
+          required: true
       - model: authentik_core.group
         id: app-users
         identifiers:

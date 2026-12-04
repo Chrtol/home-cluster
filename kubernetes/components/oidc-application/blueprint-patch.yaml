@@ -26,6 +26,18 @@ stringData:
     metadata:
       name: ${APP}-oidc-grant-types
     entries:
+      # Apply the chart's blueprint first, inline. On a new app Flux creates this
+      # Secret before the HelmRelease renders the chart's, so this blueprint used to
+      # run against a provider and application that did not exist yet and fail; it
+      # only healed on the hourly re-apply (siloserver lost an hour to it).
+      # required: true turns "chart blueprint not discovered yet" into a failure, and
+      # a failed blueprint keeps no last_applied_hash, so the discovery that the
+      # chart's file triggers re-runs this one, now with the dependency in place.
+      - model: authentik_blueprints.metaapplyblueprint
+        attrs:
+          identifiers:
+            name: ${APP}-oidc-authentik-application
+          required: true
       - model: authentik_providers_oauth2.OAuth2Provider
         # Match the provider the chart's blueprint created, and patch it in place.
         identifiers:
