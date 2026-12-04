@@ -53,7 +53,13 @@ spec:
               SILO_METRICS_LISTEN: :9091
               # Recommendations on the capped Gemini project. The first stored vector
               # locks the model: changing it later wipes and re-embeds everything.
-              SILO_CONFIG: '{"apiVersion":1,"ai_providers":{"gemini":{"type":"gemini","api_key":{"fromEnv":"SILO_GEMINI_API_KEY"}}}}'
+              # Also installs the OIDC plugin and binds it to authentik. Access is gated
+              # by the authentik application's group bindings; admin_groups promotes.
+              SILO_CONFIG: '{"apiVersion":1,"ai_providers":{"gemini":{"type":"gemini","api_key":{"fromEnv":"SILO_GEMINI_API_KEY"}}},"plugins":{"silo.auth.oidc":{"config":{"display_name":{"value":"authentik"},"connection":{"issuer_url":"https://sso.${SECRET_DOMAIN}/application/o/siloserver/","client_id":"siloserver","client_secret":{"fromEnv":"SILO_OIDC_CLIENT_SECRET"}},"access":{"admin_groups":"media-admins\nauthentik Admins"}},"auth_binding":{"capability_id":"oidc","enabled":true}}}}'
+              SILO_OIDC_CLIENT_SECRET:
+                secretKeyRef:
+                  name: siloserver-oidc-authentik-application
+                  key: clientSecret
               SILO_RECOMMENDATIONS_ENABLED: "true"
               SILO_RECOMMENDATIONS_PROVIDER: gemini
               SILO_RECOMMENDATIONS_MODEL: gemini-embedding-001

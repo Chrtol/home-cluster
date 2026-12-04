@@ -15,6 +15,8 @@
 #                        accepts the stock "authentik default OAuth Mapping: OpenID
 #                        '<x>'" scope words - see the note on the scopes list below.
 #                      OIDC_SECRET_NAMESPACE (defaults to security - set to app namespace for direct secret access)
+#                      OIDC_CLIENT_ID - a fixed client ID instead of a generated one. Set it
+#                        before the first deploy; changing it later breaks existing logins.
 #                      OIDC_REDIRECT_URI - the full primary callback URI, independent
 #                        of SUBDOMAIN (which still controls the application launch URL).
 #                      OIDC_CLIENT_SUBDOMAIN / OIDC_CLIENT_DOMAIN / OIDC_CLIENT_PATH
@@ -43,12 +45,11 @@
 #   - Group: bp-${APP}-users
 #   - Secret: ${APP}-oidc-authentik-application (in OIDC_SECRET_NAMESPACE)
 #
-# The provider emits only the openid/email/profile claims (no `groups`). Apps whose
-# native config gates admin/access by group therefore can't match on this provider
-# as-is; add a `groups` scope mapping via a per-app blueprint patch (see the
-# grant_types patch pattern in blueprint-patch.yaml) if you need it. The wrenix
-# chart's static scopes list can't take colon/apostrophe-laden envsubst defaults,
-# so that extra belongs in a patch, not a component variable.
+# The provider emits the openid/email/profile claims. The stock 'profile' mapping
+# already includes `groups` (the user's authentik group names), so apps can gate
+# access/admin on group names. Any other custom claim needs a per-app blueprint patch
+# (see the grant_types pattern in blueprint-patch.yaml): the wrenix chart's static
+# scopes list can't take colon/apostrophe-laden envsubst defaults.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -87,7 +88,10 @@ spec:
           # upstream's own reference realm). Defaulting to confidential keeps every
           # existing app on this component exactly as it was.
           clientType: "${OIDC_CLIENT_TYPE:=confidential}"
-          # clientID and clientSecret are auto-generated and stored in ${APP}-oidc-authentik-application secret
+          # clientID and clientSecret are auto-generated and stored in ${APP}-oidc-authentik-application secret.
+          # OIDC_CLIENT_ID pins the client ID for apps that need it as a literal in
+          # their own config (Silo). Empty keeps the generated or stored value.
+          clientID: "${OIDC_CLIENT_ID:=}"
           redirectURL:
           # The OAuth client's callback may differ from the application's launch
           # URL. A full URI takes precedence over the existing split host settings.

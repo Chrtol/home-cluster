@@ -229,7 +229,8 @@ Creates an Authentik OIDC provider + application via blueprint, a
 Required: `APP`, `SUBDOMAIN`, `GROUP` (Authentik UI category), `DESCRIPTION`,
 `REDIRECT_PATH`. Optional: `DISPLAY_NAME` (defaults `${APP}`), `ICON_URL`,
 `OIDC_SECRET_NAMESPACE` (defaults `security`; set to the app namespace for
-direct secret access). Callback settings:
+direct secret access), `OIDC_CLIENT_ID` (a fixed client ID for apps that need it
+as a literal, such as Silo; set it before the first deploy). Callback settings:
 
 | Variable | Purpose and default |
 | --- | --- |
@@ -308,7 +309,10 @@ OAuth setup. Clients that need refresh tokens should also set
 `OIDC_EXTRA_SCOPE: offline_access` and request that scope during login; Mealie
 MCP already does so.
 
-Do NOT try to add a `groups` claim or an inherited admin group via component
+The stock `profile` scope already sends a `groups` claim with the user's
+authentik group names, so apps can gate access or admin on group names as-is.
+
+Do NOT try to add another claim or an inherited admin group via component
 variables: the wrenix chart's static `scopes`/`groups` lists can't take
 colon/apostrophe-laden envsubst defaults (it breaks the Flux postBuild render with
 `YAMLToJSON: did not find expected key`). Add those through a per-app blueprint

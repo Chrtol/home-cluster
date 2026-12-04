@@ -51,9 +51,21 @@ spec:
     - ../../../../components/cnpg
     - ../../../../components/dragonfly
     - ../../../../components/ceph-rbd
+    - ../../../../components/oidc-application
   postBuild:
     substitute:
       APP: *app
+      DISPLAY_NAME: Silo
+      GROUP: Media
+      SUBDOMAIN: silo
+      DESCRIPTION: Media server (testing as a Plex alternative)
+      # Silo's stable callback; deployment-declared bindings use it by default
+      REDIRECT_PATH: /api/v2/auth/oauth/callback
+      OIDC_SECRET_NAMESPACE: *namespace
+      OIDC_ACCESS_GROUP: media-users
+      # Silo's deployment document refuses a secret reference for client_id, so it
+      # has to be a literal; pin it instead of letting the chart generate one
+      OIDC_CLIENT_ID: *app
       CEPH_RBD_CAPACITY: 20Gi
       DB_OP_ITEM: *app
       DB_PASS_FIELD: SILO_POSTGRES_PASS
