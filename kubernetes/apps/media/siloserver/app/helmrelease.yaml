@@ -48,6 +48,10 @@ spec:
               # What clients are told to connect to; the in-pod defaults are 127.0.0.1
               SILO_PUBLIC_URL: https://silo.${SECRET_DOMAIN}
               SILO_JELLYFIN_PUBLIC_URL: https://silo-jf.${SECRET_DOMAIN}
+              # The local route: native apps learn this over the public URL, then use
+              # it as https with Silo's own pinned key, so it must reach the pod direct
+              # (the LB below), not through Envoy. The http scheme is correct here.
+              SILO_LOCAL_URL: http://10.0.30.71:8080
               HOME: /tmp
               SILO_PLUGIN_CACHE_DIR: /tmp/silo-plugins
               SILO_METRICS_LISTEN: :9091
@@ -136,6 +140,16 @@ spec:
             port: *absPort
           metrics:
             port: 9091
+      # API port only, for SILO_LOCAL_URL; the Jellyfin, ABS and metrics ports stay
+      # cluster-internal.
+      local:
+        controller: siloserver
+        type: LoadBalancer
+        annotations:
+          lbipam.cilium.io/ips: 10.0.30.71
+        ports:
+          http:
+            port: *port
     serviceMonitor:
       app:
         service:
@@ -143,10 +157,15 @@ spec:
         endpoints:
           - port: metrics
     route:
+      # No silo-local route: Silo builds every SSO callback and redirect from the
+      # one server-wide public URL, not the request host, so a second hostname
+      # could never hold a browser session. Home browsers hairpin via the VPS.
       app:
+        annotations:
+          external-dns.alpha.kubernetes.io/target: external.${SECRET_DOMAIN}
         hostnames: ["silo.${SECRET_DOMAIN}"]
         parentRefs:
-          - name: internal
+          - name: external
             namespace: network
             sectionName: https
         rules:
