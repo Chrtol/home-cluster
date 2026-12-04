@@ -47,7 +47,7 @@ spec:
               - key: app.kubernetes.io/name
                 operator: In
                 values: [outline, reptile-tracker, paperless, postiz]
-        # media: tracearr, immich
+        # media: tracearr, immich, siloserver
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: media
@@ -55,7 +55,7 @@ spec:
             matchExpressions:
               - key: app.kubernetes.io/name
                 operator: In
-                values: [tracearr, immich]
+                values: [tracearr, immich, siloserver]
         # security: authentik (uses dragonfly as its cache/broker)
         - namespaceSelector:
             matchLabels:
