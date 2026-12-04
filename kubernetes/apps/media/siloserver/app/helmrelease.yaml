@@ -1,0 +1,169 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: siloserver
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  valuesFrom:
+    - kind: ConfigMap
+      name: ${APP}-cnpg-values
+  values:
+    controllers:
+      siloserver:
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          # Silo drains in-flight playback on stop
+          terminationGracePeriodSeconds: 120
+        containers:
+          app:
+            # The image is the omnibus build (bundled Postgres/Redis/Meilisearch under
+            # s6, which needs root). Starting the binary directly skips all of that.
+            command: ["silo"]
+            image:
+              repository: ghcr.io/silo-server/silo-server
+              tag: latest@sha256:d9d76a5fb972b0e3188c1882492d69b212229309449f0c7dcddca1bfc4394ddb
+            env:
+              TZ: ${SECRET_TIMEZONE}
+              MODE: integrated
+              PORT: &port 8080
+              JF_PORT: &jfPort 8096
+              ABS_PORT: &absPort 13378
+              HOME: /tmp
+              SILO_PLUGIN_CACHE_DIR: /tmp/silo-plugins
+              SILO_METRICS_LISTEN: :9091
+              # Shared CNPG cluster: Silo must never ALTER SYSTEM it
+              POSTGRES_TUNE: "off"
+            envFrom:
+              - secretRef:
+                  name: siloserver-secret
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: *port
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/ready
+                    port: *port
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: *port
+                  # First start runs migrations
+                  periodSeconds: 10
+                  failureThreshold: 150
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 200m
+                memory: 1Gi
+              limits:
+                gpu.intel.com/i915: 1
+                memory: 8Gi
+    defaultPodOptions:
+      enableServiceLinks: false
+      labels:
+        gpu.home.arpa/consumer: "true"
+      # Soft, like Plex: dell1's UHD 770 adds AV1 and 10-bit HEVC decode
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: gpu.intel.com/device-id.0300-4680.present
+                    operator: In
+                    values: ["true"]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        supplementalGroups: [44]
+    service:
+      app:
+        controller: siloserver
+        ports:
+          http:
+            port: *port
+          jellyfin:
+            port: *jfPort
+          abs:
+            port: *absPort
+          metrics:
+            port: 9091
+    serviceMonitor:
+      app:
+        service:
+          identifier: app
+        endpoints:
+          - port: metrics
+    route:
+      app:
+        hostnames: ["silo.${SECRET_DOMAIN}"]
+        parentRefs:
+          - name: internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+      # Jellyfin-compatible API, for testing existing Jellyfin clients
+      jellyfin:
+        hostnames: ["silo-jf.${SECRET_DOMAIN}"]
+        parentRefs:
+          - name: internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *jfPort
+    persistence:
+      config:
+        existingClaim: siloserver
+        advancedMounts:
+          siloserver:
+            app:
+              - path: /var/lib/silo
+              # Prepared offline downloads, kept across restarts
+              - path: /tmp/silo-download-artifacts
+                subPath: download-artifacts
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+      media:
+        existingClaim: nas-data
+        globalMounts:
+          - path: /media
+            subPath: media
+            readOnly: true

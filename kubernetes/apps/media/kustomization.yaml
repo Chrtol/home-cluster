@@ -36,3 +36,4 @@ resources:
   - ./unpackerr/ks.yaml
   - ./owncast/ks.yaml
   - ./yata/ks.yaml
+  - ./siloserver/ks.yaml

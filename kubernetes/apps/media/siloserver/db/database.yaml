@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/postgresql.cnpg.io/database_v1.json
+# The role is created by the app pod's init-db container, so until Silo's first start
+# this CR reports the owner missing and retries on its own.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: siloserver
+spec:
+  cluster:
+    name: postgres17
+  name: siloserver
+  owner: siloserver
+  databaseReclaimPolicy: retain
+  extensions:
+    - name: vector
+      ensure: present
+    - name: pg_trgm
+      ensure: present
+    - name: citext
+      ensure: present

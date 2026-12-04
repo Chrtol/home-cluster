@@ -1,0 +1,26 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/gateway.envoyproxy.io/backendtrafficpolicy_v1alpha1.json
+# Same streaming timeouts as Plex: Envoy's default 15s request timeout cuts playback.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: siloserver-streaming-policy
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: siloserver-app
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: siloserver-jellyfin
+  tcpKeepalive:
+    probes: 3
+    idleTime: 300s
+    interval: 60s
+  timeout:
+    tcp:
+      connectTimeout: 10s
+    http:
+      connectionIdleTimeout: 600s
+      maxConnectionDuration: 18000s
+      requestTimeout: 0s
