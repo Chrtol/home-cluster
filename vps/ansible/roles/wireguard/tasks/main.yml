@@ -58,6 +58,31 @@
     quiet: true
   when: wireguard_live.rc == 0
 
+# CI reaches this host through the tunnel, and the handler that would load a new
+# PSK only runs at the end of the play. A PSK change from here therefore cuts the
+# run off before it takes effect (outage 2026-12-04). Rotate by hand on both
+# running interfaces first; this deploy then only makes the file match.
+- name: WireGuard -- compare the pre-shared key with the running tunnel
+  ansible.builtin.set_fact:
+    wireguard_psk_matches: >-
+      {{ (wireguard_live.stdout_lines[1:] | map('split')
+          | selectattr('0', 'equalto', wireguard_home_public_key)
+          | map(attribute='1') | first | default('(none)'))
+         == (wireguard_home_preshared_key or '(none)') }}
+  when: wireguard_live.rc == 0
+  no_log: true
+
+- name: WireGuard -- refuse a pre-shared key change
+  ansible.builtin.assert:
+    that: wireguard_psk_matches | bool
+    fail_msg: >-
+      VPS_WG_HOME_PRESHARED_KEY in 1Password differs from the pre-shared key the
+      running {{ wireguard_interface }} uses. Set the new key by hand with
+      `wg set` on the VPS and on OPNsense, confirm a handshake, then re-run;
+      nothing was changed.
+    quiet: true
+  when: wireguard_live.rc == 0
+
 # A routing change can silently strand the cluster, so it has to be asked for.
 # Addresses stay out of the message: the CI log of this repo is public.
 - name: WireGuard -- refuse an unrequested AllowedIPs change
