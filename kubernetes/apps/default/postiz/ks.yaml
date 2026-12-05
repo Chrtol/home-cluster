@@ -79,6 +79,8 @@ spec:
       DISPLAY_NAME: "Postiz"
       DESCRIPTION: "Social media scheduling & management"
       REDIRECT_PATH: "/settings"
+      # HS256 (client-secret HMAC) instead of RS256: not forgeable from a public key.
+      OIDC_SIGNING_KEY: hs256
       OIDC_SECRET_NAMESPACE: default
     substituteFrom:
       - name: cluster-secrets

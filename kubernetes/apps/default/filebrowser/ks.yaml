@@ -46,6 +46,8 @@ spec:
       DESCRIPTION: "Web file browser for the media library"
       # Filebrowser Quantum OIDC callback path
       REDIRECT_PATH: /api/auth/oidc/callback
+      # HS256 (client-secret HMAC) instead of RS256: not forgeable from a public key.
+      OIDC_SIGNING_KEY: hs256
       # Exposed on both gateways: external is files.* (SUBDOMAIN), internal route
       # is filebrowser.* ({{ .Release.Name }}). Register the internal host too so
       # OIDC login works from the internal URL (Filebrowser builds the callback

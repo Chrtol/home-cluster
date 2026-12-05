@@ -45,6 +45,8 @@ spec:
       DISPLAY_NAME: "Paperless"
       DESCRIPTION: "Document Management System"
       REDIRECT_PATH: "/accounts/oidc/authentik/login/callback/"
+      # HS256 (client-secret HMAC) instead of RS256: not forgeable from a public key.
+      OIDC_SIGNING_KEY: hs256
     substituteFrom:
     - name: cluster-secrets
       kind: Secret
