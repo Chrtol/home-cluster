@@ -67,14 +67,6 @@ apps:
     self_hosted: true
     health: true
     tags: ["media"]
-  - id: owncast
-    name: "Owncast"
-    url: "https://owncast.${SECRET_DOMAIN}"
-    icon: "di:owncast"
-    groups: ["media-users"]
-    self_hosted: true
-    health: true
-    tags: ["media"]
   - id: bentopdf
     name: "BentoPDF"
     url: "https://pdf.${SECRET_DOMAIN}"
