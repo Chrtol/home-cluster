@@ -32,7 +32,7 @@
 #                      OIDC_EXTRA_SUBDOMAIN / OIDC_EXTRA_DOMAIN / OIDC_EXTRA_PATH build
 #                        a THIRD callback, each defaulting to the primary's part, so an
 #                        app needing only a second path sets OIDC_EXTRA_PATH alone
-#                        (ocis: /oidc-silent-redirect.html). Unset, the entry repeats
+#                        (e.g. a silent-renew page). Unset, the entry repeats
 #                        the primary URI and Authentik dedupes it.
 #                      OIDC_EXTRA_REDIRECT_URI - that third callback as one literal URI,
 #                        for a scheme or port the parts cannot express. It must be fully
@@ -90,8 +90,8 @@ spec:
         oidc:
           # Browser SPAs that run the whole code exchange in JavaScript cannot hold a
           # secret, so they register as public clients and prove themselves with PKCE
-          # instead (ocis is the first here -- its `web` client is publicClient in
-          # upstream's own reference realm). Defaulting to confidential keeps every
+          # instead. Public clients cannot use OIDC_SIGNING_KEY hs256: there is no
+          # secret to verify the HMAC with. Defaulting to confidential keeps every
           # existing app on this component exactly as it was.
           clientType: "${OIDC_CLIENT_TYPE:=confidential}"
           # clientID and clientSecret are auto-generated and stored in ${APP}-oidc-authentik-application secret.
