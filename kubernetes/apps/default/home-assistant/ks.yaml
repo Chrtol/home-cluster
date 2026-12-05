@@ -38,6 +38,9 @@ spec:
       DESCRIPTION: "Home automation"
       REDIRECT_PATH: "/auth/oidc/callback"
       OIDC_SECRET_NAMESPACE: default
+      # HS256 (client-secret HMAC) instead of RS256: not forgeable from a public key.
+      # Needs id_token_signing_alg: HS256 in app/configmap.yaml.
+      OIDC_SIGNING_KEY: hs256
     substituteFrom:
       - name: cluster-secrets
         kind: Secret

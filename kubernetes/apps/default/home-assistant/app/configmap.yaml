@@ -17,6 +17,9 @@ data:
       client_secret: !env_var HASS_OIDC_CLIENT_SECRET
       discovery_url: https://sso.${SECRET_DOMAIN}/application/o/home-assistant/.well-known/openid-configuration
       display_name: Authentik
+      # Must match OIDC_SIGNING_KEY: hs256 in ks.yaml. The integration defaults to
+      # RS256 and rejects an HS256 ID token unless this is set.
+      id_token_signing_alg: HS256
       roles:
         # Authentik group DISPLAY name. The integration's default ("admins") does not
         # exist here. Who may log in at all is decided by the application's policy
