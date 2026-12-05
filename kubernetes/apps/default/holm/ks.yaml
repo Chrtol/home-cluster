@@ -42,6 +42,8 @@ spec:
       DISPLAY_NAME: Holm
       DESCRIPTION: "Household start page"
       REDIRECT_PATH: /auth/callback
+      # HS256 (client-secret HMAC) instead of RS256: not forgeable from a public key.
+      OIDC_SIGNING_KEY: hs256
       # The household (Plex users synced by tautulli) gets in alongside
       # bp-holm-users and authentik Admins.
       OIDC_ACCESS_GROUP: media-users
