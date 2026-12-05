@@ -42,7 +42,7 @@ spec:
           app:
             image:
               repository: ghcr.io/lldap/lldap
-              tag: v0.6.3
+              tag: v0.6.4
             envFrom:
               - secretRef:
                   name: lldap-secret
