@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Managed by Ansible (vps/ansible/roles/firewall) -- do not edit on the host.
+#
+# Keeps one ufw rule allowing SSH from the home network's current public IP, so
+# the host stays reachable when the WireGuard tunnel (the normal SSH path) is down.
+#
+# The rules carrying MARK are the source of truth: a lost run, a hand-deleted rule
+# or an address change all converge on the next pass. Addresses are never printed,
+# because the deploy runs this once and CI logs are public.
+
+set -euo pipefail
+
+PORT={{ firewall_ssh_port | string | quote }}
+MARK={{ firewall_ssh_home_fallback_comment | quote }}
+HOME_WAN_IP={{ firewall_home_wan_ip_helper | quote }}
+WG_IFACE={{ firewall_ssh_home_fallback_wg_interface | quote }}
+WG_PEER={{ firewall_ssh_home_fallback_wg_peer | quote }}
+
+log() { printf '%s %s\n' "$(date -Is)" "$*"; }
+
+# A failed lookup keeps the existing rule. Withdrawing it on a transient error is
+# exactly the lockout this rule exists to prevent; an old address is replaced as
+# soon as the lookup succeeds again.
+if ! ip=$("$HOME_WAN_IP" "$WG_IFACE" "$WG_PEER"); then
+    log "home IP unknown; keeping the existing SSH fallback rule"
+    exit 0
+fi
+
+# `ufw show added` prints each rule as the command that created it, e.g.
+#   ufw allow from <ip> to any port <port> proto tcp comment '<mark>'
+current=$(ufw show added | awk -v mark="comment '$MARK'" '
+    index($0, mark) {
+        for (i = 1; i < NF; i++) if ($i == "from") { print $(i + 1); break }
+    }')
+
+if ! grep -qxF -- "$ip" <<<"$current"; then
+    ufw allow proto tcp from "$ip" to any port "$PORT" comment "$MARK" >/dev/null
+    log "SSH fallback rule now allows the current home IP"
+fi
+
+# Remove old addresses only after the new one is in, so there is no gap.
+while read -r old; do
+    [[ -n $old && $old != "$ip" ]] || continue
+    if ufw delete allow proto tcp from "$old" to any port "$PORT" >/dev/null; then
+        log "removed a stale SSH fallback rule"
+    else
+        log "could not remove a stale SSH fallback rule; will retry on the next run"
+    fi
+done <<<"$current"

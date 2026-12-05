@@ -38,6 +38,21 @@
       wireguard-tools, or set crowdsec_home_allowlist_enabled to false.
   when: crowdsec_wg_path.rc != 0
 
+- name: Home allowlist -- check for the home WAN IP helper
+  ansible.builtin.stat:
+    path: "{{ crowdsec_home_wan_ip_helper }}"
+  register: crowdsec_home_wan_ip_helper_stat
+
+- name: Home allowlist -- fail early without the helper
+  ansible.builtin.fail:
+    msg: >-
+      {{ crowdsec_home_wan_ip_helper }} is missing. The firewall role installs it;
+      run that role first.
+  # A --check run does not really copy it, so the first dry run would fail here.
+  when:
+    - not crowdsec_home_wan_ip_helper_stat.stat.exists
+    - not ansible_check_mode
+
 - name: Home allowlist -- create the allowlist
   ansible.builtin.command:
     argv: >-
@@ -85,6 +100,8 @@
   register: crowdsec_allowlist_sync
   changed_when: "'allowlisted' in crowdsec_allowlist_sync.stdout"
 
+# The script's own log names the address (useful in the journal); CI logs are
+# public, so the deploy only says whether anything changed.
 - name: Home allowlist -- report
   ansible.builtin.debug:
-    msg: "{{ crowdsec_allowlist_sync.stdout_lines | default(['no change']) }}"
+    msg: "{{ 'allowlist updated' if crowdsec_allowlist_sync is changed else 'no change' }}"

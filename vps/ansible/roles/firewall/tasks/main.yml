@@ -21,7 +21,7 @@
     quiet: true
 
 # Every SSH client (CI runner, desktop, cluster nodes) comes in over the tunnel.
-# Recovery when the tunnel is down is the provider's web console.
+# When the tunnel is down: the home fallback rule below, then the provider's web console.
 - name: Allow SSH only from the WireGuard tunnel
   ufw:
     rule: allow
@@ -53,6 +53,19 @@
   ufw:
     state: enabled
     logging: on
+
+# Installed here because this role runs first; the crowdsec role uses it too.
+- name: Install the home WAN IP helper
+  ansible.builtin.copy:
+    src: home-wan-ip
+    dest: "{{ firewall_home_wan_ip_helper }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Allow SSH from the home WAN IP as a fallback
+  ansible.builtin.include_tasks: ssh-home-fallback.yml
+  when: firewall_ssh_home_fallback_enabled | bool
 
 # sshd keeps the first value it reads and loads drop-ins in name order, so this
 # file has to sort before 50-cloud-init.conf, which turns password login back on.

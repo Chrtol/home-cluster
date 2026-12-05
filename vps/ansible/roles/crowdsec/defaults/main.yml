@@ -47,6 +47,8 @@ crowdsec_home_allowlist_wg_interface: ""
 crowdsec_home_allowlist_wg_peer: ""
 
 crowdsec_home_allowlist_script: /usr/local/bin/crowdsec-home-allowlist-sync
+# Installed by the firewall role (firewall_home_wan_ip_helper), which runs first.
+crowdsec_home_wan_ip_helper: /usr/local/bin/home-wan-ip
 
 # How often the peer endpoint is re-read. Runs that find nothing to do exit
 # without touching cscli, so this is cheap enough to keep tight -- it bounds how

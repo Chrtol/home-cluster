@@ -1,0 +1,7 @@
+# Managed by Ansible (vps/ansible/roles/firewall)
+[Unit]
+Description=Allow SSH from the home network's current public IP
+
+[Service]
+Type=oneshot
+ExecStart={{ firewall_ssh_home_fallback_script }}

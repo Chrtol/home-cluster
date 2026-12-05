@@ -1,0 +1,12 @@
+# Managed by Ansible (vps/ansible/roles/firewall)
+[Unit]
+Description=Periodically follow the home IP in the SSH fallback rule
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec={{ firewall_ssh_home_fallback_interval }}
+AccuracySec=10s
+Unit=ssh-home-fallback.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,43 @@
+---
+# Second SSH path for when the tunnel is down: the home WAN IP only, read from the
+# WireGuard peer endpoint, so the provider's web console is no longer the only way in.
+# sshd stays key-only with root login off (Harden sshd below).
+
+- name: SSH home fallback -- install the sync script
+  ansible.builtin.template:
+    src: ssh-home-fallback-sync.sh.j2
+    dest: "{{ firewall_ssh_home_fallback_script }}"
+    owner: root
+    group: root
+    mode: "0750"
+  notify: restart ssh home fallback timer
+
+- name: SSH home fallback -- install the systemd units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - ssh-home-fallback.service
+    - ssh-home-fallback.timer
+  notify: restart ssh home fallback timer
+
+- name: SSH home fallback -- enable the timer
+  ansible.builtin.systemd:
+    name: ssh-home-fallback.timer
+    state: started
+    enabled: true
+    daemon_reload: true
+
+- name: SSH home fallback -- sync now
+  ansible.builtin.command: "{{ firewall_ssh_home_fallback_script }}"
+  register: firewall_ssh_home_fallback_sync
+  changed_when: "'now allows' in firewall_ssh_home_fallback_sync.stdout or 'removed' in firewall_ssh_home_fallback_sync.stdout"
+
+# CI logs are public: report only whether anything changed, even though the
+# script itself never prints an address.
+- name: SSH home fallback -- report
+  ansible.builtin.debug:
+    msg: "{{ 'SSH fallback rule updated' if firewall_ssh_home_fallback_sync is changed else 'no change' }}"

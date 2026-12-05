@@ -2,3 +2,16 @@
 # Same variable Ansible connects with (inventory.yml), so the rule follows the port.
 firewall_ssh_port: "{{ lookup('env', 'VPS_SSH_PORT') }}"
 firewall_ssh_interface: wg0
+
+# Shared with the crowdsec role (crowdsec_home_wan_ip_helper).
+firewall_home_wan_ip_helper: /usr/local/bin/home-wan-ip
+
+firewall_ssh_home_fallback_enabled: true
+# Empty = autodetect (exactly one WireGuard interface with exactly one peer).
+firewall_ssh_home_fallback_wg_interface: ""
+firewall_ssh_home_fallback_wg_peer: ""
+firewall_ssh_home_fallback_script: /usr/local/bin/ssh-home-fallback-sync
+# Identifies the managed rules; changing it orphans the old ones.
+firewall_ssh_home_fallback_comment: SSH fallback from home
+# Bounds how long SSH from home stays closed after an ISP address change.
+firewall_ssh_home_fallback_interval: 2min

@@ -4,3 +4,9 @@
   ansible.builtin.service:
     name: ssh
     state: reloaded
+
+- name: restart ssh home fallback timer
+  ansible.builtin.systemd:
+    name: ssh-home-fallback.timer
+    state: restarted
+    daemon_reload: true
