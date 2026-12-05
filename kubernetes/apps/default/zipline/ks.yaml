@@ -51,6 +51,8 @@ spec:
       # Generate the client-creds secret in this namespace so the pod can
       # secretKeyRef it directly (default is the security namespace).
       OIDC_SECRET_NAMESPACE: default
+      # HS256 (client-secret HMAC) instead of RS256: not forgeable from a public key.
+      OIDC_SIGNING_KEY: hs256
     substituteFrom:
       - name: cluster-secrets
         kind: Secret

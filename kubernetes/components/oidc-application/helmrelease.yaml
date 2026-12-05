@@ -9,6 +9,12 @@
 #                      OIDC_SIGNING_KEY (defaults to authentik-cert-tls, RSA/RS256).
 #                        Set to authentik-cert-ec for apps that only accept ES256 --
 #                        the key type IS the algorithm, there is no alg field.
+#                        Set to hs256 (a name with NO key pair) for HS256 signed with the
+#                        client secret: the chart's !Find resolves to None on every apply,
+#                        so the provider stays keyless. Symmetric, so a broken RSA/ECC
+#                        public key cannot forge it. Confidential clients only, and only
+#                        apps that accept HS256 (hass-oidc-auth does not). An empty value
+#                        does NOT work: := treats it as unset and keeps the default key.
 #                      OIDC_EXTRA_SCOPE (defaults to openid, i.e. a no-op duplicate).
 #                        Set to offline_access for clients that must refresh their own
 #                        token instead of re-authenticating in a browser (ha-mcp). Only
