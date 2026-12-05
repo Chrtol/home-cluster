@@ -35,6 +35,8 @@ spec:
       # Land the generated client secret in observability, not security, so the
       # Grafana pod can read it directly.
       OIDC_SECRET_NAMESPACE: observability
+      # HS256 (client-secret HMAC) instead of RS256: not forgeable from a public key.
+      OIDC_SIGNING_KEY: hs256
     substituteFrom:
       - name: cluster-secrets
         kind: Secret

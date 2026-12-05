@@ -38,6 +38,8 @@ spec:
       # are NOT in media-admins, so shelfmark treats them as non-admins and
       # RESTRICT_SETTINGS_TO_ADMIN keeps settings out of reach.
       OIDC_ACCESS_GROUP: media-users
+      # HS256 (client-secret HMAC) instead of RS256: not forgeable from a public key.
+      OIDC_SIGNING_KEY: hs256
     substituteFrom:
       - name: cluster-secrets
         kind: Secret
