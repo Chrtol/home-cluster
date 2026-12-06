@@ -35,8 +35,10 @@ spec:
           # `npx drizzle-kit migrate`. Runs on every rollout — additive migrations
           # are a no-op, so bumping kan auto-applies schema. MUST stay pinned to the
           # SAME version as the app image (Renovate groups both — see .renovaterc).
-          # Reuses DATABASE_URL from kan-secret (sslmode=require&uselibpqcompat=true,
-          # same libpq-compat trick the app pool needs for CNPG's self-signed CA).
+          # drizzle.config.ts reads POSTGRES_URL, which must NOT carry uselibpqcompat for
+          # the app (it sets that itself since 0.8.0), but drizzle-kit needs it to accept
+          # CNPG's self-signed CA. So migrate gets POSTGRES_URL from the DATABASE_URL key,
+          # which keeps sslmode=require&uselibpqcompat=true; env wins over envFrom.
           # Ordered after init-db (from the cnpg component) which creates the role/db.
           migrate:
             dependsOn: init-db
@@ -45,6 +47,12 @@ spec:
               # renovate: datasource=docker depName=ghcr.io/kanbn/kan-migrate
               tag: 0.8.0@sha256:cc827c51e1385eac1c1088338a16fda996349f4998600015269afccb9211cc7e
               pullPolicy: IfNotPresent
+            env:
+              POSTGRES_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: kan-secret
+                    key: DATABASE_URL
             envFrom:
               - secretRef:
                   name: kan-secret
