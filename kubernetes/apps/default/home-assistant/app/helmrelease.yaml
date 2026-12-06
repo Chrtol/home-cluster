@@ -48,7 +48,7 @@ spec:
               tag: 2026.12.0@sha256:e637c3bf473647e851fbd6e59bb8600e80db2ebf09cc00769f5f789fa093020b
             env:
               # renovate: datasource=github-releases depName=christiaangoossens/hass-oidc-auth
-              OIDC_COMPONENT_VERSION: v1.2.1
+              OIDC_COMPONENT_VERSION: v1.4.0
             # $$ escapes shield the shell vars from Flux envsubst -- this manifest
             # genuinely needs ${SECRET_DOMAIN}/${SECRET_TIMEZONE} substituted, so the
             # kustomize.toolkit.fluxcd.io/substitute: disabled annotation is not an
