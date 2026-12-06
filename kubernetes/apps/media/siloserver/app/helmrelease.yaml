@@ -59,7 +59,7 @@ spec:
               # locks the model: changing it later wipes and re-embeds everything.
               # Also installs the OIDC plugin and binds it to authentik. Access is gated
               # by the authentik application's group bindings; admin_groups promotes.
-              SILO_CONFIG: '{"apiVersion":1,"ai_providers":{"gemini":{"type":"gemini","api_key":{"fromEnv":"SILO_GEMINI_API_KEY"}}},"plugins":{"silo.auth.oidc":{"config":{"display_name":{"value":"authentik"},"connection":{"issuer_url":"https://sso.${SECRET_DOMAIN}/application/o/siloserver/","client_id":"siloserver","client_secret":{"fromEnv":"SILO_OIDC_CLIENT_SECRET"},"allow_hs256":true},"access":{"admin_groups":"media-admins\nauthentik Admins"}},"auth_binding":{"capability_id":"oidc","enabled":true}}}}'
+              SILO_CONFIG: '{"apiVersion":1,"ai_providers":{"gemini":{"type":"gemini","api_key":{"fromEnv":"SILO_GEMINI_API_KEY"}}},"plugins":{"silo.auth.oidc":{"config":{"display_name":{"value":"authentik"},"connection":{"issuer_url":"https://sso.${SECRET_DOMAIN}/application/o/siloserver/","client_id":"siloserver","client_secret":{"fromEnv":"SILO_OIDC_CLIENT_SECRET"}},"access":{"admin_groups":"media-admins\nauthentik Admins"}},"auth_binding":{"capability_id":"oidc","enabled":true}}}}'
               SILO_OIDC_CLIENT_SECRET:
                 secretKeyRef:
                   name: siloserver-oidc-authentik-application

@@ -66,9 +66,11 @@ spec:
       # Silo's deployment document refuses a secret reference for client_id, so it
       # has to be a literal; pin it instead of letting the chart generate one
       OIDC_CLIENT_ID: *app
-      # HS256 (client-secret HMAC) instead of RS256: not forgeable from a public key.
-      # Needs allow_hs256 in SILO_CONFIG; the plugin refuses HS256 without it.
-      OIDC_SIGNING_KEY: hs256
+      # ML-DSA-65 (post-quantum) ID tokens; the OIDC plugin verifies ML-DSA since v0.3.0.
+      # The key was generated in authentik's GUI, not declared here (expiry is not
+      # enforced). If it is missing, authentik falls back to HS256, which Silo
+      # refuses because allow_hs256 is off, so sign-in fails loudly.
+      OIDC_SIGNING_KEY: authentik-cert-mldsa
       CEPH_RBD_CAPACITY: 20Gi
       DB_OP_ITEM: *app
       DB_PASS_FIELD: SILO_POSTGRES_PASS
