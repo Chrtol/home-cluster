@@ -148,6 +148,10 @@ spec:
               IMMICH_TELEMETRY_INCLUDE: all
               IMMICH_API_METRICS_PORT: &apiMetricsPort 8081
               IMMICH_MICROSERVICES_METRICS_PORT: &msMetricsPort 8082
+              # v3.4.2 binds the metrics exporter to IMMICH_HOST, defaulting to "::", which
+              # makes it answer 400 to every request (immich-app/immich#33466). Drop this
+              # once a release with that fix lands.
+              IMMICH_HOST: 0.0.0.0
             envFrom:
               - secretRef:
                   name: immich-secret
