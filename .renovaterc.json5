@@ -36,6 +36,14 @@
       password: '{{ secrets.GHCR_TOKEN }}',
     },
   ],
+  // Expected with minimumReleaseAgeBehaviour=timestamp-optional (GHCR/Quay publish no
+  // release dates); keep it off the dashboard's Repository Problems.
+  logLevelRemap: [
+    {
+      matchMessage: "/Some .+ did not have a releaseTimestamp, but as we're running with minimumReleaseAgeBehaviour=timestamp-optional, proceeding/",
+      newLogLevel: 'info',
+    },
+  ],
   flux: {
     managerFilePatterns: [
       '/(^|/)kubernetes/.+\\.ya?ml(?:\\.j2)?$/',

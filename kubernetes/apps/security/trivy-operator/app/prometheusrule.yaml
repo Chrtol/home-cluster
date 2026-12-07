@@ -8,25 +8,32 @@ spec:
   groups:
     - name: trivy-operator
       rules:
-        - alert: TrivyVulnerabilityHigh
-          expr: sum(trivy_vulnerability_count{severity="HIGH"}) by (namespace, workload) > 0
-          for: 5m
+        # Only a fixable CRITICAL a running image did not have a day earlier: a newly
+        # disclosed CVE or an update that added one. The standing backlog lives on the
+        # Trivy dashboard. Grouped by image, not resource_name (the ReplicaSet hash
+        # changes every rollout); max_over_time bridges the gaps rescans leave.
+        - alert: TrivyNewCriticalVulnerability
+          expr: |
+            max by (namespace, image_registry, image_repository) (
+              max_over_time(trivy_image_vulnerabilities{severity="Critical"}[6h])
+            )
+            >
+            (
+              max by (namespace, image_registry, image_repository) (
+                max_over_time(trivy_image_vulnerabilities{severity="Critical"}[6h] offset 1d)
+              )
+              or
+              max by (namespace, image_registry, image_repository) (
+                max_over_time(trivy_image_vulnerabilities{severity="Critical"}[6h])
+              ) * 0
+            )
+          for: 1h
           labels:
             severity: warning
             component: trivy-operator
           annotations:
-            summary: "High severity vulnerabilities found"
-            description: "Trivy found {{ $value }} HIGH severity vulnerabilities in {{ $labels.namespace }}/{{ $labels.workload }}"
-
-        - alert: TrivyVulnerabilityCritical
-          expr: sum(trivy_vulnerability_count{severity="CRITICAL"}) by (namespace, workload) > 0
-          for: 1m
-          labels:
-            severity: critical
-            component: trivy-operator
-          annotations:
-            summary: "Critical vulnerabilities found!"
-            description: "Trivy found {{ $value }} CRITICAL vulnerabilities in {{ $labels.namespace }}/{{ $labels.workload }} - immediate action required!"
+            summary: "New fixable CRITICAL vulnerability in {{ $labels.image_repository }}"
+            description: "{{ $labels.namespace }}: {{ $labels.image_registry }}/{{ $labels.image_repository }} now has {{ $value }} fixable CRITICAL vulnerabilities, more than a day ago. Check the Trivy dashboard or its VulnerabilityReport."
 
         - alert: TrivyScannerDown
           expr: up{job="trivy-operator"} == 0

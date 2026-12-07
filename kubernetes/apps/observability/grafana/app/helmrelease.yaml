@@ -262,6 +262,12 @@ spec:
         # smartctl-exporter dashboard is provisioned via the sidecar as a configMap in the
         # Infrastructure folder - see exporters/smartctl/dashboard/ (gnetId 22604 vendored
         # there so it lands beside the NAS dashboard rather than in the default folder).
+        trivy-operator:
+          # renovate: depName="Trivy Operator - Vulnerabilities"
+          gnetId: 16337
+          revision: 16
+          datasource:
+            - { name: DS_PROMETHEUS, value: Prometheus }
         # volsync:
         #   # renovate: depName="VolSync Dashboard"
         #   gnetId: 21356
