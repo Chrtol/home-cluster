@@ -13,3 +13,9 @@ spec:
   ref:
     tag: 0.6.1
   url: oci://ghcr.io/home-operations/charts/gatus-sidecar
+
+  verify:
+    provider: cosign
+    matchOIDCIdentity:
+      - issuer: ^https://token\.actions\.githubusercontent\.com$
+        subject: ^https://github\.com/home-operations/gatus-sidecar/\.github/workflows/.+$

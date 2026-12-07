@@ -13,3 +13,9 @@ spec:
   ref:
     tag: 0.3.6
   url: oci://ghcr.io/home-operations/charts/drm-exporter
+
+  verify:
+    provider: cosign
+    matchOIDCIdentity:
+      - issuer: ^https://token\.actions\.githubusercontent\.com$
+        subject: ^https://github\.com/home-operations/drm-exporter/\.github/workflows/.+$

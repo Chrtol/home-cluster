@@ -252,6 +252,53 @@
       ignoreTests: true,
     },
     {
+      // Renovate only gets release dates from Docker Hub and classic Helm repos; GHCR,
+      // Quay and OCI charts have none. timestamp-optional raises those without the wait
+      // (warning on the dashboard) instead of holding them forever.
+      description: 'Wait 3 days after a container or chart release',
+      matchDatasources: [
+        'docker',
+        'helm',
+      ],
+      minimumReleaseAge: '3 days',
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
+    },
+    {
+      description: 'Pin container images and OCI chart refs to digests',
+      matchDatasources: [
+        'docker',
+      ],
+      pinDigests: true,
+    },
+    {
+      // Four of these are moved by Flux image automation ($imagepolicy), whose setter
+      // rewrites the tag and would drop a pinned digest.
+      description: 'Own images are not digest-pinned',
+      matchDatasources: [
+        'docker',
+      ],
+      matchPackageNames: [
+        'ghcr.io/chrtol/**',
+      ],
+      pinDigests: false,
+    },
+    {
+      description: 'Release wait exceptions: images that update without the 3-day wait',
+      matchPackageNames: [
+        'ghcr.io/chrtol/**',
+      ],
+      minimumReleaseAge: null,
+    },
+    {
+      // Pinning freezes what the tag already points at; holding it back only
+      // prolongs the unpinned state.
+      description: 'Digest pins skip the release wait',
+      matchUpdateTypes: [
+        'pinDigest',
+      ],
+      minimumReleaseAge: null,
+    },
+    {
       matchUpdateTypes: [
         'major',
       ],
