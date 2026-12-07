@@ -37,7 +37,7 @@ spec:
           app:
             image:
               repository: ghcr.io/n8n-io/n8n
-              tag: 3.1.0
+              tag: 3.1.0@sha256:6e9f220e9cf0d2f17d3c2371c8d8a6fe6720f99b82a9672afb96bf068cfd04a5
             env:
               DB_SQLITE_VACUUM_ON_STARTUP: true
               EXECUTIONS_DATA_PRUNE: true
@@ -76,7 +76,7 @@ spec:
           task-runner:
             image:
               repository: ghcr.io/n8n-io/runners
-              tag: 3.1.0
+              tag: 3.1.0@sha256:730c78a31b9d5711319fff053a18e98ba5265f11769c88d1917506e9b33d2616
             env:
               N8N_RUNNERS_AUTH_TOKEN:
                 valueFrom:
@@ -97,7 +97,7 @@ spec:
           token-server:
             image:
               repository: python
-              tag: 3.15-alpine
+              tag: 3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
             command:
               - python3
               - -u

@@ -28,7 +28,7 @@ spec:
           init-config:
             image:
               repository: busybox
-              tag: "1.38"
+              tag: "1.38@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4"
             command:
               - sh
               - -c
@@ -37,7 +37,7 @@ spec:
           app:
             image:
               repository: ghcr.io/stuffanthings/qbit_manage
-              tag: v4.14.0
+              tag: v4.14.0@sha256:0153204c727b8cd219c87cd22d5e5833e392436923577455e3c84ceb73835c7d
             env:
               TZ: ${SECRET_TIMEZONE}
               QBT_CONFIG: /config/config.yml

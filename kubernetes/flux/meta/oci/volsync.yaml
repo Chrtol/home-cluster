@@ -11,6 +11,7 @@ spec:
     operation: copy
   ref:
     tag: 0.13.0-rc.2
+    digest: sha256:4fc79036a8b9b980b19391723a687752da084535e8a0daace61c7dccf8569676
   url: oci://ghcr.io/home-operations/charts-mirror/volsync
 
   verify:

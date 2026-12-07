@@ -11,4 +11,5 @@ spec:
     operation: copy
   ref:
     tag: 24.0.0
+    digest: sha256:45a28985376470f93ad965bd5eabadd3034e8936468ebe0f2e041dd15367d9c2
   url: oci://oci.trueforge.org/truecharts/outline
