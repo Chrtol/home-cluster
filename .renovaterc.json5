@@ -9,8 +9,10 @@
     ':disableRateLimiting',
     ':semanticCommits',
   ],
-  dependencyDashboard: true,
-  dependencyDashboardTitle: 'Renovate Dashboard 🤖',
+  dependencyDashboard: {
+    enabled: true,
+    title: 'Renovate Dashboard 🤖',
+  },
   suppressNotifications: [
     'prEditedNotification',
     'prIgnoreNotification',
@@ -287,6 +289,17 @@
       ],
       matchPackageNames: [
         'ghcr.io/chrtol/**',
+      ],
+      pinDigests: false,
+    },
+    {
+      // helmfile has no digest field and the annotated regex can only replace a digest
+      // already in the line, never add one; a pin it can't write fails the whole branch.
+      // Refs that already carry @sha256 keep getting digest updates.
+      description: 'No digest pinning where the manager cannot add a digest',
+      matchManagers: [
+        'helmfile',
+        'custom.regex',
       ],
       pinDigests: false,
     },
