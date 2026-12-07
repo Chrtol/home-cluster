@@ -39,7 +39,7 @@ spec:
             # Tag only, no digest: app-template's image map has no digest field.
             image: &image
               repository: ghcr.io/chrtol/ai-orchestrator
-              tag: main-20261207195208 # {"$imagepolicy": "flux-system:ai-orchestrator:tag"}
+              tag: main-20261207223306 # {"$imagepolicy": "flux-system:ai-orchestrator:tag"}
             env: &env
               # readOnlyRootFilesystem below means every import would otherwise
               # attempt a __pycache__ write and silently fail.
@@ -55,7 +55,7 @@ spec:
               # Phase 2's coding Job is the dummy worker, which ships in this
               # same image. Spelled out rather than aliased to `&image`: that
               # anchor is a repository/tag map, and this needs one string.
-              JOB_IMAGE: ghcr.io/chrtol/ai-orchestrator:main-20261207195208@sha256:7ad1bf8ad7fcc1b42c2259a6282d7b73457958720ac24b325ccd0d7b8f057f5f # {"$imagepolicy": "flux-system:ai-orchestrator"}
+              JOB_IMAGE: ghcr.io/chrtol/ai-orchestrator:main-20261207223306@sha256:2a5dffb88181f1b1095f4c45ee05dd9665d4b67ad6113254abe9477ccd244a13 # {"$imagepolicy": "flux-system:ai-orchestrator"}
               # Attempt and validation pods pull JOB_IMAGE with this secret, which
               # components/ghcr-pull creates in ai-jobs. Ignored by images older
               # than the change that reads it.
