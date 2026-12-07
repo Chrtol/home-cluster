@@ -1,43 +1,64 @@
+apiVersion: v1alpha1
+kind: KubeAPIServerConfig
+extraArgs:
+  # https://kubernetes.io/docs/tasks/extend-kubernetes/configure-aggregation-layer/
+  enable-aggregator-routing: "true"
+  feature-gates: MutatingAdmissionPolicy=true
+  # HTTP/2 clients never leave the apiserver they first connected to. After lenovo1
+  # was OOM-killed its watches piled onto lenovo2 (42 vs 1788) and stayed there.
+  # A 1-in-1000 GOAWAY makes clients reconnect and spread back out.
+  goaway-chance: "0.001"
+  runtime-config: admissionregistration.k8s.io/v1beta1=true
+---
+apiVersion: v1alpha1
+kind: KubeControllerManagerConfig
+extraArgs:
+  bind-address: 0.0.0.0
+---
+apiVersion: v1alpha1
+kind: KubeSchedulerConfig
+extraArgs:
+  bind-address: 0.0.0.0
+config:
+  profiles:
+    - schedulerName: default-scheduler
+      plugins:
+        score:
+          # Listing a default plugin here overrides its weight rather than
+          # replacing the default set. NodeAffinity defaults to 2, which a large
+          # cached image can outscore via ImageLocality (weight 1) -- that is why
+          # Plex's weight-100 preferred GPU affinity kept losing to lenovo2 even
+          # with dell1 free on memory, CPU and i915. Raising it lets preferred
+          # affinities win at schedule time without becoming required.
+          enabled:
+            - name: NodeAffinity
+              weight: 5
+---
+# Cilium replaces kube-proxy; CoreDNS is deployed by Flux, not by Talos.
+apiVersion: v1alpha1
+kind: KubeProxyConfig
+enabled: false
+---
+apiVersion: v1alpha1
+kind: KubeCoreDNSConfig
+enabled: false
+---
+# Every node is a controller and a worker (was cluster.allowSchedulingOnControlPlanes):
+# drop the control-plane NoSchedule taint, and the exclude-from-external-load-balancers
+# label, which the old config never set and which would take the nodes out of
+# Cilium's LoadBalancer handling.
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels:
+  node.kubernetes.io/exclude-from-external-load-balancers:
+    $patch: delete
+taints:
+  node-role.kubernetes.io/control-plane:
+    $patch: delete
+---
 cluster:
-  allowSchedulingOnControlPlanes: true
-  apiServer:
-    extraArgs:
-      # https://kubernetes.io/docs/tasks/extend-kubernetes/configure-aggregation-layer/
-      enable-aggregator-routing: true
-      feature-gates: MutatingAdmissionPolicy=true
-      # HTTP/2 clients never leave the apiserver they first connected to. After lenovo1
-      # was OOM-killed its watches piled onto lenovo2 (42 vs 1788) and stayed there.
-      # A 1-in-1000 GOAWAY makes clients reconnect and spread back out.
-      goaway-chance: "0.001"
-      runtime-config: admissionregistration.k8s.io/v1beta1=true
-  controllerManager:
-    extraArgs:
-      bind-address: 0.0.0.0
-  coreDNS:
-    disabled: true
   etcd:
     extraArgs:
       listen-metrics-urls: http://0.0.0.0:2381
     advertisedSubnets:
       - 10.0.30.0/24
-  proxy:
-    disabled: true
-  scheduler:
-    extraArgs:
-      bind-address: 0.0.0.0
-    config:
-      apiVersion: kubescheduler.config.k8s.io/v1
-      kind: KubeSchedulerConfiguration
-      profiles:
-        - schedulerName: default-scheduler
-          plugins:
-            score:
-              # Listing a default plugin here overrides its weight rather than
-              # replacing the default set. NodeAffinity defaults to 2, which a large
-              # cached image can outscore via ImageLocality (weight 1) -- that is why
-              # Plex's weight-100 preferred GPU affinity kept losing to lenovo2 even
-              # with dell1 free on memory, CPU and i915. Raising it lets preferred
-              # affinities win at schedule time without becoming required.
-              enabled:
-                - name: NodeAffinity
-                  weight: 5

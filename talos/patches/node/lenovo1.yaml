@@ -1,0 +1,29 @@
+apiVersion: v1alpha1
+kind: HostnameConfig
+auto: "off"
+hostname: lenovo1
+---
+apiVersion: v1alpha1
+kind: LinkAliasConfig
+name: ethSel0
+selector:
+  match: glob("bc:24:11:db:44:3d", mac(link.hardware_addr))
+---
+apiVersion: v1alpha1
+kind: LinkConfig
+name: ethSel0
+mtu: 1500
+addresses:
+  - address: 10.0.30.100/24
+routes:
+  - gateway: 10.0.30.1
+---
+apiVersion: v1alpha1
+kind: Layer2VIPConfig
+name: 10.0.30.50
+link: ethSel0
+---
+apiVersion: v1alpha1
+kind: KubeletConfig
+config:
+  maxPods: 150

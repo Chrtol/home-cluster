@@ -1,11 +1,17 @@
-machine:
-  kubelet:
-    extraConfig:
-      serializeImagePulls: false
-      # Default GC high (85%) equals the hard eviction point (imagefs.available 15%), so GC
-      # and DiskPressure fired together on dell1 (2026-12-07). Start GC well before eviction.
-      imageGCHighThresholdPercent: 70
-      imageGCLowThresholdPercent: 60
-    nodeIP:
-      validSubnets:
-        - 10.0.30.0/24
+apiVersion: v1alpha1
+kind: KubeletConfig
+config:
+  serializeImagePulls: false
+  # Default GC high (85%) equals the hard eviction point (imagefs.available 15%), so GC
+  # and DiskPressure fired together on dell1 (2026-12-07). Start GC well before eviction.
+  imageGCHighThresholdPercent: 70
+  imageGCLowThresholdPercent: 60
+---
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+nodeIP:
+  validSubnets:
+    - 10.0.30.0/24
+labels:
+  topology.kubernetes.io/region: home
+  topology.kubernetes.io/zone: home

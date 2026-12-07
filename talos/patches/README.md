@@ -1,15 +1,18 @@
 # Talos Patching
 
-This directory contains Kustomization patches that are added to the talhelper configuration file.
+`../genconfig.sh` renders `../clusterconfig/kubernetes-<node>.yaml` with plain
+`talosctl gen config` plus these patches. Talos and Kubernetes versions come from
+the tuppr upgrade specs in `kubernetes/apps/system-upgrade/tuppr/upgrades/`.
 
-<https://www.talos.dev/v1.7/talos-guides/configuration/patching/>
+Patches use the Talos 1.14 document format (`apiVersion: v1alpha1` + `kind:`),
+not the old `machine:` / `cluster:` fields. A patch document merges into the
+generated document of the same kind (and `name`, for named kinds); `$patch: delete`
+removes a whole document or a map key.
 
-## Patch Directories
+- `global/`: every node, in the order listed in `genconfig.sh`
+- `controller/`: control-plane nodes (all nodes here). Only files listed in
+  `genconfig.sh` are used; `audit-policy*.yaml` are not.
+- `node/<hostname>.yaml`: one per node. Hostname, NIC, address, VIP and kubelet
+  `maxPods`; the file name is the node name the tasks take.
 
-Under this `patches` directory, there are several sub-directories that can contain patches that are added to the talhelper configuration file.
-Each directory is optional and therefore might not created by default.
-
-- `global/`: patches that are applied to both the controller and worker configurations
-- `controller/`: patches that are applied to the controller configurations
-- `worker/`: patches that are applied to the worker configurations
-- `${node-hostname}/`: patches that are applied to the node with the specified name
+Field reference: `talosctl docs --config <dir>` writes every document kind.

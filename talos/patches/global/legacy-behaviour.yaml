@@ -1,0 +1,20 @@
+# Defaults that the Talos 1.14 config contract turns on but the nodes never ran
+# with. Pinned off so the move to the 1.14 document format changes the format
+# only; enabling any of them is its own change, one at a time.
+
+# Would run the container plane inside a sandbox namespace.
+apiVersion: v1alpha1
+kind: SecurityProfileConfig
+workloadIsolation: false
+---
+# Would remount /var nosuid,nodev; hostPath workloads may rely on either.
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: EPHEMERAL
+mount:
+  secure: false
+---
+# Would add a weekly fstrim of the Ceph-backed VM disks.
+apiVersion: v1alpha1
+kind: FilesystemTrimConfig
+$patch: delete

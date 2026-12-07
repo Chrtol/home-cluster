@@ -1,5 +1,18 @@
-machine:
-  network:
-    disableSearchDomain: true
-    nameservers:
-      - 10.0.30.1
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+  - address: 10.0.30.1
+searchDomains:
+  disableDefault: true
+---
+apiVersion: v1alpha1
+kind: KubeNetworkConfig
+podSubnets:
+  - 10.42.0.0/16
+serviceSubnets:
+  - 10.43.0.0/16
+---
+# Cilium is the CNI; Talos must not deploy Flannel.
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+$patch: delete

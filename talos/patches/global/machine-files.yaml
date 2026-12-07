@@ -1,8 +1,13 @@
-machine:
-  files:
-    - op: create
-      path: /etc/cri/conf.d/20-customization.part
-      permissions: 0o644
-      content: |-
-        [plugins."io.containerd.cri.v1.images"]
-          discard_unpacked_layers = false
+# Spegel serves image layers from the node's content store, so containerd must
+# keep them after unpacking.
+#
+# Was a machine.files entry for /etc/cri/conf.d/20-customization.part. Talos 1.14
+# reserves the name `customization` for that legacy file and `gen config`
+# rejects machine.files, so the first apply of this document writes a new part
+# file and restarts CRI once on each node.
+apiVersion: v1alpha1
+kind: CRICustomizationConfig
+name: spegel
+content: |-
+  [plugins."io.containerd.cri.v1.images"]
+    discard_unpacked_layers = false

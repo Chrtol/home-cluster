@@ -7,17 +7,26 @@ tasks:
   talos:
     desc: Bootstrap the Talos cluster
     dir: '{{.TALOS_DIR}}'
+    vars:
+      NODES:
+        sh: ls {{.TALOS_DIR}}/patches/node | sed 's/\.yaml$//' | xargs
+      FIRST_IP:
+        sh: yq 'select(.kind == "LinkConfig") | .addresses[0].address | sub("/.*", "")' {{.TALOS_DIR}}/patches/node/$(ls {{.TALOS_DIR}}/patches/node | head -1)
     cmds:
-      - '[ -f talsecret.sops.yaml ] || talhelper gensecret | sops --filename-override talos/talsecret.sops.yaml --encrypt /dev/stdin > talsecret.sops.yaml'
-      - talhelper genconfig
-      - talhelper gencommand apply --extra-flags="--insecure" | bash
-      - until talhelper gencommand bootstrap | bash; do sleep 10; done
-      - until talhelper gencommand kubeconfig --extra-flags="{{.ROOT_DIR}} --force" | bash; do sleep 10; done
+      - '[ -f talsecret.sops.yaml ] || { talosctl gen secrets --force --output-file /dev/stdout | sops --filename-override talos/talsecret.sops.yaml --encrypt /dev/stdin > talsecret.sops.yaml; }'
+      - ./genconfig.sh
+      - for: { var: NODES, split: ' ' }
+        cmd: >-
+          talosctl apply-config --insecure
+          --nodes "$(yq 'select(.kind == "LinkConfig") | .addresses[0].address | sub("/.*", "")' patches/node/{{.ITEM}}.yaml)"
+          --file clusterconfig/kubernetes-{{.ITEM}}.yaml
+      - until talosctl --nodes {{.FIRST_IP}} bootstrap; do sleep 10; done
+      - until talosctl --nodes {{.FIRST_IP}} kubeconfig {{.ROOT_DIR}} --force; do sleep 10; done
     preconditions:
       - test -f {{.ROOT_DIR}}/.sops.yaml
       - test -f {{.SOPS_AGE_KEY_FILE}}
-      - test -f {{.TALOS_DIR}}/talconfig.yaml
-      - which talhelper talosctl sops
+      - test -f {{.TALOS_DIR}}/genconfig.sh
+      - which talosctl sops yq
 
   apps:
     desc: Bootstrap apps into the Talos cluster
