@@ -304,6 +304,18 @@
       pinDigests: false,
     },
     {
+      // kube-prometheus-stack reuses prometheusSpec.image.tag as the Prometheus CR
+      // `version`, which must be a plain semver; a tag@sha256 value breaks it.
+      description: 'No digest pinning where a chart reuses the image tag as a version',
+      matchFileNames: [
+        'kubernetes/apps/observability/kube-prometheus-stack/**',
+      ],
+      matchPackageNames: [
+        'quay.io/prometheus/prometheus',
+      ],
+      pinDigests: false,
+    },
+    {
       description: 'Release wait exceptions: images that update without the 3-day wait',
       matchPackageNames: [
         'ghcr.io/chrtol/**',
