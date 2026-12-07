@@ -12,6 +12,7 @@ spec:
   interval: 30m
   path: ./kubernetes/apps/observability/grafana-operator/app
   prune: true
+  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system

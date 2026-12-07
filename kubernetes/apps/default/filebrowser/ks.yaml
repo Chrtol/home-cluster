@@ -27,6 +27,7 @@ spec:
     - name: authentik
       namespace: security
   prune: true
+  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system

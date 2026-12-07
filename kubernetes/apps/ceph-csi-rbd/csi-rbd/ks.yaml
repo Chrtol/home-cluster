@@ -16,6 +16,7 @@ spec:
   interval: 30m
   path: ./kubernetes/apps/ceph-csi-rbd/csi-rbd/app
   prune: true
+  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system

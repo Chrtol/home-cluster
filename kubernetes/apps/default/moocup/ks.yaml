@@ -13,6 +13,7 @@ spec:
   interval: 10m
   path: "./kubernetes/apps/default/moocup/app"
   prune: true
+  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system

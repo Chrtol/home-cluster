@@ -13,6 +13,7 @@ spec:
     namespace: flux-system
   interval: 30m
   prune: false
+  retryInterval: 2m
   wait: true
 ---
 # yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
@@ -29,6 +30,7 @@ spec:
     namespace: flux-system
   interval: 30m
   prune: false
+  retryInterval: 2m
   wait: true
   dependsOn:
     - name: node-feature-discovery

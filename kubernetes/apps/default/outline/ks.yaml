@@ -47,6 +47,7 @@ spec:
       kind: Secret
 
   prune: true
+  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system

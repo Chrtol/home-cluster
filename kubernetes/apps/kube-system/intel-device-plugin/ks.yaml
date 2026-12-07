@@ -13,6 +13,7 @@ spec:
     namespace: flux-system
   interval: 30m
   prune: false
+  retryInterval: 2m
   wait: true
   dependsOn:
     - name: cert-manager
@@ -33,6 +34,7 @@ spec:
     namespace: flux-system
   interval: 30m
   prune: false
+  retryInterval: 2m
   wait: true
   dependsOn:
     - name: intel-device-plugins-operator

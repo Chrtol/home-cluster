@@ -14,6 +14,7 @@ spec:
   timeout: 5m
   path: "./kubernetes/apps/default/it-tools/app"
   prune: true
+  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
