@@ -145,7 +145,7 @@ spec:
           frontend:
             image:
               repository: ghcr.io/chrtol/reptile-tracker-frontend
-              tag: main-20261207195351 # {"$imagepolicy": "flux-system:reptile-tracker-frontend:tag"}
+              tag: main-20261207203122 # {"$imagepolicy": "flux-system:reptile-tracker-frontend:tag"}
               pullPolicy: Always
             securityContext:
               runAsUser: 0
