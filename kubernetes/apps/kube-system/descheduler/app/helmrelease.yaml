@@ -71,6 +71,16 @@ spec:
                   # anywhere rather than to Pending.
                   - preferredDuringSchedulingIgnoredDuringExecution
             - name: RemovePodsViolatingNodeTaints
+              args:
+                # The kubelet's own condition taints clear by themselves within minutes;
+                # acting on them emptied dell1 during a 6-minute DiskPressure (2026-12-07).
+                excludedTaints:
+                  - node.kubernetes.io/disk-pressure
+                  - node.kubernetes.io/memory-pressure
+                  - node.kubernetes.io/pid-pressure
+                  - node.kubernetes.io/network-unavailable
+                  - node.kubernetes.io/not-ready
+                  - node.kubernetes.io/unreachable
             - name: RemovePodsViolatingTopologySpreadConstraint
           plugins:
             balance:
