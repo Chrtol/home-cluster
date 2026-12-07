@@ -42,8 +42,8 @@ spec:
             dependsOn: init-db
             image:
               repository: ghcr.io/chrtol/mplus-cutoff
-              tag: main-20261207195037 # {"$imagepolicy": "flux-system:mplus-cutoff:tag"}
-              digest: sha256:7b42a859687abea9307077a26544be0e33c7db23a13cd382e5c377d0fb2489b4 # {"$imagepolicy": "flux-system:mplus-cutoff:digest"}
+              tag: main-20261207222954 # {"$imagepolicy": "flux-system:mplus-cutoff:tag"}
+              digest: sha256:4e2b815f17207577b9b7b84096a8e51717f139e01255d422e8586de67ec6a5f7 # {"$imagepolicy": "flux-system:mplus-cutoff:digest"}
               pullPolicy: IfNotPresent
             args: ["migrate"]
             envFrom: &envFrom
@@ -70,8 +70,8 @@ spec:
           app:
             image:
               repository: ghcr.io/chrtol/mplus-cutoff
-              tag: main-20261207195037 # {"$imagepolicy": "flux-system:mplus-cutoff:tag"}
-              digest: sha256:7b42a859687abea9307077a26544be0e33c7db23a13cd382e5c377d0fb2489b4 # {"$imagepolicy": "flux-system:mplus-cutoff:digest"}
+              tag: main-20261207222954 # {"$imagepolicy": "flux-system:mplus-cutoff:tag"}
+              digest: sha256:4e2b815f17207577b9b7b84096a8e51717f139e01255d422e8586de67ec6a5f7 # {"$imagepolicy": "flux-system:mplus-cutoff:digest"}
               pullPolicy: IfNotPresent
             args: ["serve"]
             envFrom: *envFrom
@@ -104,8 +104,8 @@ spec:
           app:
             image:
               repository: ghcr.io/chrtol/mplus-cutoff
-              tag: main-20261207195037 # {"$imagepolicy": "flux-system:mplus-cutoff:tag"}
-              digest: sha256:7b42a859687abea9307077a26544be0e33c7db23a13cd382e5c377d0fb2489b4 # {"$imagepolicy": "flux-system:mplus-cutoff:digest"}
+              tag: main-20261207222954 # {"$imagepolicy": "flux-system:mplus-cutoff:tag"}
+              digest: sha256:4e2b815f17207577b9b7b84096a8e51717f139e01255d422e8586de67ec6a5f7 # {"$imagepolicy": "flux-system:mplus-cutoff:digest"}
               pullPolicy: IfNotPresent
             args: ["collect"]
             envFrom: *envFrom
