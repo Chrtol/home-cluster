@@ -33,10 +33,11 @@ spec:
               # need a custom image built for a trial.
               MEMINI_BACKEND: sqlite
               MEMINI_SQLITE_PATH: /data/memini.db
-              # The root filesystem is read-only, so SQLite's default /tmp spill
-              # for large sorts fails as "disk I/O error" (briefing and dedup on
-              # the biggest namespace). Spill files are unlinked on open.
-              SQLITE_TMPDIR: /data
+              # The root filesystem is read-only, so SQLite's /tmp spill for
+              # large sorts fails as "disk I/O error" (briefing and dedup on the
+              # biggest namespace). The ncruces WASM driver creates temp files
+              # through Go's os.CreateTemp, which reads TMPDIR, not SQLITE_TMPDIR.
+              TMPDIR: /data
 
               # --- embeddings ----------------------------------------------
               # Everything model-shaped goes through LiteLLM so no consumer
