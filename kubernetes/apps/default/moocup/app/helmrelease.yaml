@@ -29,7 +29,7 @@ spec:
           app:
             image:
               repository: docker.io/jellydeck/moocup
-              tag: 1.0.53
+              tag: 1.0.53@sha256:28d28bc61bd7c57e58c737d698dd28b5515782d78cd2d586722e829ecee7db6d
               pullPolicy: IfNotPresent
             resources:
               requests:

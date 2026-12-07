@@ -27,7 +27,7 @@ spec:
           app:
             image:
               repository: markbeep/audiobookrequest
-              tag: 2
+              tag: 2@sha256:cbf2e62b75eb85892f7620e9fd642ca15f0ff1da7d207ba188949e1d0e74ea33
             env:
               TZ: ${SECRET_TIMEZONE}
               LOG_LEVEL: "info"

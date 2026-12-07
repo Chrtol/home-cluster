@@ -5,7 +5,7 @@ kind: Dragonfly
 metadata:
   name: dragonfly
 spec:
-  image: ghcr.io/dragonflydb/dragonfly:ubuntu-v1.30.3-amd64
+  image: ghcr.io/dragonflydb/dragonfly:ubuntu-v1.30.3-amd64@sha256:48ef266993a834026d210c67ca94a5d4e583b949662c53d66c0ae31d8a29de02
   replicas: 3
   env:
     - name: MAX_MEMORY

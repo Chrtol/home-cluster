@@ -47,7 +47,7 @@ services:
     # Ports are published via network_mode: host -> listens on 9100.
 
   process-exporter:
-    image: ncabatoff/process-exporter:0.8.7
+    image: ncabatoff/process-exporter:0.8.7@sha256:bc2363ff7e05ada1b2a694f06c43dc824dc26cd6e487b5d36b66b1a40df4e842
     container_name: process-exporter
     restart: unless-stopped
     network_mode: host
@@ -76,7 +76,7 @@ services:
     # Listens on 9256.
 
   smartctl-exporter:
-    image: quay.io/prometheuscommunity/smartctl-exporter:v0.15.0
+    image: quay.io/prometheuscommunity/smartctl-exporter:v0.15.0@sha256:a76e08dbf5db4781fefd1ed81c65ad46ae8d2849dae6b6d3acebcde2fc4e59d6
     container_name: smartctl-exporter
     restart: unless-stopped
     network_mode: host

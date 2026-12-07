@@ -12,4 +12,5 @@ spec:
     operation: copy
   ref:
     tag: 7.7.0
+    digest: sha256:8d708161a019689e331fd04769e2b4232d01fbb7f627551bd63d6b89438a3aba
   url: oci://ghcr.io/grafana/helm-charts/loki
