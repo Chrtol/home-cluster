@@ -32,7 +32,7 @@ spec:
           app:
             image:
               repository: ghcr.io/getmydia/mydia
-              tag: 0.17.0-pg@sha256:9914ca351d0e0ac0c6b4eaed32342a13a47434cf6f5530954100b93ea33196cb
+              tag: 0.20.0-pg@sha256:0e1899cb49dec9d0589b0add8d6f68ca4defe96cef8c60367b7f22ad33a7063d
             command:
               - /bin/sh
               - -c
