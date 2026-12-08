@@ -156,7 +156,7 @@ def changed_charts(base, head):
 
 def cosign_verify(ref, identity):
     cmd = [
-        "docker", "run", "--rm", COSIGN_IMAGE, "verify", "--output", "json",
+        "docker", "run", "--rm", COSIGN_IMAGE, "verify",
         "--certificate-oidc-issuer-regexp", identity.get("issuer", ""),
         "--certificate-identity-regexp", identity.get("subject", ""),
         ref,
@@ -164,12 +164,8 @@ def cosign_verify(ref, identity):
     r = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=300)
     if r.returncode != 0:
         lines = [l for l in r.stderr.strip().splitlines() if l.strip()]
-        return None, (lines[-1] if lines else f"cosign exited {r.returncode}")[:200]
-    try:
-        signer = json.loads(r.stdout)[0]["optional"]["Subject"]
-    except (ValueError, LookupError, TypeError):
-        signer = "an allowed identity"
-    return signer, None
+        return False, (lines[-1] if lines else f"cosign exited {r.returncode}")[:200]
+    return True, None
 
 
 def signature(ref, verify):
@@ -182,11 +178,11 @@ def signature(ref, verify):
     err = None
     for identity in identities:
         try:
-            signer, err = cosign_verify(ref, identity)
+            ok, err = cosign_verify(ref, identity)
         except subprocess.TimeoutExpired:
-            signer, err = None, "cosign timed out"
-        if signer:
-            return f"✅ signed by `{signer}`"
+            ok, err = False, "cosign timed out"
+        if ok:
+            return f"✅ signer matches `{identity.get('subject', '')}`"
     return f"❌ {err}"
 
 
