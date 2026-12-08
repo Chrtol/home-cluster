@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Report the CVE difference for every container image a pull request changes.
+"""Report the CVE difference for every container image a pull request changes,
+and check the signature of every OCI chart it changes.
 
 usage: image-scan.py BASE_SHA HEAD_SHA OUTPUT_MARKDOWN
 
@@ -8,6 +9,11 @@ between the two commits: `repository` + `tag` (+ optional `registry`) maps and
 `image` / `imageName` strings. Each changed reference is scanned with Trivy
 before and after, using the same filter as trivy-operator in the cluster
 (HIGH and CRITICAL, fixable only), and the difference is written as markdown.
+
+Each OCIRepository whose url or ref changed is checked with `cosign verify`
+against the identities in its own `spec.verify`, so the PR shows what Flux
+will enforce at deploy time.
+
 Never exits non-zero for scan problems: the report says what failed instead.
 """
 import json
@@ -18,9 +24,11 @@ import sys
 import yaml
 
 TRIVY_IMAGE = os.environ["TRIVY_IMAGE"]
+COSIGN_IMAGE = os.environ["COSIGN_IMAGE"]
 CACHE_VOLUME = "trivy-cache"
 MAX_LISTED = 15
 MARKER = "<!-- image-scan -->"
+NOTHING_CHANGED = "No container images or OCI charts changed."
 
 
 def git(*args):
@@ -110,6 +118,78 @@ def scan(ref):
     return vulns, None
 
 
+def oci_repositories(text):
+    found = {}
+    try:
+        docs = list(yaml.safe_load_all(text))
+    except yaml.YAMLError:
+        return found
+    for doc in docs:
+        if not isinstance(doc, dict) or doc.get("kind") != "OCIRepository":
+            continue
+        meta, spec = doc.get("metadata") or {}, doc.get("spec") or {}
+        url = spec.get("url")
+        if isinstance(url, str) and "${" not in url:
+            found[(meta.get("namespace"), meta.get("name"))] = spec
+    return found
+
+
+def chart_ref(spec):
+    ref = spec.get("ref") or {}
+    name = spec["url"].removeprefix("oci://")
+    tag, digest = ref.get("tag"), ref.get("digest")
+    out = f"{name}:{tag}" if tag else name
+    return f"{out}@{digest}" if digest else out
+
+
+def changed_charts(base, head):
+    charts = []
+    for path in changed_files(base, head):
+        before, after = oci_repositories(file_at(base, path)), oci_repositories(file_at(head, path))
+        for key, spec in after.items():
+            old = before.get(key)
+            if old and (old.get("url"), old.get("ref")) == (spec.get("url"), spec.get("ref")):
+                continue
+            charts.append((chart_ref(old) if old else None, chart_ref(spec), spec.get("verify")))
+    return sorted({(o, n): v for o, n, v in charts}.items(), key=lambda c: c[0][1])
+
+
+def cosign_verify(ref, identity):
+    cmd = [
+        "docker", "run", "--rm", COSIGN_IMAGE, "verify", "--output", "json",
+        "--certificate-oidc-issuer-regexp", identity.get("issuer", ""),
+        "--certificate-identity-regexp", identity.get("subject", ""),
+        ref,
+    ]
+    r = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=300)
+    if r.returncode != 0:
+        lines = [l for l in r.stderr.strip().splitlines() if l.strip()]
+        return None, (lines[-1] if lines else f"cosign exited {r.returncode}")[:200]
+    try:
+        signer = json.loads(r.stdout)[0]["optional"]["Subject"]
+    except (ValueError, LookupError, TypeError):
+        signer = "an allowed identity"
+    return signer, None
+
+
+def signature(ref, verify):
+    if not verify:
+        return "no `verify` in the OCIRepository, not checked"
+    identities = verify.get("matchOIDCIdentity") or []
+    if verify.get("provider") != "cosign" or not identities:
+        return "key-based or non-cosign verify, not checked"
+    # Flux accepts a signature that matches any listed identity; cosign takes one pair per run.
+    err = None
+    for identity in identities:
+        try:
+            signer, err = cosign_verify(ref, identity)
+        except subprocess.TimeoutExpired:
+            signer, err = None, "cosign timed out"
+        if signer:
+            return f"✅ signed by `{signer}`"
+    return f"❌ {err}"
+
+
 def count(vulns, severity):
     return sum(1 for v in vulns.values() if v.get("Severity") == severity)
 
@@ -135,8 +215,11 @@ def listing(title, vulns):
 def main():
     base, head, output = sys.argv[1:4]
     pairs = changed_pairs(base, head)
+    charts = changed_charts(base, head)
     lines = [MARKER, "### Image CVE scan", ""]
-    if not pairs:
+    if not pairs and not charts:
+        lines.append(NOTHING_CHANGED)
+    elif not pairs:
         lines.append("No container image references changed.")
     else:
         lines += [
@@ -172,6 +255,20 @@ def main():
             if body:
                 details += [f"<details><summary><code>{repo}</code></summary>", "", *body, "</details>", ""]
         lines += ["", *details]
+    if charts:
+        lines += [
+            "", "### OCI chart signatures", "",
+            "`cosign verify` against the identities in each OCIRepository's `spec.verify`.",
+            "",
+            "| Chart | Change | Signature |",
+            "|---|---|---|",
+        ]
+        for (old, new), verify in charts:
+            if old and without_digest(old) == without_digest(new):
+                change = f"digest pin `{short(new)}`"
+            else:
+                change = f"`{short(old)}` → `{short(new)}`" if old else f"added `{short(new)}`"
+            lines.append(f"| `{repo_of(new)}` | {change} | {signature(new, verify)} |")
     with open(output, "w") as fh:
         fh.write("\n".join(lines) + "\n")
 

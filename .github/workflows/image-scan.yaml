@@ -19,6 +19,8 @@ env:
   # hijacked in March 2026. Docker Hub so Renovate's release wait applies to it.
   # renovate: datasource=docker depName=docker.io/aquasec/trivy
   TRIVY_IMAGE: docker.io/aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+  # renovate: datasource=docker depName=ghcr.io/sigstore/cosign/cosign
+  COSIGN_IMAGE: ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769
 
 jobs:
   scan:
@@ -55,6 +57,6 @@ jobs:
             --jq '[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- image-scan -->")))][0].id // empty')
           if [ -n "$id" ]; then
             gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$RUNNER_TEMP/report.md" > /dev/null
-          elif ! grep -q 'No container image references changed' "$RUNNER_TEMP/report.md"; then
+          elif ! grep -q 'No container images or OCI charts changed' "$RUNNER_TEMP/report.md"; then
             gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/report.md"
           fi
