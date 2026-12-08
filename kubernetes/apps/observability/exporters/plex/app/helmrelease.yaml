@@ -28,7 +28,7 @@ spec:
           app:
             image:
               repository: ghcr.io/cplieger/plex-exporter
-              tag: v4.5.3@sha256:04f0b5bfefbfe244d90fe3414b5c5a10251e6f02829db3e7e664121cf557b326
+              tag: v5.1.2@sha256:688f82e4a38c508849b1d9522c11385c8307e039dec9aa126cfd248b603b2e16
             env:
               TZ: ${SECRET_TIMEZONE}
               PLEX_URL: http://plex.media.svc.cluster.local:32400
@@ -42,7 +42,7 @@ spec:
                 custom: true
                 spec:
                   httpGet:
-                    path: /api/health
+                    path: /healthz
                     port: &port 9594
                   initialDelaySeconds: 0
                   periodSeconds: 30
