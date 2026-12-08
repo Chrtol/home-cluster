@@ -15,7 +15,7 @@ This is a Kubernetes home cluster deployment based on the onedr0p/cluster-templa
 - **GitOps**: Flux CD for cluster state management
 - **Networking**: Cilium CNI with BGP load balancing
 - **Storage**: Proxmox Ceph (RBD and CephFS via CSI drivers), TrueNAS with HDDs via NFS
-- **DNS**: CoreDNS with k8s_gateway for internal DNS
+- **DNS**: CoreDNS in-cluster; internal names via external-dns → AdGuard Home on OPNsense
 - **Ingress**: Envoy Gateway
 - **External Access**: VPS with Traefik → WireGuard tunnel → OPNSense → Envoy Gateway
 - **Certificates**: cert-manager with Let's Encrypt
@@ -33,7 +33,6 @@ This is a Kubernetes home cluster deployment based on the onedr0p/cluster-templa
 - **API Server**: 10.0.30.50
 - **Internal Gateway**: 10.0.30.43 (Envoy Gateway)
 - **External Gateway**: 10.0.30.44 (Envoy Gateway, via VPS/Traefik)
-- **DNS Gateway**: 10.0.30.45 (k8s_gateway)
 - **BGP**: AS 64514 peering with 10.0.30.1 (AS 64513)
 - **Domains**: Same domains used internally and externally (no split DNS)
 
