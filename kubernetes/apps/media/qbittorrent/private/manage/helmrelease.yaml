@@ -41,8 +41,6 @@ spec:
             env:
               TZ: ${SECRET_TIMEZONE}
               QBT_CONFIG: /config/config.yml
-              QBT_WEB_SERVER: "true"
-              QBT_PORT: &port 8080
               QBT_SCHEDULE: "360"   # run every 6 hours (minutes)
             envFrom:
               - secretRef:
@@ -63,24 +61,6 @@ spec:
         supplementalGroups:
           - 65539
 
-    service:
-      app:
-        controller: qbit-manage-private
-        ports:
-          http:
-            port: *port
-
-    route:
-      app:
-        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
-        parentRefs:
-          - name: internal
-            namespace: network
-            sectionName: https
-        rules:
-          - backendRefs:
-              - identifier: app
-                port: *port
 
     persistence:
       # Read-only ConfigMap template (rules live in git).
