@@ -11,8 +11,8 @@ spec:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: 11.2.0
-    digest: sha256:044abb978f938224e9470dac8b439d6c51c6d41c868bcd54cd0fa021dabb4244
+    tag: 11.3.2
+    digest: sha256:2b97ec9f68f22d5f6774b03382a9970009f1007d2396aab1936cc28dc60167e7
   url: oci://ghcr.io/home-operations/charts-mirror/goldilocks
 
   verify:
