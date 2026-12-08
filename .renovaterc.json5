@@ -120,10 +120,10 @@
       // annotations here). Lift only after the CRD bug is fixed and annotations migrated.
       description: 'Cap external-dns chart to <1.22.0 (CRD source annotation-filter bug + GA annotation prefix)',
       matchDatasources: [
-        'helm',
+        'docker',
       ],
       matchPackageNames: [
-        'external-dns',
+        'ghcr.io/home-operations/charts-mirror/external-dns',
       ],
       allowedVersions: '<1.22.0',
     },

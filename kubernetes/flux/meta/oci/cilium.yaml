@@ -3,7 +3,7 @@
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
 metadata:
-  name: opnsense-exporter
+  name: cilium
   namespace: flux-system
 spec:
   interval: 15m
@@ -11,11 +11,11 @@ spec:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: 5.3.0
-    digest: sha256:0e13b145656490310ada364d8eb708e5f4f6384c7deb60d3f5f0fa56950ff63a
-  url: oci://ghcr.io/bjw-s-labs/helm/app-template
+    tag: 1.20.5
+    digest: sha256:873a782bf1064b08fbb05f64c4ed50fcb66d6f05f981f817bddd91f038b69935
+  url: oci://quay.io/cilium/charts/cilium
   verify:
     provider: cosign
     matchOIDCIdentity:
-      - issuer: ^https://token\.actions\.githubusercontent\.com$
-        subject: ^https://github\.com/bjw-s-labs/helm-charts/\.github/workflows/.+$
+      - issuer: '^https://token\.actions\.githubusercontent\.com$'
+        subject: '^https://github\.com/cilium/cilium/\.github/workflows/.+$'

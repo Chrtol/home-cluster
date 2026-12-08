@@ -4,19 +4,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ./bjw-s.yaml
-  - ./node-feature-discovery.yaml
-  - ./intel-charts.yaml
   - ./ceph-csi.yaml
-  - ./prometheus-community.yaml
-  - ./grafana.yaml
-  - ./cloudnative-pg.yaml
   - ./bitnami-charts.yaml
-  - ./authentik.yaml
-  - ./hajimari.yaml
-  - ./crowdsec.yaml
-  - ./trivy-charts.yaml
   - ./lwolf-charts.yaml
-  - ./fossorial.yaml
-  - ./opentelemetry.yaml
-  - ./mariadb-operator.yaml
   - ./temporal.yaml

@@ -6,15 +6,10 @@ metadata:
   name: crowdsec
 spec:
   interval: 5m
-  chart:
-    spec:
-      chart: crowdsec
-      version: 0.24.3
-      sourceRef:
-        kind: HelmRepository
-        name: crowdsec
-        namespace: flux-system
-      interval: 10m
+  chartRef:
+    kind: OCIRepository
+    name: crowdsec
+    namespace: flux-system
   install:
     replace: true
     crds: CreateReplace

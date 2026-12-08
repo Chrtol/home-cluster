@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/source.toolkit.fluxcd.io/ocirepository_v1.json
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: tempo-distributed
+  namespace: flux-system
+spec:
+  interval: 15m
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+  ref:
+    tag: 1.61.3
+    digest: sha256:f020b1cc48929d13e744d991608a4b5791ef27b6a06b8ab44b64a401439a778d
+  url: oci://ghcr.io/grafana/helm-charts/tempo-distributed

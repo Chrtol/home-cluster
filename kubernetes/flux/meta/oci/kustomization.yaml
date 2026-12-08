@@ -13,7 +13,6 @@ resources:
   - ./kopiur.yaml
   - ./loki.yaml
   - ./alloy.yaml
-  - ./opnsense-exporter.yaml
   - ./tuppr.yaml
   - ./qui.yaml
   - ./outline.yaml
@@ -30,3 +29,15 @@ resources:
   - ./csi-driver-nfs.yaml
   - ./descheduler.yaml
   - ./goldilocks.yaml
+  - ./cilium.yaml
+  - ./cloudnative-pg.yaml
+  - ./node-feature-discovery.yaml
+  - ./trivy-operator.yaml
+  - ./authentik.yaml
+  - ./crowdsec.yaml
+  - ./tempo-distributed.yaml
+  - ./intel-device-plugins-gpu.yaml
+  - ./intel-device-plugins-operator.yaml
+  - ./mariadb-operator.yaml
+  - ./opentelemetry-operator.yaml
+  - ./kube-prometheus-stack.yaml

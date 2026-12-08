@@ -8,14 +8,10 @@ spec:
   dependsOn:
     - name: cert-manager
       namespace: cert-manager
-  chart:
-    spec:
-      chart: opentelemetry-operator
-      version: 0.130.0
-      sourceRef:
-        kind: HelmRepository
-        name: opentelemetry
-        namespace: flux-system
+  chartRef:
+    kind: OCIRepository
+    name: opentelemetry-operator
+    namespace: flux-system
   maxHistory: 3
   install:
     createNamespace: true
