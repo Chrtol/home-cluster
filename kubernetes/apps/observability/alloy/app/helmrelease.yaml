@@ -264,6 +264,34 @@ spec:
                 }
               }
             }
+
+            // wg-vps-watchdog: a cron script on OPNsense that heals the WireGuard tunnel
+            // to the VPS when it is stuck while the internet works. One line per attempt.
+            stage.match {
+              selector = `{program="wg-vps-watchdog"} |= "healed by step"`
+
+              stage.metrics {
+                metric.counter {
+                  name        = "opnsense_wg_watchdog_healed_total"
+                  description = "VPS tunnel heals by the OPNsense watchdog"
+                  match_all   = true
+                  action      = "inc"
+                }
+              }
+            }
+
+            stage.match {
+              selector = `{program="wg-vps-watchdog"} |= "NOT healed"`
+
+              stage.metrics {
+                metric.counter {
+                  name        = "opnsense_wg_watchdog_not_healed_total"
+                  description = "VPS tunnel heal attempts by the OPNsense watchdog that failed"
+                  match_all   = true
+                  action      = "inc"
+                }
+              }
+            }
             forward_to = [loki.write.loki.receiver]
           }
 

@@ -384,6 +384,43 @@ spec:
               dhcpd logged "no free leases", so new devices get no address. The line
               names the interface and subnet: {job="opnsense", program="dhcpd"} |= "no free leases"
 
+        - alert: OPNsenseWireGuardWatchdogNotHealed
+          expr: |
+            sum(
+              (loki_process_custom_opnsense_wg_watchdog_not_healed_total
+                unless loki_process_custom_opnsense_wg_watchdog_not_healed_total offset 15m)
+                or increase(loki_process_custom_opnsense_wg_watchdog_not_healed_total[15m])
+            ) > 0
+          labels:
+            severity: critical
+            category: wireguard
+          annotations:
+            summary: "VPS tunnel is stuck and the OPNsense watchdog could not heal it"
+            description: >
+              The internet works but the WireGuard tunnel to the VPS does not, so all
+              external access is down. Killing the pf state and reconfiguring WireGuard
+              both failed. The watchdog retries every 6 minutes. Its capture shows where
+              home's replies go (leaving igc3 = lost at the ISP; absent = OPNsense):
+              {job="opnsense", program="wg-vps-watchdog"}
+
+        - alert: OPNsenseWireGuardWatchdogHealed
+          expr: |
+            sum(
+              (loki_process_custom_opnsense_wg_watchdog_healed_total
+                unless loki_process_custom_opnsense_wg_watchdog_healed_total offset 15m)
+                or increase(loki_process_custom_opnsense_wg_watchdog_healed_total[15m])
+            ) > 0
+          labels:
+            severity: warning
+            category: wireguard
+          annotations:
+            summary: "OPNsense watchdog healed a stuck VPS tunnel"
+            description: >
+              The WireGuard tunnel to the VPS was stuck while the internet worked, and the
+              watchdog fixed it. Which step healed it (1 = pf state kill, 2 = WireGuard
+              reconfigure) and the evidence it captured are in
+              {job="opnsense", program="wg-vps-watchdog"}
+
         - alert: OPNsenseSyslogSilent
           expr: |
             sum(increase(loki_source_syslog_entries_total{component_id="loki.source.syslog.opnsense"}[30m])) == 0
