@@ -25,7 +25,7 @@ spec:
           reloader.stakater.com/auto: "true"
         cronjob:
           schedule: "0 3 * * *"
-          timeZone: ${SECRET_TIMEZONE}
+          timeZone: "${SECRET_TIMEZONE}"
           concurrencyPolicy: Forbid
           # Kept at 3 so a failed Job object survives long enough for
           # OPNsenseConfigBackupJobFailed to see it and for you to read its log.

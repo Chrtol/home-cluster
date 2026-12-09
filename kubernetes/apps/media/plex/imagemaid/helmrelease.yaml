@@ -19,7 +19,7 @@ spec:
           reloader.stakater.com/auto: "true"
         cronjob:
           schedule: "@daily"
-          timeZone: ${SECRET_TIMEZONE}
+          timeZone: "${SECRET_TIMEZONE}"
           concurrencyPolicy: Forbid
           successfulJobsHistory: 1
           failedJobsHistory: 1
