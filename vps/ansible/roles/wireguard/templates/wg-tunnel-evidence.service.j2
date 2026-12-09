@@ -1,0 +1,8 @@
+# Managed by Ansible (vps/ansible/roles/wireguard)
+[Unit]
+Description=Record what reaches the VPS while the WireGuard handshake is stale
+
+[Service]
+Type=oneshot
+ExecStart={{ wireguard_evidence_script }}
+SyslogIdentifier=wg-tunnel-evidence

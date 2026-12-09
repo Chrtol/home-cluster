@@ -35,6 +35,7 @@ services:
     command:
       - '--path.rootfs=/host'
       - '--web.listen-address=:9100'
+      - '--collector.textfile.directory=/host{{ traefik_node_exporter_textfile_dir }}'
     volumes:
       - /:/host:ro,rslave
 {% endif %}

@@ -5,3 +5,9 @@
   ansible.builtin.shell: wg syncconf {{ wireguard_interface }} <(wg-quick strip {{ wireguard_interface }})
   args:
     executable: /bin/bash
+
+- name: restart wireguard evidence timer
+  ansible.builtin.systemd:
+    name: wg-tunnel-evidence.timer
+    state: restarted
+    daemon_reload: true

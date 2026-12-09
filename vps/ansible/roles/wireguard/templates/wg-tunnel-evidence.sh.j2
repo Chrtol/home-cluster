@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Managed by Ansible (vps/ansible/roles/wireguard) -- do not edit on the host.
+#
+# Evidence only: never changes the tunnel. The healing runs on OPNsense
+# (wg-vps-watchdog), which can show that home's replies LEAVE home but not that
+# they ARRIVE here. When the handshake is stale this captures what reaches this
+# end, so the next stuck tunnel tells "lost on the way" apart from "dropped here".
+#
+# The packet counts go to node-exporter's textfile collector. Prometheus scrapes
+# them over the tunnel once it is back, and the VPSWireGuardTunnelEvidence alert
+# turns them into a verdict. The raw capture stays in journalctl -t wg-tunnel-evidence.
+
+set -uo pipefail
+
+WG_IFACE={{ wireguard_interface | quote }}
+PORT={{ wireguard_listen_port | string | quote }}
+STALE_AFTER={{ wireguard_evidence_stale_after | string | quote }}
+COOLDOWN={{ wireguard_evidence_cooldown | string | quote }}
+STAMP=/run/wg-tunnel-evidence.last
+TEXTFILE={{ wireguard_evidence_textfile | quote }}
+
+hs=$(wg show "$WG_IFACE" latest-handshakes 2>/dev/null | awk '{print $2; exit}')
+[ -n "$hs" ] || exit 0   # interface down or no peer: nothing to compare against
+now=$(date +%s)
+if [ "$hs" -eq 0 ]; then age=never; else age=$(( now - hs )); fi
+[ "$age" != never ] && [ "$age" -lt "$STALE_AFTER" ] && exit 0
+
+if [ -f "$STAMP" ] && [ $(( now - $(cat "$STAMP") )) -lt "$COOLDOWN" ]; then
+    exit 0
+fi
+echo "$now" > "$STAMP"
+
+pub_if=$(ip -4 route show default | awk '{print $5; exit}')
+local_ip=$(ip -4 -o addr show dev "$pub_if" | awk '{split($4, a, "/"); print a[1]; exit}')
+echo "handshake ${age}s old: capturing udp/$PORT on $pub_if"
+wg show "$WG_IFACE" endpoints | sed 's/^/endpoint: /'
+wg show "$WG_IFACE" transfer | sed 's/^/transfer: /'
+
+cap=$(timeout 20 tcpdump -lni "$pub_if" -c 40 udp port "$PORT" 2>/dev/null)
+printf '%s\n' "$cap" | sed 's/^/capture: /'
+# tcpdump -n prints "IP <src>.<port> > <dst>.<port>: UDP, length N".
+from_home=$(printf '%s\n' "$cap" | grep -cF "> ${local_ip}.${PORT}:")
+to_home=$(printf '%s\n' "$cap" | grep -cF " ${local_ip}.${PORT} >")
+echo "capture done: ${from_home} packets from home, ${to_home} to home"
+
+mkdir -p "$(dirname "$TEXTFILE")"
+tmp="${TEXTFILE}.$$"
+cat > "$tmp" <<EOF
+# HELP vps_wg_evidence_capture_timestamp_seconds When the VPS last captured tunnel traffic because the handshake was stale.
+# TYPE vps_wg_evidence_capture_timestamp_seconds gauge
+vps_wg_evidence_capture_timestamp_seconds ${now}
+# HELP vps_wg_evidence_packets WireGuard packets seen in that 20 s capture, by direction.
+# TYPE vps_wg_evidence_packets gauge
+vps_wg_evidence_packets{direction="from_home"} ${from_home}
+vps_wg_evidence_packets{direction="to_home"} ${to_home}
+EOF
+chmod 0644 "$tmp"
+mv -f "$tmp" "$TEXTFILE"   # atomic, so node-exporter never reads half a file

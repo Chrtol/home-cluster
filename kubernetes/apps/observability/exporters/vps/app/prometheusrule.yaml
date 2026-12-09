@@ -19,6 +19,42 @@ spec:
             summary: VPS is down or unreachable
             description: The VPS at 10.100.0.1 has been unreachable for 5 minutes. All external services are likely down.
 
+        # The VPS captures 20 s of tunnel traffic while the handshake is stale
+        # (vps/ansible/roles/wireguard, wg-tunnel-evidence); Prometheus only gets the
+        # counts once the tunnel is back. Gated on the OPNsense watchdog having acted
+        # in the same hour, so a plain home WAN outage does not raise it.
+        - alert: VPSWireGuardTunnelEvidence
+          expr: |
+            vps_wg_evidence_packets{job="vps-node-exporter", direction="from_home"}
+              and on () ((time() - vps_wg_evidence_capture_timestamp_seconds{job="vps-node-exporter"}) < 3600)
+              and on () (
+                (sum(
+                  (loki_process_custom_opnsense_wg_watchdog_healed_total
+                    unless loki_process_custom_opnsense_wg_watchdog_healed_total offset 1h)
+                    or increase(loki_process_custom_opnsense_wg_watchdog_healed_total[1h])
+                ) or vector(0))
+                + (sum(
+                  (loki_process_custom_opnsense_wg_watchdog_not_healed_total
+                    unless loki_process_custom_opnsense_wg_watchdog_not_healed_total offset 1h)
+                    or increase(loki_process_custom_opnsense_wg_watchdog_not_healed_total[1h])
+                ) or vector(0))
+                > 0
+              )
+          labels:
+            severity: warning
+            category: vps
+          annotations:
+            summary: >-
+              Stuck tunnel: {{ if gt $value 0.0 }}home's replies reached the VPS{{ else }}nothing from home reached the VPS{{ end }}
+            description: >-
+              While the WireGuard handshake was stale, the VPS saw {{ $value | humanize }}
+              packets from home in 20 s.
+              {{ if gt $value 0.0 }}Home's replies arrived, so the VPS itself dropped them:
+              check wg and UFW on the VPS (raw capture: journalctl -t wg-tunnel-evidence).{{ else }}Home's
+              replies were lost before the VPS. Combine with the OPNsense watchdog alert:
+              healed by step 1 (pf state kill) = a stale state on OPNsense; not healed = the ISP.
+              Details: {job="opnsense", program="wg-vps-watchdog"}{{ end }}
+
         - alert: VPSHighCPU
           expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{job="vps-node-exporter",mode="idle"}[5m])) * 100) > 80
           for: 10m

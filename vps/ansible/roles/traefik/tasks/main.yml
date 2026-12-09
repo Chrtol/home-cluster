@@ -51,6 +51,7 @@
     - "{{ traefik_config_dir }}"
     - "{{ traefik_dynamic_dir }}"
     - "{{ traefik_access_log_dir }}"
+    - "{{ traefik_node_exporter_textfile_dir }}"
 
 # copytruncate: Traefik keeps the file open and only reopens it on USR1, which
 # logrotate can't send into the container.

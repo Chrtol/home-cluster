@@ -32,3 +32,12 @@ wireguard_home_keepalive: 25
 
 # Guard against rewriting AllowedIPs by accident; see tasks/main.yml.
 wireguard_allow_routing_change: false
+
+# Evidence capture for a stuck tunnel (tasks/evidence.yml). Same thresholds as the
+# wg-vps-watchdog on OPNsense, so both ends record the same event.
+wireguard_evidence_enabled: true
+wireguard_evidence_script: /usr/local/bin/wg-tunnel-evidence
+wireguard_evidence_stale_after: 180
+wireguard_evidence_cooldown: 360
+# Read by node-exporter's textfile collector (traefik role, traefik_node_exporter_textfile_dir).
+wireguard_evidence_textfile: /var/lib/node_exporter/textfile/wg_tunnel_evidence.prom

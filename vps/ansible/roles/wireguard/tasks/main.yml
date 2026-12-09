@@ -136,3 +136,7 @@
     executable: /bin/bash
   register: wireguard_routes
   changed_when: "'changed=1' in wireguard_routes.stdout"
+
+- name: WireGuard -- record evidence while the handshake is stale
+  ansible.builtin.include_tasks: evidence.yml
+  when: wireguard_evidence_enabled | bool

@@ -1,0 +1,12 @@
+# Managed by Ansible (vps/ansible/roles/wireguard)
+[Unit]
+Description=Check the WireGuard handshake every minute for the evidence capture
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=5s
+Unit=wg-tunnel-evidence.service
+
+[Install]
+WantedBy=timers.target

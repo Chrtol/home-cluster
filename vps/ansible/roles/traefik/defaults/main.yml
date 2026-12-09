@@ -20,6 +20,10 @@ traefik_sample_rate: "1.0"  # Always propagate trace context; downstream service
 traefik_enable_authentik: false
 traefik_authentik_skip_verify: "false"
 
+# Host directory node-exporter reads *.prom files from (the wireguard role writes
+# its tunnel evidence there).
+traefik_node_exporter_textfile_dir: /var/lib/node_exporter/textfile
+
 # Logging
 traefik_log_level: "INFO"
 traefik_access_log_dir: /var/log/traefik
