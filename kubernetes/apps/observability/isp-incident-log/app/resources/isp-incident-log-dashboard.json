@@ -1,0 +1,505 @@
+{
+  "title": "ISP incident log",
+  "uid": "isp-incident-log",
+  "tags": [
+    "network",
+    "isp"
+  ],
+  "editable": true,
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-90d",
+    "to": "now"
+  },
+  "timepicker": {},
+  "refresh": "",
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Incidents",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "isp-incident-log"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "isp-incident-log"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) AS \"Incidents\" FROM isp_incident WHERE $__timeFilter(started_at)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "id": 1
+    },
+    {
+      "type": "stat",
+      "title": "Minutes down",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "isp-incident-log"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "isp-incident-log"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT coalesce(sum(minutes_down), 0) AS \"Down\" FROM isp_daily WHERE $__timeFilter(day::timestamptz)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "m",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "id": 2
+    },
+    {
+      "type": "stat",
+      "title": "Minutes with loss > 5 %",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "isp-incident-log"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "isp-incident-log"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT coalesce(sum(minutes_loss), 0) AS \"Loss\" FROM isp_daily WHERE $__timeFilter(day::timestamptz)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "m",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "id": 3
+    },
+    {
+      "type": "stat",
+      "title": "Minutes with RTT > 100 ms",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "isp-incident-log"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "isp-incident-log"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT coalesce(sum(minutes_delay), 0) AS \"Delay\" FROM isp_daily WHERE $__timeFilter(day::timestamptz)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "m",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "id": 4
+    },
+    {
+      "type": "barchart",
+      "title": "Degraded minutes per day",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "isp-incident-log"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "isp-incident-log"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT to_char(day, 'YYYY-MM-DD') AS \"Day\", minutes_down AS \"Down\", minutes_loss AS \"Loss > 5 %\", minutes_delay AS \"RTT > 100 ms\", minutes_latency AS \"Internet latency\" FROM isp_daily WHERE $__timeFilter(day::timestamptz) ORDER BY day"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "m",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "stacking": "normal",
+        "xField": "Day",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        },
+        "xTickLabelRotation": -45
+      },
+      "id": 5
+    },
+    {
+      "type": "table",
+      "title": "Incidents",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "isp-incident-log"
+      },
+      "description": "One row per incident. Alarms within 10 minutes of each other are merged. Panel menu > Inspect > Data > Download CSV for a complaint.",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "isp-incident-log"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT started_at AS \"Start\", ended_at AS \"End\", round(duration_s / 60.0, 1) AS \"Minutes\", kind AS \"Kind\",\n  alarm_count AS \"Alarms\", degraded_minutes AS \"Bad minutes\", worst_loss_pct AS \"Worst loss %\",\n  worst_rtt_ms AS \"Worst RTT ms\", wan_link_down AS \"WAN link down\",\n  modem_fallback_lease AS \"Modem lost ISP sync\", isp_mac_change AS \"ISP MAC change\",\n  public_ip_before AS \"Public IP before\", public_ip_after AS \"Public IP after\",\n  tunnel_restored_at AS \"Tunnel back\", smokeping::text AS \"Smokeping worst\",\n  trace_summary AS \"Trace\", note AS \"Note\"\nFROM isp_incident WHERE $__timeFilter(started_at) ORDER BY started_at DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Kind"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "down": {
+                        "color": "red",
+                        "index": 0
+                      },
+                      "loss": {
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "delay": {
+                        "color": "yellow",
+                        "index": 2
+                      },
+                      "latency": {
+                        "color": "blue",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Start",
+            "desc": true
+          }
+        ]
+      },
+      "id": 6
+    },
+    {
+      "type": "table",
+      "title": "Daily",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "isp-incident-log"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 22
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "isp-incident-log"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT day AS \"Day\", incidents AS \"Incidents\", alarm_count AS \"Alarms\", minutes_down AS \"Down min\",\n  minutes_loss AS \"Loss min\", minutes_delay AS \"RTT min\", minutes_latency AS \"Latency min\",\n  minutes_no_data AS \"No data min\", speedtests AS \"Speedtests\", down_min_mbps AS \"Down min Mbps\",\n  down_median_mbps AS \"Down median Mbps\", up_min_mbps AS \"Up min Mbps\", up_median_mbps AS \"Up median Mbps\",\n  ping_median_ms AS \"Ping median ms\"\nFROM isp_daily WHERE $__timeFilter(day::timestamptz) ORDER BY day DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      },
+      "id": 7
+    },
+    {
+      "type": "table",
+      "title": "Log lines per incident",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "isp-incident-log"
+      },
+      "description": "The router's own log lines around each incident (dpinger, WAN link, DHCP, watchdog, traceroutes).",
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 32
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "isp-incident-log"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT i.started_at AS \"Incident\", (l->>'t')::timestamptz AS \"Time\", l->>'src' AS \"Source\", l->>'line' AS \"Line\"\nFROM isp_incident i, jsonb_array_elements(i.source_lines) l\nWHERE $__timeFilter(i.started_at) ORDER BY 2"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Line"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 900
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      },
+      "id": 8
+    }
+  ]
+}

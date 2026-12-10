@@ -1,0 +1,119 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: isp-incident-log
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  valuesFrom:
+    - kind: ConfigMap
+      name: isp-incident-log-cnpg-values
+  values:
+    controllers:
+      # Nightly: the previous 3 local days. A run is idempotent, so a failed night is filled
+      # in by the next one.
+      isp-incident-log:
+        type: cronjob
+        annotations:
+          reloader.stakater.com/auto: "true"
+        cronjob: &cronjob
+          schedule: "0 6 * * *"
+          timeZone: "${SECRET_TIMEZONE}"
+          concurrencyPolicy: Forbid
+          failedJobsHistory: 3
+          successfulJobsHistory: 1
+          backoffLimit: 2
+        initContainers:
+          collect: &collect
+            image:
+              repository: python
+              tag: 3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+            command: [python, -I, -u, /app/collector.py]
+            env:
+              TZ: "${SECRET_TIMEZONE}"
+              DAYS: "3"
+              MERGE_GAP_MIN: "10"
+              OUT: /work/ingest.sql
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+        containers:
+          app: &load
+            image:
+              repository: ghcr.io/home-operations/postgres-init
+              # renovate: datasource=docker depName=ghcr.io/home-operations/postgres-init
+              tag: 18.7.0@sha256:6d4cfa4b8d343eb6fa0de8dd9ec416a2007f346bb631fc8e246e1f39eee6c4aa
+            command: [psql, --no-psqlrc, -v, ON_ERROR_STOP=1, -f, /work/ingest.sql]
+            env:
+              HOME: /tmp
+            envFrom:
+              - secretRef:
+                  name: isp-incident-log-db-secret
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 10m
+                memory: 16Mi
+              limits:
+                memory: 64Mi
+      # Suspended. Trigger by hand after the first deploy, or after missed nights:
+      #   kubectl -n observability create job --from=cronjob/isp-incident-log-backfill isp-incident-log-backfill-manual
+      # 13 days keeps the first day inside the 14-day Prometheus/Loki retention.
+      backfill:
+        type: cronjob
+        cronjob:
+          <<: *cronjob
+          suspend: true
+        initContainers:
+          collect:
+            <<: *collect
+            env:
+              TZ: "${SECRET_TIMEZONE}"
+              DAYS: "13"
+              MERGE_GAP_MIN: "10"
+              OUT: /work/ingest.sql
+        containers:
+          app: *load
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile: { type: RuntimeDefault }
+    persistence:
+      script:
+        type: configMap
+        name: isp-incident-log-script
+        advancedMounts:
+          isp-incident-log: &scriptMount
+            collect:
+              - path: /app
+                readOnly: true
+          backfill: *scriptMount
+      work:
+        type: emptyDir
+        globalMounts:
+          - path: /work
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

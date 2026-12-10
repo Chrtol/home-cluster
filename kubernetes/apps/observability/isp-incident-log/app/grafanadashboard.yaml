@@ -1,0 +1,15 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/grafana.integreatly.org/grafanadashboard_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: isp-incident-log
+spec:
+  allowCrossNamespaceImport: true
+  configMapRef:
+    name: isp-incident-log-dashboard
+    key: isp-incident-log-dashboard.json
+  folder: Networking
+  instanceSelector:
+    matchLabels:
+      grafana.internal/instance: grafana

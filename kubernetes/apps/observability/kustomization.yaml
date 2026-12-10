@@ -19,3 +19,4 @@ resources:
   - ./grafana-operator/ks.yaml
   - ./tempo/ks.yaml
   - ./opentelemetry/ks.yaml
+  - ./isp-incident-log/ks.yaml

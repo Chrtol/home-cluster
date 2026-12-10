@@ -1,0 +1,22 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./externalsecret.yaml
+  - ./helmrelease.yaml
+  - ./grafanadatasource.yaml
+  - ./grafanadashboard.yaml
+  - ./prometheusrule.yaml
+configMapGenerator:
+  - name: isp-incident-log-script
+    files:
+      - resources/collector.py
+  - name: isp-incident-log-dashboard
+    files:
+      - resources/isp-incident-log-dashboard.json
+generatorOptions:
+  disableNameSuffixHash: true
+  annotations:
+    # The dashboard SQL uses Grafana macros ($__timeFilter); keep Flux's envsubst off both.
+    kustomize.toolkit.fluxcd.io/substitute: disabled

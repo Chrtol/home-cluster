@@ -1,0 +1,43 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+# A failed run already alerts through KubeJobFailed. These catch the runs that never happen.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: isp-incident-log
+  labels:
+    prometheus: kube-prometheus-stack
+    role: alert-rules
+spec:
+  groups:
+    - name: isp-incident-log.rules
+      rules:
+        # 36h = one missed nightly run plus headroom. Each run covers 3 days, so nothing is
+        # lost yet; past 14 days Prometheus and Loki no longer hold the data.
+        - alert: IspIncidentLogStale
+          expr: |
+            time() - kube_cronjob_status_last_successful_time{namespace="observability", cronjob="isp-incident-log"} > 129600
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              The ISP incident log has not run successfully for
+              {{ $value | humanizeDuration }}
+            description: >-
+              Runs older than 3 days are not refilled by the nightly job. Once it works again,
+              start the suspended isp-incident-log-backfill CronJob by hand (13 days).
+
+        # Without it, a renamed or deleted CronJob makes the rule above go quiet for good.
+        - alert: IspIncidentLogAbsent
+          expr: |
+            absent(kube_cronjob_status_last_successful_time{namespace="observability", cronjob="isp-incident-log"})
+          for: 26h
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              The isp-incident-log CronJob has no successful run in metrics
+            description: >-
+              Either it was removed, it never succeeded (the metric is unset until the first
+              success), or app-template named it differently from the selector.

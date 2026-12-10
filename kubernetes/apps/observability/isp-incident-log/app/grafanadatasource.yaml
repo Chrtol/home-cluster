@@ -1,0 +1,40 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/grafana.integreatly.org/grafanadatasource_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: isp-incident-log
+  annotations:
+    # ${GRAFANA_PG_URL} / ${PGPASSWORD} are grafana-operator placeholders, filled from
+    # valuesFrom below; Flux's envsubst must leave them alone.
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+spec:
+  allowCrossNamespaceImport: true
+  instanceSelector:
+    matchLabels:
+      grafana.internal/instance: grafana
+  valuesFrom:
+    - targetPath: url
+      valueFrom:
+        secretKeyRef:
+          name: isp-incident-log-db-secret
+          key: GRAFANA_PG_URL
+    - targetPath: secureJsonData.password
+      valueFrom:
+        secretKeyRef:
+          name: isp-incident-log-db-secret
+          key: PGPASSWORD
+  datasource:
+    name: ISP incident log
+    type: grafana-postgresql-datasource
+    uid: isp-incident-log
+    access: proxy
+    url: ${GRAFANA_PG_URL}
+    user: isp_incident_log
+    jsonData:
+      database: isp_incident_log
+      sslmode: require
+      postgresVersion: 1700
+      timescaledb: false
+    secureJsonData:
+      password: ${PGPASSWORD}

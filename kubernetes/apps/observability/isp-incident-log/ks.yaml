@@ -1,0 +1,44 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app isp-incident-log
+  namespace: &namespace observability
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  interval: 1h
+  # cnpg -> init-db initContainer + db.home.arpa/postgres pod label (5432 access)
+  components:
+    - ../../../../components/cnpg
+  dependsOn:
+    # the actual Postgres cluster, not just the operator -- init-db needs it up
+    - name: cloudnative-pg-cluster-v17
+      namespace: database
+    # GrafanaDatasource / GrafanaDashboard CRDs
+    - name: grafana-operator
+      namespace: observability
+  path: ./kubernetes/apps/observability/isp-incident-log/app
+  postBuild:
+    substitute:
+      APP: *app
+      # cnpg component. Underscores: the role and database names are SQL identifiers.
+      DB_OP_ITEM: *app
+      DB_PASS_FIELD: ISP_INCIDENT_LOG_POSTGRES_PASS
+      DB_NAME: isp_incident_log
+      DB_USER: isp_incident_log
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: *namespace
+  timeout: 5m
+  # Only CronJobs: nothing to wait on.
+  wait: false
