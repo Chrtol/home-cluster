@@ -1,0 +1,60 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+# The acme_* metrics come from the daily acme.sh cron wrapper on the NAS, exposed via
+# node-exporter's textfile collector. acme.sh renews at 45 days left; Gatus warns at 29,
+# so these fire about two weeks before Gatus would.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: acme-renewal-alerts
+  namespace: observability
+spec:
+  groups:
+    - name: acme-renewal
+      interval: 1m
+      rules:
+        # The exit code is only rewritten once a day, so no `for:` is needed.
+        - alert: AcmeRenewalFailed
+          expr: acme_cron_last_exit_code{job="nas-node-exporter"} != 0
+          labels:
+            severity: warning
+            category: nas
+          annotations:
+            summary: acme.sh renewal failed on the NAS
+            description: >-
+              The last daily acme.sh run on the NAS exited with code {{ $value }}.
+              Check ~/acme-cron.log and ~/.acme.sh/acme.sh.log on the NAS (look for Cloudflare
+              'response=' lines; an invalid DNS API token caused the December 2026 failure).
+
+        - alert: AcmeCronNotRunning
+          expr: time() - acme_cron_last_run_timestamp_seconds{job="nas-node-exporter"} > 26 * 3600
+          labels:
+            severity: warning
+            category: nas
+          annotations:
+            summary: acme.sh cron on the NAS has not run for over 26h
+            description: >-
+              Last run {{ $value | humanizeDuration }} ago. A TrueNAS update may have wiped the
+              crontab, or acme.sh can't execute (for example /home mounted noexec).
+
+        - alert: AcmeRenewalOverdue
+          expr: time() - acme_cert_next_renew_timestamp_seconds{job="nas-node-exporter"} > 2 * 86400
+          labels:
+            severity: warning
+            category: nas
+          annotations:
+            summary: "{{ $labels.domain }} is more than 2 days past its planned renewal"
+            description: Planned renewal passed {{ $value | humanizeDuration }} ago without a new certificate.
+
+        # Only while node-exporter itself is up, so a NAS outage raises NASDown alone.
+        - alert: AcmeMetricsMissing
+          expr: up{job="nas-node-exporter"} == 1 unless on() acme_cron_last_run_timestamp_seconds{job="nas-node-exporter"}
+          for: 30m
+          labels:
+            severity: warning
+            category: nas
+          annotations:
+            summary: acme.sh metrics from the NAS are missing
+            description: >-
+              node-exporter on the NAS is up but no longer exposes acme_* metrics. Check its
+              --collector.textfile.directory flag and ~/node-exporter-textfile/acme.prom.
