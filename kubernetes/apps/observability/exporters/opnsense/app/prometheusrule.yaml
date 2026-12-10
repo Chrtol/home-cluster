@@ -56,6 +56,20 @@ spec:
               responding. Internet connectivity, external Plex access and the VPS
               WireGuard tunnel are all affected.
 
+        # Never notifies (Alertmanager drops it): it is the source of the inhibit rule that
+        # holds back the alerts a WAN outage causes (VPS, tunnel, Hetzner, failed sends).
+        # It outlasts the outage by 20 min because those alerts clear up to 14 min after the
+        # internet is back (10 Dec 2026), while OPNsenseGatewayDown itself resolves on time.
+        # `max by (name)`: the default_gateway label flips during an outage and splits the series.
+        - alert: WANRecentlyDown
+          expr: |
+            max by (name) (max_over_time((opnsense_gateways_status{address!~".*:.*"} == 0)[20m:1m]))
+          labels:
+            severity: none
+            category: network
+          annotations:
+            summary: "WAN gateway {{ $labels.name }} was down in the last 20 minutes"
+
         # Address family is selected on the `address` label (IPv6 literals
         # contain a colon) -- `protocol` exists ONLY on opnsense_gateways_info,
         # never on _status or _loss_percentage. Split from the IPv4 rule on

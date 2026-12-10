@@ -60,7 +60,7 @@ spec:
       - receiver: n8n-smart-routing
         matchers:
           - name: alertname
-            value: "(InfoInhibitor|Watchdog|KubeMemoryOvercommit|KubeCPUOvercommit)"
+            value: "(InfoInhibitor|Watchdog|KubeMemoryOvercommit|KubeCPUOvercommit|WANRecentlyDown)"
             matchType: "!~"
   inhibitRules:
     - equal: ["alertname", "namespace"]
@@ -87,6 +87,29 @@ spec:
         - name: severity
           value: info
           matchType: =
+    # A home WAN outage takes these down with it; OPNsenseGatewayDown already says so.
+    # WANRecentlyDown lasts until 20 min after the internet is back, so they clear unheard.
+    # Still broken after that = they notify. Pods stay audible on purpose, and so do the
+    # watchdog's healed / tunnel-evidence alerts (a tunnel stuck after the WAN is back).
+    - sourceMatch:
+        - name: alertname
+          value: WANRecentlyDown
+          matchType: =
+      targetMatch:
+        - name: alertname
+          value: "VPSDown|OPNsenseWireGuardPeerStale|OPNsenseWireGuardNoTraffic|HetznerStorageBoxAPIDown|AlertmanagerFailedToSendAlerts|AlertmanagerClusterFailedToSendAlerts"
+          matchType: =~
+    - sourceMatch:
+        - name: alertname
+          value: WANRecentlyDown
+          matchType: =
+      targetMatch:
+        - name: alertname
+          value: TargetDown
+          matchType: =
+        - name: job
+          value: "vps-.*"
+          matchType: =~
   receivers:
     - name: "null"
     - name: heartbeat

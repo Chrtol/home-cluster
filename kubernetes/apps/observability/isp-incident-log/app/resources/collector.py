@@ -79,10 +79,10 @@ RE_NEWWANIP = re.compile(r"rc\.newwanip: IP renewal starting \(new: ([^,]*), old
 RE_BOOT = re.compile(r"rc\.bootup:")
 RE_FALLBACK = re.compile(r"^192\.168\.100\.")  # the modem's own lease when it has no ISP sync
 RE_IPV4 = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
-RE_WATCHDOG_OUTCOME = re.compile(r"^(healed by|NOT healed)")
+RE_WATCHDOG_OUTCOME = re.compile(r"^(healed by|NOT healed|tunnel came back by itself)")
 RE_WATCHDOG_AGE = re.compile(r"handshake (\d+)s old")
 # Lines that are evidence one by one; every other line repeated more than 3 times is summarised.
-RE_NEVER_COLLAPSE = re.compile(r"MONITOR:|link state changed|arp: |IP renewal|healed|NOT healed|capturing evidence")
+RE_NEVER_COLLAPSE = re.compile(r"MONITOR:|link state changed|arp: |IP renewal|healed|came back by itself|capturing evidence")
 
 
 # ---------------------------------------------------------------- data sources
@@ -341,7 +341,7 @@ def enrich(inc, prom, logs, links, end):
     if outcomes:
         t, line = outcomes[-1]
         hs = RE_WATCHDOG_AGE.search(line)
-        if hs and line.startswith("healed"):
+        if hs and not line.startswith("NOT"):
             restored = t - int(hs.group(1))  # the watchdog's own handshake age: to the second
     inc["tunnel_restored_at"] = restored
     inc["tunnel_watchdog_lines"] = len(watchdog)
