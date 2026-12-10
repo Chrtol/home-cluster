@@ -79,6 +79,10 @@ RE_NEWWANIP = re.compile(r"rc\.newwanip: IP renewal starting \(new: ([^,]*), old
 RE_BOOT = re.compile(r"rc\.bootup:")
 RE_FALLBACK = re.compile(r"^192\.168\.100\.")  # the modem's own lease when it has no ISP sync
 RE_IPV4 = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+RE_WATCHDOG_OUTCOME = re.compile(r"^(healed by|NOT healed)")
+RE_WATCHDOG_AGE = re.compile(r"handshake (\d+)s old")
+# Lines that are evidence one by one; every other line repeated more than 3 times is summarised.
+RE_NEVER_COLLAPSE = re.compile(r"MONITOR:|link state changed|arp: |IP renewal|healed|NOT healed|capturing evidence")
 
 
 # ---------------------------------------------------------------- data sources
@@ -268,14 +272,14 @@ def build_incidents(prom, logs, start, end):
              if not any(abs(a - bt) < 120 for bt in boots)]
     minutes = degraded_minutes(prom, start, end)
 
-    # Spans: (start_s, end_s, kind, worst_loss, worst_rtt, alarm_count)
-    spans = [(m, m + STEP, k, l, r, 0) for m, (k, l, r) in minutes.items()]
-    spans += [(a, b, k, l, r, n) for a, b, k, l, r, n in dp]
-    spans += [(a, b, "down", 100.0, None, 0) for a, b in links]
+    # Spans: (start_s, end_s, kind, worst_loss, worst_rtt, alarm_count, exact)
+    spans = [(m, m + STEP, k, l, r, 0, False) for m, (k, l, r) in minutes.items()]
+    spans += [(a, b, k, l, r, n, True) for a, b, k, l, r, n in dp]
+    spans += [(a, b, "down", 100.0, None, 0, True) for a, b in links]
     spans.sort()
 
     incidents = []
-    for a, b, k, l, r, n in spans:
+    for a, b, k, l, r, n, exact in spans:
         cur = incidents[-1] if incidents else None
         if cur and a - cur["ended_at"] <= MERGE_GAP_S:
             cur["ended_at"] = max(cur["ended_at"], b)
@@ -283,13 +287,18 @@ def build_incidents(prom, logs, start, end):
             cur["worst_loss_pct"] = max(filter(None, [cur["worst_loss_pct"], l]), default=None)
             cur["worst_rtt_ms"] = max(filter(None, [cur["worst_rtt_ms"], r]), default=None)
             cur["alarm_count"] += n
-            cur["minutes"].add(minute(a))
         else:
-            incidents.append({"started_at": a, "ended_at": b, "kind": k, "worst_loss_pct": l,
-                              "worst_rtt_ms": r, "alarm_count": n, "minutes": {minute(a)}})
+            cur = {"started_at": a, "ended_at": b, "kind": k, "worst_loss_pct": l,
+                   "worst_rtt_ms": r, "alarm_count": n, "exact_end": None}
+            incidents.append(cur)
+        if exact:
+            cur["exact_end"] = max(cur["exact_end"] or 0, b)
     for inc in incidents:
         inc["degraded_minutes"] = sum(1 for m in minutes if inc["started_at"] - STEP < m <= inc["ended_at"])
-        del inc["minutes"]
+        # A scrape still shows the alarm for up to two minutes after dpinger cleared it: the log time wins.
+        if inc["exact_end"] and inc["ended_at"] - inc["exact_end"] <= 2 * STEP:
+            inc["ended_at"] = inc["exact_end"]
+        del inc["exact_end"]
     # A latency blip of a minute or two is usually the cluster; the alert itself waits 15 min.
     incidents = [i for i in incidents if i["kind"] != "latency" or i["degraded_minutes"] >= LATENCY_MIN_MINUTES]
     for inc in incidents:
@@ -326,8 +335,17 @@ def enrich(inc, prom, logs, links, end):
                 break
             run_end = t
         restored = run_end + STEP
+    watchdog = [(ts / 1e9, line) for ts, line in logs.get("watchdog", [])
+                if a - pad <= ts / 1e9 <= (restored or b) + pad]
+    outcomes = [(t, line) for t, line in watchdog if RE_WATCHDOG_OUTCOME.search(line)]
+    if outcomes:
+        t, line = outcomes[-1]
+        hs = RE_WATCHDOG_AGE.search(line)
+        if hs and line.startswith("healed"):
+            restored = t - int(hs.group(1))  # the watchdog's own handshake age: to the second
     inc["tunnel_restored_at"] = restored
-    inc["tunnel_watchdog_lines"] = sum(1 for ts, _ in logs.get("watchdog", []) if a - pad <= ts / 1e9 <= (restored or b) + pad)
+    inc["tunnel_watchdog_lines"] = len(watchdog)
+    inc["tunnel_watchdog_result"] = outcomes[-1][1] if outcomes else None
 
     smoke = {}
     for name, key in (("smokeping_loss_ratio", "loss"), ("smokeping_median_s", "median_ms")):
@@ -346,10 +364,33 @@ def enrich(inc, prom, logs, links, end):
         for ts, line in logs.get(src, []):
             if a - pad <= ts / 1e9 <= b + pad and keep_line(src, line):
                 lines.append((ts, src, line))
-    lines.sort()
+    lines = collapse_repeats(sorted(lines))
     if len(lines) > 300:
         lines = lines[:150] + [(lines[150][0], "collector", f"... {len(lines) - 300} lines cut ...")] + lines[-150:]
     inc["source_lines"] = [{"t": iso(ts / 1e9), "src": src, "line": line} for ts, src, line in lines]
+
+
+def collapse_repeats(lines):
+    """Keep the first and last of each line repeated more than 3 times, with a count between them.
+
+    dpinger logs `sendto error` every few seconds while the WAN is down, and the modem's fallback
+    lease renews every 30 s: left alone they push the link-down and lease lines out of the 300 cap.
+    """
+    def key(src, line):
+        return src, re.sub(r"\d+", "#", line), tuple(RE_IPV4.findall(line))
+
+    groups = {}
+    for i, (ts, src, line) in enumerate(lines):
+        if not RE_NEVER_COLLAPSE.search(line):
+            groups.setdefault(key(src, line), []).append(i)
+    drop, notes = set(), []
+    for idx in groups.values():
+        if len(idx) > 3:
+            drop.update(idx[1:-1])
+            first, last = lines[idx[0]][0], lines[idx[-1]][0]
+            notes.append((first + 1, "collector", f"... {len(idx) - 2} more like the line above until "
+                                                  f"{local(last / 1e9)[11:]} ..."))
+    return sorted([ln for i, ln in enumerate(lines) if i not in drop] + notes)
 
 
 def keep_line(src, line):
@@ -435,6 +476,7 @@ CREATE TABLE IF NOT EXISTS isp_incident (
   note text,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE isp_incident ADD COLUMN IF NOT EXISTS tunnel_watchdog_result text;
 CREATE TABLE IF NOT EXISTS isp_daily (
   day date PRIMARY KEY,
   minutes_down integer NOT NULL,
@@ -456,8 +498,8 @@ CREATE TABLE IF NOT EXISTS isp_daily (
 
 INC_COLS = ["started_at", "ended_at", "duration_s", "kind", "degraded_minutes", "alarm_count", "worst_loss_pct",
             "worst_rtt_ms", "wan_link_down", "modem_fallback_lease", "isp_mac_change", "public_ip_before",
-            "public_ip_after", "tunnel_restored_at", "tunnel_watchdog_lines", "smokeping", "trace_summary",
-            "source_lines"]
+            "public_ip_after", "tunnel_restored_at", "tunnel_watchdog_lines", "tunnel_watchdog_result", "smokeping",
+            "trace_summary", "source_lines"]
 DAILY_COLS = ["day", "minutes_down", "minutes_loss", "minutes_delay", "minutes_latency", "minutes_no_data",
               "incidents", "alarm_count", "speedtests", "down_min_mbps", "down_median_mbps", "up_min_mbps",
               "up_median_mbps", "ping_median_ms"]
@@ -511,7 +553,9 @@ def report(incidents, daily, mask):
         if i["public_ip_after"]:
             flags.append(f"public IP {m(i['public_ip_before'])} -> {m(i['public_ip_after'])}")
         if i["tunnel_restored_at"]:
-            flags.append(f"tunnel down until {local(i['tunnel_restored_at'])[11:16]}")
+            flags.append(f"tunnel down until {local(i['tunnel_restored_at'])[11:]}")
+        if i["tunnel_watchdog_result"]:
+            flags.append(f"watchdog: {i['tunnel_watchdog_result']}")
         loss = f"{i['worst_loss_pct']:.0f}%" if i["worst_loss_pct"] is not None else "-"
         rtt = f"{i['worst_rtt_ms']:.0f}ms" if i["worst_rtt_ms"] is not None else "-"
         print(f"  {local(i['started_at'])} -> {local(i['ended_at'])[11:]}  {dur / 60:6.1f} min  {i['kind']:7} "
