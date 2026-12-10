@@ -47,6 +47,7 @@ Conventions that apply to every component:
 | `repos/app-template` | app-template OCIRepository | `chartRef` |
 | `common` | namespace + cluster secrets | used by namespace kustomizations |
 | `ghcr-pull` | GHCR pull secret, one per namespace | used by namespace kustomizations; reference `ghcr-pull` |
+| `vpn-egress` | Cilium egress kill switch for gluetun-sidecar pods: cluster + WireGuard UDP 51820 only | none; set `VPN_CONTROLLER` if the app-template controller key isn't `${APP}` |
 
 ---
 

@@ -13,6 +13,7 @@ spec:
     - ../../../../components/ceph-rbd
     - ../../../../components/ext-auth
     - ../../../../components/kopiur
+    - ../../../../components/vpn-egress
   dependsOn:
     - name: ceph-csi-rbd
       namespace: ceph-csi-rbd

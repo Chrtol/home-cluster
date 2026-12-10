@@ -1,0 +1,31 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/cilium.io/ciliumnetworkpolicy_v2.json
+# Second kill switch for pods that route through a gluetun sidecar, enforced by
+# Cilium outside the pod where gluetun cannot undo it. gluetun's own iptables
+# kill switch fails open: if enabling it errors part-way, it flushes its rules
+# and sets every policy to ACCEPT while the app keeps running.
+#
+# Everything inside the tunnel (DNS, NAT-PMP, tracker and indexer traffic) leaves
+# the pod as WireGuard UDP, so the only outside traffic allowed is UDP 51820.
+#
+# Selects on the app-template controller label, not app.kubernetes.io/name, so
+# the kopiur mover pods in the same namespace (backups to the NAS) stay unaffected.
+# Egress only: ingress (Envoy, probes, exporters) is untouched.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ${APP}-vpn-egress
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: ${APP}
+      app.kubernetes.io/controller: ${VPN_CONTROLLER:=${APP}}
+  egress:
+    - toEntities:
+        - cluster
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "51820"
+              protocol: UDP

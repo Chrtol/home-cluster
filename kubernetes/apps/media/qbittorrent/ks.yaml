@@ -18,6 +18,7 @@ spec:
   path: ./kubernetes/apps/media/qbittorrent/public/app
   components:
     - ../../../../../components/kopiur
+    - ../../../../../components/vpn-egress
   postBuild:
     substitute:
       APP: *app
@@ -53,6 +54,7 @@ spec:
   path: ./kubernetes/apps/media/qbittorrent/private/app
   components:
     - ../../../../../components/kopiur
+    - ../../../../../components/vpn-egress
   postBuild:
     substitute:
       APP: *app
