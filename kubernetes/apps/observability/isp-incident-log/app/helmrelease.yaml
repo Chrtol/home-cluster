@@ -75,8 +75,10 @@ spec:
                 memory: 16Mi
               limits:
                 memory: 64Mi
-      # Suspended. Trigger by hand after the first deploy, or after missed nights:
+      # Suspended. Trigger by hand after missed nights, or once after the first deploy:
       #   kubectl -n observability create job --from=cronjob/isp-incident-log-backfill isp-incident-log-backfill-manual
+      # It has no init-db (the cnpg values target the nightly controller only), so the
+      # database must exist first: on a fresh install, run the nightly job once before it.
       # 13 days keeps the first day inside the 14-day Prometheus/Loki retention.
       backfill:
         type: cronjob
