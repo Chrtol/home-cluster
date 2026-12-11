@@ -45,7 +45,7 @@ spec:
             image:
               repository: ghcr.io/kanbn/kan-migrate
               # renovate: datasource=docker depName=ghcr.io/kanbn/kan-migrate
-              tag: 0.8.0@sha256:cc827c51e1385eac1c1088338a16fda996349f4998600015269afccb9211cc7e
+              tag: 0.9.0@sha256:3b92d6dcfa93e81078200b0142b7604b36e117c59780e0f11c20f85054533e49
               pullPolicy: IfNotPresent
             env:
               POSTGRES_URL:
@@ -61,7 +61,7 @@ spec:
           app:
             image:
               repository: ghcr.io/kanbn/kan
-              tag: 0.8.0@sha256:5ccb03c783f6d2abd6acbefadf91bdf757702e848426ac0878920670397dbcec
+              tag: 0.9.0@sha256:1ad809dd1ade15272a7462d381da77271aa8c8da3ed0923691a2063f9ad2b39b
               pullPolicy: IfNotPresent
             env:
                 NEXT_PUBLIC_BASE_URL: https://kan.${SECRET_DOMAIN}
