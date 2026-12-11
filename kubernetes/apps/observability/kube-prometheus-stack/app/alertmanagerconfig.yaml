@@ -21,7 +21,7 @@ spec:
       # receiver so it pings the out-of-cluster dead-man's-switch on the VPS on a
       # steady cadence. If these pings stop (cluster/monitoring/home WAN down), the
       # VPS watcher notifies via Pushover — an independent failure domain from the
-      # in-cluster n8n path below.
+      # in-cluster chaski path below.
       - receiver: heartbeat
         matchers:
           - name: alertname
@@ -31,7 +31,7 @@ spec:
         groupInterval: 1m
         repeatInterval: 2m30s
       # chaski delivers every other notification, so its own failures must not depend
-      # on it. A failing Pushover target falls through to the catch-all.
+      # on it: each one goes out through a path that is still working.
       - receiver: pushover-direct
         matchers:
           - name: alertname
@@ -44,6 +44,14 @@ spec:
             matchType: =
           - name: target
             value: discord
+            matchType: =
+      - receiver: chaski-discord
+        matchers:
+          - name: alertname
+            value: ChaskiTargetFailing
+            matchType: =
+          - name: target
+            value: pushover
             matchType: =
       - receiver: "null"
         matchers:
@@ -72,7 +80,13 @@ spec:
           - name: namespace
             value: ai-jobs
             matchType: =
-      - receiver: n8n-smart-routing
+      - receiver: "null"
+        matchers:
+          - name: severity
+            value: info
+            matchType: =
+      # warning → Discord; a firing critical also → Pushover (chaski gates that)
+      - receiver: chaski
         matchers:
           - name: alertname
             value: "(InfoInhibitor|Watchdog|KubeMemoryOvercommit|KubeCPUOvercommit|WANRecentlyDown)"
@@ -92,7 +106,7 @@ spec:
     # it as an inhibition source suppresses info alerts that stand alone, while
     # still letting them through when a real failure in the same namespace
     # corroborates them. Without this rule InfoInhibitor fires but inhibits
-    # nothing, and info-level noise (e.g. CPUThrottlingHigh) reaches n8n.
+    # nothing, and info-level noise (e.g. CPUThrottlingHigh) gets delivered.
     - equal: ["namespace"]
       sourceMatch:
         - name: alertname
@@ -163,11 +177,15 @@ spec:
           sendResolved: true
           # high only for a firing critical; the resolved notice comes at normal
           priority: '{{ if and (eq .Status "firing") (eq .CommonLabels.severity "critical") }}1{{ else }}0{{ end }}'
-    - name: n8n-smart-routing
+    # One webhook per destination: chaski answers 502 for the whole request when a
+    # target fails, and the retry would repeat it on the destination that worked.
+    - name: chaski
       webhookConfigs:
-        # Service URL, not n8n-webhook.<domain>: that name resolves to the VPS,
-        # so VPS/tunnel alerts would be delivered through the outage itself.
-        - url: "http://n8n.default.svc.cluster.local:8080/webhook/alerts"
+        - url: "http://chaski.observability.svc.cluster.local:8080/hooks/alertmanager-discord"
           sendResolved: true
-          httpConfig:
-            followRedirects: true
+        - url: "http://chaski.observability.svc.cluster.local:8080/hooks/alertmanager-pushover"
+          sendResolved: true
+    - name: chaski-discord
+      webhookConfigs:
+        - url: "http://chaski.observability.svc.cluster.local:8080/hooks/alertmanager-discord"
+          sendResolved: true
