@@ -29,7 +29,7 @@ spec:
             time() - max by (namespace) (cnpg_collector_last_available_backup_timestamp{namespace="database"}) > 129600
           for: 1h
           labels:
-            severity: warning
+            severity: critical
           annotations:
             summary: >-
               postgres17 has not completed a base backup in
