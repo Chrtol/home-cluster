@@ -150,9 +150,7 @@ spec:
       internal:
         enabled: true
         annotations:
-          # same 404-on-"/" problem as the external route above
-          gatus.home-operations.com/endpoint: |
-            group: internal
+          gatus.home-operations.com/health: |
             path: /healthz
             conditions:
               - "[STATUS] == 200"

@@ -7,15 +7,19 @@ metadata:
   labels:
     dns-provider: internal
   annotations:
-    # gatus-sidecar: routes on the internal gateway inherit this endpoint config
-    # (child route annotations win). Internal-only hosts aren't reachable from the
-    # sidecar pod, so default them to a DNS/guarded probe under the guarded group.
+    # gatus-sidecar: every route on this gateway gets two endpoints on the internal
+    # status page, one per sidecar in the gatus pod (child route annotations win):
+    #   endpoint: public-DNS leak check (must NOT resolve on 1.1.1.1), group guarded
+    #   health:   HTTPS check through this gateway, group internal (opt out per
+    #             route with gatus.home-operations.com/health-enabled: "false")
     gatus.home-operations.com/endpoint: |
       group: guarded
       guarded: true
       ui:
         hide-hostname: true
         hide-url: true
+    gatus.home-operations.com/health: |
+      group: internal
 spec:
   gatewayClassName: envoy
   infrastructure:

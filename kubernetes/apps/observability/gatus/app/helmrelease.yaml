@@ -41,6 +41,32 @@ spec:
         service:
           enable: false
           auto: false
+    # A second sidecar for the internal gateway's health checks. The built-in one above
+    # reads gatus.home-operations.com/endpoint, which the internal Gateway sets to a
+    # guarded leak check; this one reads its own key, so each internal route gets both.
+    # Gatus merges every *.yaml in /config.
+    initContainers:
+      - name: gatus-sidecar-health
+        image: '{{ include "gatus-sidecar.sidecarImage" . }}'
+        restartPolicy: Always
+        args:
+          - --output=/config/gatus-sidecar-health.yaml
+          - --default-interval=1m
+          - --probe-paths=true
+          - --log-level=info
+          - --gateway-name=internal
+          - --enable-httproute
+          - --auto-httproute
+          - --annotation-config=gatus.home-operations.com/health
+          - --annotation-enabled=gatus.home-operations.com/health-enabled
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+        volumeMounts:
+          - name: config
+            mountPath: /config
     config:
       existingConfigMap: gatus-configmap
       items:

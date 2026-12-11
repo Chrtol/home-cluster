@@ -7,6 +7,8 @@ metadata:
   namespace: network
   annotations:
     external-dns.alpha.kubernetes.io/exclude: "true"
+    # wildcard hostname: there is no single host to health-check
+    gatus.home-operations.com/health-enabled: "false"
 spec:
   parentRefs:
     - name: internal

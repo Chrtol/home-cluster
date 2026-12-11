@@ -38,8 +38,6 @@ data:
           hide-hostname: true
         conditions:
           - "[CONNECTED] == true"
-        alerts:
-          - type: custom
       # --- Off-cluster Matter/Thread stack (Proxmox host lenovo2 + CT103) ---
       # Nothing here is Flux-managed, so nothing else in the cluster notices when it
       # dies. The 2026-08-01 rack power cut took CT103 down and it did not autostart;
@@ -51,8 +49,6 @@ data:
         interval: 2m
         conditions:
           - "[STATUS] == 200"
-        alerts:
-          - type: custom
       # Asserts the Thread network by name, not just that a port answers. OTBR can be
       # listening while attached to no network or the wrong one — a liveness check
       # would pass in both cases.
@@ -63,8 +59,6 @@ data:
         conditions:
           - "[STATUS] == 200"
           - "[BODY].networkName == ha-thread-d38e"
-        alerts:
-          - type: custom
 
       - name: alertmanager
         group: internal
@@ -72,8 +66,6 @@ data:
         interval: 1m
         conditions:
           - "[STATUS] == 200"
-        alerts:
-          - type: custom
       - name: cross-seed
         group: guarded
         url: 1.1.1.1
@@ -86,8 +78,6 @@ data:
           query-type: A
         conditions:
           - "len([BODY]) == 0"
-        alerts:
-          - type: custom
       - name: tempo
         group: guarded
         url: 1.1.1.1
@@ -100,8 +90,6 @@ data:
           query-type: A
         conditions:
           - "len([BODY]) == 0"
-        alerts:
-          - type: custom
       - name: nas
         group: certificates
         url: https://nas.${SECRET_DOMAIN}
@@ -112,12 +100,6 @@ data:
         conditions:
           - "[CONNECTED] == true"
           - "[CERTIFICATE_EXPIRATION] > 696h"
-        alerts:
-          - type: custom
-            description: "Certificate expires in [CERTIFICATE_EXPIRATION]"
-            send-on-resolved: true
-            failure-threshold: 1
-            success-threshold: 1
       - name: opnsense
         group: certificates
         url: https://opnsense.${SECRET_DOMAIN}
@@ -128,12 +110,6 @@ data:
         conditions:
           - "[CONNECTED] == true"
           - "[CERTIFICATE_EXPIRATION] > 696h"
-        alerts:
-          - type: custom
-            description: "Certificate expires in [CERTIFICATE_EXPIRATION]"
-            send-on-resolved: true
-            failure-threshold: 1
-            success-threshold: 1
       - name: proxmox
         group: certificates
         url: https://proxmox.${SECRET_DOMAIN}
@@ -144,12 +120,6 @@ data:
         conditions:
           - "[CONNECTED] == true"
           - "[CERTIFICATE_EXPIRATION] > 696h"
-        alerts:
-          - type: custom
-            description: "Certificate expires in [CERTIFICATE_EXPIRATION]"
-            send-on-resolved: true
-            failure-threshold: 1
-            success-threshold: 1
       - name: vps-public-ip
         group: vps
         url: https://${VPS_PUBLIC_IP}
@@ -160,29 +130,3 @@ data:
         conditions:
           - "[STATUS] < 500"
           - "[CONNECTED] == true"
-        alerts:
-          - type: custom
-            description: "VPS public IP is unreachable from cluster"
-            send-on-resolved: true
-            failure-threshold: 3
-            success-threshold: 1
-    alerting:
-      custom:
-        # In-cluster URL so VPS/tunnel alerts don't depend on the VPS.
-        url: http://n8n.default.svc.cluster.local:8080/webhook/gatus
-        method: POST
-        headers:
-          Content-Type: application/json
-        body: |
-          {
-            "gatus_instance": "internal",
-            "endpoint_name": "[ENDPOINT_NAME]",
-            "group": "[ENDPOINT_GROUP]",
-            "alert_state": "[ALERT_TRIGGERED_OR_RESOLVED]",
-            "description": "[ALERT_DESCRIPTION]"
-          }
-        default-alert:
-          description: health-check failed
-          send-on-resolved: true
-          failure-threshold: 3
-          success-threshold: 3

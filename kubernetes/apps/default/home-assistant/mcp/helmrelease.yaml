@@ -135,6 +135,9 @@ spec:
     route:
       app:
         # Deliberately ONE hostname -- see MCP_BASE_URL above.
+        annotations:
+          gatus.home-operations.com/health: |
+            path: /healthz
         hostnames: ["hass-mcp.${SECRET_DOMAIN}"]
         parentRefs:
           - name: internal

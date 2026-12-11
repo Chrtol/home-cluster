@@ -39,6 +39,11 @@ kind: HTTPRoute
 metadata:
   name: garage-operated-internal
   namespace: database
+  annotations:
+    # the S3 API answers 403 to anything unsigned, so 403 means it is up
+    gatus.home-operations.com/health: |
+      conditions:
+        - "[STATUS] == 403"
 spec:
   parentRefs:
     - name: internal

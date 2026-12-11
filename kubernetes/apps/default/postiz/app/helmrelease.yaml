@@ -162,6 +162,7 @@ spec:
         annotations:
           # Parked: see the external route.
           gatus.home-operations.com/enabled: "false"
+          gatus.home-operations.com/health-enabled: "false"
         hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
         parentRefs:
           - name: internal

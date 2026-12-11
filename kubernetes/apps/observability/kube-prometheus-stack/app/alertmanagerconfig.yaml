@@ -146,6 +146,19 @@ spec:
         - name: job
           value: "vps-.*"
           matchType: =~
+    # Gatus probes external apps through the VPS, so a VPS or WAN outage takes every
+    # one of them down with it.
+    - sourceMatch:
+        - name: alertname
+          value: "VPSDown|WANRecentlyDown"
+          matchType: =~
+      targetMatch:
+        - name: alertname
+          value: GatusEndpointDown
+          matchType: =
+        - name: group
+          value: "external|vps"
+          matchType: =~
     # A chaski failure makes Alertmanager's webhook sends fail too: one incident, one notice.
     - sourceMatch:
         - name: alertname

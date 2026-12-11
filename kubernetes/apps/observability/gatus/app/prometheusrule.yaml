@@ -12,15 +12,40 @@ spec:
       # exports the same metric names, so without this filter every external
       # endpoint would alert twice.
       rules:
+        # infrastructure = the off-cluster Matter/Thread stack and mosquitto; vps =
+        # the VPS's public IP, which VPSDown (scraped through the tunnel) can't see.
         - alert: GatusEndpointDown
           expr: |
-            gatus_results_endpoint_success{service="gatus-gatus-sidecar",group="external"} == 0
+            gatus_results_endpoint_success{service="gatus-gatus-sidecar",group=~"external|infrastructure|vps"} == 0
           for: 5m
           annotations:
             summary: >-
               The {{ $labels.name }} endpoint is down
           labels:
             severity: critical
+
+        # Its own alert name: the critical→warning inhibition matches on alertname
+        # and namespace, so under GatusEndpointDown any external outage would mute it.
+        # chaski is ChaskiDown's job (this alert would be delivered by chaski), and
+        # Alertmanager's own health is the heartbeat's.
+        - alert: GatusInternalEndpointDown
+          expr: |
+            gatus_results_endpoint_success{service="gatus-gatus-sidecar",group="internal",name!~"chaski|alertmanager"} == 0
+          for: 5m
+          annotations:
+            summary: >-
+              The {{ $labels.name }} endpoint is down
+          labels:
+            severity: warning
+
+        - alert: GatusCertificateExpiringSoon
+          expr: |
+            gatus_results_certificate_expiration_seconds{service="gatus-gatus-sidecar",group="certificates"} < 29 * 86400
+          annotations:
+            summary: >-
+              The {{ $labels.name }} certificate expires in {{ $value | humanizeDuration }}
+          labels:
+            severity: warning
 
         - alert: GatusEndpointExposed
           # Guarded endpoints DNS-query an internal-only host against a public

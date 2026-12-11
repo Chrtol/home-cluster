@@ -19,10 +19,6 @@ templates:
     {{ range .payload.alerts }}• {{ if eq .status "resolved" }}resolved: {{ end }}{{ .annotations.summary | default .labels.alertname }}
     {{ with .annotations.description }}{{ . | trunc 400 }}
     {{ end }}{{ end }}
-  gatus-title: >-
-    {{ if eq .payload.alert_state "RESOLVED" }}[RESOLVED]{{ else }}[DOWN]{{ end }}
-    {{ .payload.endpoint_name }} ({{ .payload.gatus_instance }}/{{ .payload.group }})
-  gatus-message: '{{ .payload.description | default "health check" }}'
 
 routes:
   alertmanager-discord:
@@ -43,14 +39,3 @@ routes:
     params:
       format: markdown
       priority: high
-
-  # Gatus has one custom-alert URL and doesn't retry, so one route fans out to both.
-  gatus:
-    target:
-      - discord
-      - name: pushover
-        whenExpr: payload.alert_state == "TRIGGERED"
-    title: '{{ template "gatus-title" . }}'
-    message: '{{ template "gatus-message" . }}'
-    params:
-      format: markdown

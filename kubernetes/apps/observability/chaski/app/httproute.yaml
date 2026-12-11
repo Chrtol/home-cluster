@@ -7,12 +7,8 @@ kind: HTTPRoute
 metadata:
   name: chaski
   annotations:
-    # "/" is a 404 on chaski
-    gatus.home-operations.com/endpoint: |
-      group: internal
+    gatus.home-operations.com/health: |
       path: /healthz
-      conditions:
-        - "[STATUS] == 200"
 spec:
   parentRefs:
     - name: internal

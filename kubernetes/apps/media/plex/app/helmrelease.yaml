@@ -154,6 +154,9 @@ spec:
               - identifier: app
                 port: *port
       internal:
+        annotations:
+          gatus.home-operations.com/health: |
+            path: /identity
         hostnames: ["{{ .Release.Name }}-local.${SECRET_DOMAIN}"]
         parentRefs:
           - name: internal

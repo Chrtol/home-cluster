@@ -5,6 +5,8 @@ metadata:
   name: trivy-server
   annotations:
     external-dns.alpha.kubernetes.io/target: internal.${SECRET_DOMAIN}
+    gatus.home-operations.com/health: |
+      path: /healthz
 spec:
   parentRefs:
     - name: internal
