@@ -20,14 +20,13 @@ targets:
 templates:
   # One message per Alertmanager group, one embed per alert. Discord caps a message at
   # 10 embeds and 6000 characters across them, so the text budget shrinks as the group grows.
-  # Layout: status line (author) / summary as title, linked to the graph / description /
-  # Graph · Silence / alert name in the footer. $keys only narrow the Silence filter. Discord rejects an empty url,
-  # and a graph URL in the text counts toward the 6000 cap, so only a lone alert gets the Graph link.
+  # At most 3 inline fields: Discord puts 3 on a row, and a 4th wraps onto a row of its own.
   am-discord-embed: |-
     {{- $p := .payload -}}
     {{- $n := len $p.alerts -}}
-    {{- $budget := 3500 -}}
-    {{- if gt $n 5 }}{{ $budget = 150 }}{{ else if gt $n 2 }}{{ $budget = 700 }}{{ else if gt $n 1 }}{{ $budget = 1500 }}{{ end -}}
+    {{- $budget := 3500 }}{{ $titleMax := 250 -}}
+    {{- if gt $n 5 }}{{ $budget = 250 }}{{ $titleMax = 150 }}{{ else if gt $n 2 }}{{ $budget = 800 }}{{ else if gt $n 1 }}{{ $budget = 2500 }}{{ end -}}
+    {{- $names := dict "node" "Node" "tracker" "Tracker" "torrent" "Torrent" "image_repository" "Image" "device" "Device" "namespace" "Namespace" "pod" "Pod" "instance" "Instance" -}}
     {{- $embeds := list -}}
     {{- range $i, $a := $p.alerts -}}
     {{- if lt $i 10 -}}
@@ -39,36 +38,28 @@ templates:
     {{- if $resolved }}{{ $color = 5763719 -}}
     {{- else if eq $sev "critical" }}{{ $color = 15548997 -}}
     {{- else if eq $sev "warning" }}{{ $color = 15774258 }}{{ end -}}
-    {{- $status := ternary "RESOLVED" ($sev | default "firing" | toUpper) $resolved -}}
-    {{- with $l.namespace }}{{ $status = printf "%s · %s" $status (toString .) }}{{ end -}}
     {{- $summary := $a.annotations.summary | default "" | trim -}}
     {{- $desc := $a.annotations.description | default "" | trim -}}
     {{- if eq $desc $summary }}{{ $desc = "" }}{{ end -}}
-    {{- $keys := list -}}
-    {{- range $k := list "node" "tracker" "torrent" "image_repository" "device" }}{{ if index $l $k }}{{ $keys = append $k $keys }}{{ end }}{{ end -}}
-    {{- if not $keys }}{{ range $k := list "pod" "instance" }}{{ if and (not $keys) (index $l $k) }}{{ $keys = append $k $keys }}{{ end }}{{ end }}{{ end -}}
-    {{- $matchers := list (printf "alertname=%q" $alertname) -}}
-    {{- with $l.namespace }}{{ $matchers = append (printf "namespace=%q" (toString .)) $matchers }}{{ end -}}
-    {{- range $k := $keys }}{{ $matchers = append (printf "%s=%q" $k (index $l $k | toString)) $matchers }}{{ end -}}
-    {{- $links := list -}}
-    {{- if and $a.generatorURL (eq $n 1) }}{{ $links = append (printf "[Graph](%s)" $a.generatorURL) $links }}{{ end -}}
-    {{- $links = append (printf "[Silence](%s/#/silences/new?filter=%s)" $p.externalURL (printf "{%s}" (join "," $matchers) | urlquery)) $links -}}
-    {{- $body := list -}}
-    {{- with $desc }}{{ $body = append (ellipsis $budget .) $body }}{{ end -}}
-    {{- $body = append (join " · " $links) $body -}}
+    {{- $fields := list -}}
+    {{- with $sev }}{{ $fields = append (dict "name" "Severity" "value" (toTitleCase .) "inline" true) $fields }}{{ end -}}
+    {{- range $k := list "node" "tracker" "torrent" "image_repository" "device" "namespace" "pod" "instance" -}}
+    {{- if and (lt (len $fields) 3) (index $l $k) -}}
+    {{- $fields = append (dict "name" (index $names $k) "value" (index $l $k | toString | ellipsis 100) "inline" true) $fields -}}
+    {{- end -}}
+    {{- end -}}
     {{- $e := dict
-          "author" (dict "name" $status)
-          "title" ($summary | default $alertname | ellipsis 250)
-          "description" (join "\n\n" $body)
+          "title" (printf "%s%s" (ternary "Resolved: " "" $resolved) ($summary | default $alertname) | ellipsis $titleMax)
+          "fields" $fields
           "color" $color
           "timestamp" (ternary $a.endsAt $a.startsAt $resolved | toString | regexReplaceAll "[.][0-9]+" "")
           "footer" (dict "text" (printf "%s · %s" $alertname (ternary "resolved" "firing since" $resolved))) -}}
-    {{- with $a.generatorURL }}{{ $e = set "url" . $e }}{{ end -}}
+    {{- with $desc }}{{ $e = set "description" (ellipsis $budget .) $e }}{{ end -}}
     {{- $embeds = append $e $embeds -}}
     {{- end -}}
     {{- end -}}
     {{- $msg := dict "embeds" $embeds "allowed_mentions" (dict "parse" (list)) -}}
-    {{- if gt $n 10 }}{{ $msg = set "content" (printf "+%v more in this group: %s/#/alerts" (sub $n 10) $p.externalURL) $msg }}{{ end -}}
+    {{- if gt $n 10 }}{{ $msg = set "content" (printf "+%v more alerts in this group" (sub $n 10)) $msg }}{{ end -}}
     {{ toJSON $msg }}
   pve-discord-embed: |-
     {{- $p := .payload -}}
@@ -76,16 +67,15 @@ templates:
     {{- $color := 5793266 -}}
     {{- if eq $sev "error" }}{{ $color = 15548997 -}}
     {{- else if eq $sev "warning" }}{{ $color = 15774258 }}{{ end -}}
-    {{- $status := $sev | toUpper -}}
-    {{- with index $p.fields "hostname" }}{{ $status = printf "%s · %s" $status (toString .) }}{{ end -}}
-    {{- $footer := "Proxmox VE" -}}
-    {{- with index $p.fields "type" }}{{ $footer = printf "%s · %s" $footer (toString .) }}{{ end -}}
+    {{- $fields := list (dict "name" "Severity" "value" (toTitleCase $sev) "inline" true) -}}
+    {{- with index $p.fields "hostname" }}{{ $fields = append (dict "name" "Host" "value" (toString .) "inline" true) $fields }}{{ end -}}
+    {{- with index $p.fields "type" }}{{ $fields = append (dict "name" "Type" "value" (toString .) "inline" true) $fields }}{{ end -}}
     {{- $e := dict
-          "author" (dict "name" $status)
           "title" ($p.title | default "Proxmox" | trim | ellipsis 250)
+          "fields" $fields
           "color" $color
           "timestamp" ($.now.UTC.Format "2006-01-02T15:04:05Z")
-          "footer" (dict "text" $footer) -}}
+          "footer" (dict "text" "Proxmox VE") -}}
     {{- with $p.message | default "" | trim }}{{ $e = set "description" (printf "```\n%s\n```" (ellipsis 3900 .)) $e }}{{ end -}}
     {{ toJSON (dict "embeds" (list $e) "allowed_mentions" (dict "parse" (list))) }}
 
