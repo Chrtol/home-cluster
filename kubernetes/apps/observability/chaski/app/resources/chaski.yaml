@@ -4,18 +4,15 @@
 # One route per destination: a failed target turns the whole request into a 502, and the
 # sender's retry would then repeat the notification on the destination that worked.
 targets:
-  discord:
-    apprise:
-      url: '{{ env "CHASKI_DISCORD_URL" }}'
-  pushover:
-    apprise:
-      url: '{{ env "CHASKI_PUSHOVER_URL" }}'
   # Apprise's Discord sends title + text only; embeds need the webhook's own JSON.
-  discord-embed:
+  discord:
     http:
       url: '{{ env "CHASKI_DISCORD_WEBHOOK_URL" }}'
       headers:
         Content-Type: application/json
+  pushover:
+    apprise:
+      url: '{{ env "CHASKI_PUSHOVER_URL" }}'
 
 templates:
   # One message per Alertmanager group, one embed per alert. Discord caps a message at
@@ -90,26 +87,23 @@ templates:
 routes:
   alertmanager-discord:
     target: discord
-    title: '{{ template "am-title" . }}'
-    message: '{{ template "am-message" . }}'
-    params:
-      format: markdown
+    message: '{{ template "am-discord-embed" . }}'
 
-  # Which events arrive is the PVE matcher's job (warning, error, unknown); this only
-  # decides where. Proxmox doesn't retry a failed target, so one route can fan out.
-  # Body template on the PVE webhook target:
+  # Which events arrive is the PVE matcher's job (warning, error, unknown).
+  # Body template on both PVE webhook targets (chaski, chaski-pushover):
   #   {"title": "{{ escape title }}", "message": "{{ escape message }}",
   #    "severity": "{{ severity }}", "timestamp": {{ timestamp }}, "fields": {{ json fields }}}
   proxmox:
-    target:
-      - discord
-      - name: pushover
-        whenExpr: payload.severity == "error"
+    target: discord
+    message: '{{ template "pve-discord-embed" . }}'
+  proxmox-pushover:
+    target: pushover
+    whenExpr: payload.severity == "error"
     title: '[{{ .payload.severity | toUpper }}] {{ .payload.title | trim }}'
     message: >-
       {{ with index .payload.fields "hostname" }}{{ . }}: {{ end }}{{ .payload.message | trim | trunc 1500 }}
     params:
-      priority: high # Discord ignores it
+      priority: high
 
   # Only a critical alert that is still firing pages; its resolved notice is Discord's.
   alertmanager-pushover:
@@ -122,11 +116,3 @@ routes:
     params:
       format: markdown
       priority: high
-
-  # Unused until the embed cutover; for ?dryRun=1 previews only.
-  alertmanager-discord-embed:
-    target: discord-embed
-    message: '{{ template "am-discord-embed" . }}'
-  proxmox-embed:
-    target: discord-embed
-    message: '{{ template "pve-discord-embed" . }}'
