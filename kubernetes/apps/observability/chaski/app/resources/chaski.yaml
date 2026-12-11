@@ -28,6 +28,22 @@ routes:
     params:
       format: markdown
 
+  # Which events arrive is the PVE matcher's job (warning, error, unknown); this only
+  # decides where. Proxmox doesn't retry a failed target, so one route can fan out.
+  # Body template on the PVE webhook target:
+  #   {"title": "{{ escape title }}", "message": "{{ escape message }}",
+  #    "severity": "{{ severity }}", "timestamp": {{ timestamp }}, "fields": {{ json fields }}}
+  proxmox:
+    target:
+      - discord
+      - name: pushover
+        whenExpr: payload.severity == "error"
+    title: '[{{ .payload.severity | toUpper }}] {{ .payload.title | trim }}'
+    message: >-
+      {{ with index .payload.fields "hostname" }}{{ . }}: {{ end }}{{ .payload.message | trim | trunc 1500 }}
+    params:
+      priority: high # Discord ignores it
+
   # Only a critical alert that is still firing pages; its resolved notice is Discord's.
   alertmanager-pushover:
     target: pushover
