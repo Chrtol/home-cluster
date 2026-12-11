@@ -23,7 +23,7 @@ spec:
             kube_job_status_failed{namespace="database", job_name=~"mariadb-operator-.*"} > 0
           for: 15m
           labels:
-            severity: critical
+            severity: warning
           annotations:
             summary: >-
               MariaDB backup job {{ $labels.job_name }} failed
