@@ -157,42 +157,9 @@ spec:
                 memory: 256Mi
               limits:
                 memory: 512Mi
-          port-forward:
-            image:
-              repository: ghcr.io/bjw-s-labs/gluetun-qb-port-sync
-              tag: 0.0.4@sha256:14ce24f2e054abf06f695f35c8c33612e49d6d0fe80a33896403d85b09a9d329
-            env:
-              GLUETUN_CONTROL_SERVER_HOST: localhost
-              GLUETUN_CONTROL_SERVER_PORT: 8000
-              GLUETUN_CONTROL_SERVER_API_KEY:
-                valueFrom:
-                  secretKeyRef:
-                    name: qbittorrent-secret
-                    key: GLUETUN_CONTROL_SERVER_API_KEY
-              QBITTORRENT_HOST: localhost
-              QBITTORRENT_WEBUI_PORT: *port
-              CRON_ENABLED: true
-              CRON_SCHEDULE: "*/5 * * * *"
-              LOG_TIMESTAMP: false
-            securityContext:
-              runAsUser: 568
-              runAsGroup: 568
-              runAsNonRoot: true
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities: { drop: ["ALL"] }
-            resources:
-              requests:
-                cpu: 10m
-                memory: 146Mi
-              limits:
-                memory: 256Mi
           # Same watchdog as qbittorrent-private: cycles the tunnel on a
-          # sustained forwarded-port==0, and reconciles qBittorrent's listen
-          # port against gluetun's. The port-forward sidecar above cannot be
-          # relied on for the latter — it aborts on an empty /v1/publicip/ip,
-          # which persists after a control-server tunnel cycle even while
-          # NAT-PMP is healthy, leaving qBittorrent firewalled on a stale port.
+          # sustained forwarded-port==0, and is the only thing that writes
+          # gluetun's forwarded port into qBittorrent's listen port.
           port-watchdog:
             image:
               repository: docker.io/alpine/curl

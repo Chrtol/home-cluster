@@ -11,15 +11,14 @@
 #    WITHOUT restarting the pod (a container-only restart would strand
 #    qBittorrent on a loopback-only netns — upstream #3383).
 #
-# 2. The gluetun-qb-port-sync sidecar aborts with "External IP is empty" when
-#    gluetun's /v1/publicip/ip returns "", which happens indefinitely after a
-#    control-server-initiated tunnel cycle even though the tunnel itself is
-#    fine and NAT-PMP is handing out a valid port. The sidecar never reaches
-#    the step that writes the port into qBittorrent, so qBittorrent keeps
-#    listening on a stale port -> "firewalled" -> trackers unreachable -> H&R.
-#    That cost ~6 days of silent firewalled seeding in Sep 2026 (gluetun held
-#    62742 while qBittorrent sat on 33208). This loop therefore reconciles the
-#    port itself and does NOT gate on public IP, which is informational only.
+# 2. qBittorrent must listen on gluetun's forwarded port, and this loop is the
+#    only thing that keeps them in step. It does NOT gate on public IP:
+#    gluetun's /v1/publicip/ip returns "" indefinitely after a
+#    control-server-initiated tunnel cycle even while NAT-PMP hands out a
+#    valid port. The old port-sync sidecar aborted on that empty IP and left
+#    qBittorrent on a stale port -> "firewalled" -> trackers unreachable -> H&R
+#    (~6 days of silent firewalled seeding in Sep 2026: gluetun held 62742,
+#    qBittorrent sat on 33208).
 #
 # qBittorrent's WebUI is reached over localhost, which has auth bypass enabled,
 # so no credentials are needed here.
