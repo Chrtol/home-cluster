@@ -21,14 +21,13 @@ templates:
   # One message per Alertmanager group, one embed per alert. Discord caps a message at
   # 10 embeds and 6000 characters across them, so the text budget shrinks as the group grows.
   # Layout: status line (author) / summary as title, linked to the graph / description /
-  # subject labels / Graph · Silence / alert name in the footer. Discord rejects an empty url,
+  # Graph · Silence / alert name in the footer. $keys only narrow the Silence filter. Discord rejects an empty url,
   # and a graph URL in the text counts toward the 6000 cap, so only a lone alert gets the Graph link.
   am-discord-embed: |-
     {{- $p := .payload -}}
     {{- $n := len $p.alerts -}}
     {{- $budget := 3500 -}}
     {{- if gt $n 5 }}{{ $budget = 150 }}{{ else if gt $n 2 }}{{ $budget = 700 }}{{ else if gt $n 1 }}{{ $budget = 1500 }}{{ end -}}
-    {{- $names := dict "node" "node" "tracker" "tracker" "torrent" "torrent" "image_repository" "image" "device" "device" "pod" "pod" "instance" "instance" -}}
     {{- $embeds := list -}}
     {{- range $i, $a := $p.alerts -}}
     {{- if lt $i 10 -}}
@@ -50,18 +49,13 @@ templates:
     {{- if not $keys }}{{ range $k := list "pod" "instance" }}{{ if and (not $keys) (index $l $k) }}{{ $keys = append $k $keys }}{{ end }}{{ end }}{{ end -}}
     {{- $matchers := list (printf "alertname=%q" $alertname) -}}
     {{- with $l.namespace }}{{ $matchers = append (printf "namespace=%q" (toString .)) $matchers }}{{ end -}}
-    {{- $tags := list -}}
-    {{- range $k := $keys -}}
-    {{- $v := index $l $k | toString -}}
-    {{- $matchers = append (printf "%s=%q" $k $v) $matchers -}}
-    {{- $tags = append (printf "`%s %s`" (index $names $k) ($v | ellipsis 100)) $tags -}}
-    {{- end -}}
+    {{- range $k := $keys }}{{ $matchers = append (printf "%s=%q" $k (index $l $k | toString)) $matchers }}{{ end -}}
     {{- $links := list -}}
     {{- if and $a.generatorURL (eq $n 1) }}{{ $links = append (printf "[Graph](%s)" $a.generatorURL) $links }}{{ end -}}
     {{- $links = append (printf "[Silence](%s/#/silences/new?filter=%s)" $p.externalURL (printf "{%s}" (join "," $matchers) | urlquery)) $links -}}
     {{- $body := list -}}
     {{- with $desc }}{{ $body = append (ellipsis $budget .) $body }}{{ end -}}
-    {{- $body = append (printf "%s\n%s" (join "  " $tags) (join " · " $links) | trim) $body -}}
+    {{- $body = append (join " · " $links) $body -}}
     {{- $e := dict
           "author" (dict "name" $status)
           "title" ($summary | default $alertname | ellipsis 250)
