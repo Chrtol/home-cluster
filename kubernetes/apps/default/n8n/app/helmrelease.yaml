@@ -76,7 +76,7 @@ spec:
           task-runner:
             image:
               repository: ghcr.io/n8n-io/runners
-              tag: 3.6.0@sha256:1013d6a2271602e0501d9a5b1c5c7107efb116855ec8ba10c82200d3a42164fc
+              tag: 3.6.2@sha256:a0c4fe39928da81c825a90d34efba1973e6d0f1a886014f023e60992a267f81c
             env:
               N8N_RUNNERS_AUTH_TOKEN:
                 valueFrom:
