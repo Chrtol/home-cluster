@@ -20,49 +20,55 @@ targets:
 templates:
   # One message per Alertmanager group, one embed per alert. Discord caps a message at
   # 10 embeds and 6000 characters across them, so the text budget shrinks as the group grows.
-  # The title links to the Prometheus graph; Discord rejects an empty url, so it is optional.
+  # Layout: status line (author) / summary as title, linked to the graph / description /
+  # subject labels / Graph · Silence / alert name in the footer. Discord rejects an empty url,
+  # and a graph URL in the text counts toward the 6000 cap, so only a lone alert gets the Graph link.
   am-discord-embed: |-
     {{- $p := .payload -}}
     {{- $n := len $p.alerts -}}
     {{- $budget := 3500 -}}
     {{- if gt $n 5 }}{{ $budget = 150 }}{{ else if gt $n 2 }}{{ $budget = 700 }}{{ else if gt $n 1 }}{{ $budget = 1500 }}{{ end -}}
-    {{- $names := dict "node" "Node" "tracker" "Tracker" "torrent" "Torrent" "image_repository" "Image" "device" "Device" "pod" "Pod" "instance" "Instance" -}}
+    {{- $names := dict "node" "node" "tracker" "tracker" "torrent" "torrent" "image_repository" "image" "device" "device" "pod" "pod" "instance" "instance" -}}
     {{- $embeds := list -}}
     {{- range $i, $a := $p.alerts -}}
     {{- if lt $i 10 -}}
     {{- $l := $a.labels -}}
-    {{- $sev := $l.severity | default "none" -}}
+    {{- $alertname := $l.alertname | toString -}}
+    {{- $sev := $l.severity | default "" | toString -}}
     {{- $resolved := eq $a.status "resolved" -}}
-    {{- $color := 5793266 }}{{ $emoji := "🔵" -}}
-    {{- if $resolved }}{{ $color = 5763719 }}{{ $emoji = "✅" -}}
-    {{- else if eq $sev "critical" }}{{ $color = 15548997 }}{{ $emoji = "🔴" -}}
-    {{- else if eq $sev "warning" }}{{ $color = 15774258 }}{{ $emoji = "🟠" }}{{ end -}}
+    {{- $color := 5793266 -}}
+    {{- if $resolved }}{{ $color = 5763719 -}}
+    {{- else if eq $sev "critical" }}{{ $color = 15548997 -}}
+    {{- else if eq $sev "warning" }}{{ $color = 15774258 }}{{ end -}}
+    {{- $status := ternary "RESOLVED" ($sev | default "firing" | toUpper) $resolved -}}
+    {{- with $l.namespace }}{{ $status = printf "%s · %s" $status (toString .) }}{{ end -}}
     {{- $summary := $a.annotations.summary | default "" | trim -}}
     {{- $desc := $a.annotations.description | default "" | trim -}}
-    {{- $text := $desc -}}
-    {{- if and $summary (not (contains $summary $desc)) }}{{ $text = printf "**%s**\n%s" $summary $desc | trim }}{{ end -}}
+    {{- if eq $desc $summary }}{{ $desc = "" }}{{ end -}}
     {{- $keys := list -}}
     {{- range $k := list "node" "tracker" "torrent" "image_repository" "device" }}{{ if index $l $k }}{{ $keys = append $k $keys }}{{ end }}{{ end -}}
     {{- if not $keys }}{{ range $k := list "pod" "instance" }}{{ if and (not $keys) (index $l $k) }}{{ $keys = append $k $keys }}{{ end }}{{ end }}{{ end -}}
-    {{- $matchers := list (printf "alertname=%q" ($l.alertname | toString)) -}}
-    {{- $fields := list (dict "name" "Severity" "value" $sev "inline" true) -}}
-    {{- with $l.namespace -}}
-    {{- $matchers = append (printf "namespace=%q" (toString .)) $matchers -}}
-    {{- $fields = append (dict "name" "Namespace" "value" (toString .) "inline" true) $fields -}}
-    {{- end -}}
+    {{- $matchers := list (printf "alertname=%q" $alertname) -}}
+    {{- with $l.namespace }}{{ $matchers = append (printf "namespace=%q" (toString .)) $matchers }}{{ end -}}
+    {{- $tags := list -}}
     {{- range $k := $keys -}}
     {{- $v := index $l $k | toString -}}
     {{- $matchers = append (printf "%s=%q" $k $v) $matchers -}}
-    {{- $fields = append (dict "name" (index $names $k) "value" ($v | ellipsis 200) "inline" true) $fields -}}
+    {{- $tags = append (printf "`%s %s`" (index $names $k) ($v | ellipsis 100)) $tags -}}
     {{- end -}}
-    {{- $silence := printf "%s/#/silences/new?filter=%s" $p.externalURL (printf "{%s}" (join "," $matchers) | urlquery) -}}
+    {{- $links := list -}}
+    {{- if and $a.generatorURL (eq $n 1) }}{{ $links = append (printf "[Graph](%s)" $a.generatorURL) $links }}{{ end -}}
+    {{- $links = append (printf "[Silence](%s/#/silences/new?filter=%s)" $p.externalURL (printf "{%s}" (join "," $matchers) | urlquery)) $links -}}
+    {{- $body := list -}}
+    {{- with $desc }}{{ $body = append (ellipsis $budget .) $body }}{{ end -}}
+    {{- $body = append (printf "%s\n%s" (join "  " $tags) (join " · " $links) | trim) $body -}}
     {{- $e := dict
-          "title" (printf "%s %s%s" $emoji (ternary "Resolved: " "" $resolved) ($l.alertname | toString) | ellipsis 250)
-          "description" (printf "%s\n\n[Silence](%s)" ($text | ellipsis $budget) $silence | trim)
+          "author" (dict "name" $status)
+          "title" ($summary | default $alertname | ellipsis 250)
+          "description" (join "\n\n" $body)
           "color" $color
-          "fields" $fields
           "timestamp" (ternary $a.endsAt $a.startsAt $resolved | toString | regexReplaceAll "[.][0-9]+" "")
-          "footer" (dict "text" "Alertmanager") -}}
+          "footer" (dict "text" (printf "%s · %s" $alertname (ternary "resolved" "firing since" $resolved))) -}}
     {{- with $a.generatorURL }}{{ $e = set "url" . $e }}{{ end -}}
     {{- $embeds = append $e $embeds -}}
     {{- end -}}
@@ -73,18 +79,19 @@ templates:
   pve-discord-embed: |-
     {{- $p := .payload -}}
     {{- $sev := $p.severity | default "unknown" -}}
-    {{- $color := 5793266 }}{{ $emoji := "🔵" -}}
-    {{- if eq $sev "error" }}{{ $color = 15548997 }}{{ $emoji = "🔴" -}}
-    {{- else if eq $sev "warning" }}{{ $color = 15774258 }}{{ $emoji = "🟠" }}{{ end -}}
-    {{- $fields := list (dict "name" "Severity" "value" $sev "inline" true) -}}
-    {{- with index $p.fields "hostname" }}{{ $fields = append (dict "name" "Host" "value" (toString .) "inline" true) $fields }}{{ end -}}
-    {{- with index $p.fields "type" }}{{ $fields = append (dict "name" "Type" "value" (toString .) "inline" true) $fields }}{{ end -}}
+    {{- $color := 5793266 -}}
+    {{- if eq $sev "error" }}{{ $color = 15548997 -}}
+    {{- else if eq $sev "warning" }}{{ $color = 15774258 }}{{ end -}}
+    {{- $status := $sev | toUpper -}}
+    {{- with index $p.fields "hostname" }}{{ $status = printf "%s · %s" $status (toString .) }}{{ end -}}
+    {{- $footer := "Proxmox VE" -}}
+    {{- with index $p.fields "type" }}{{ $footer = printf "%s · %s" $footer (toString .) }}{{ end -}}
     {{- $e := dict
-          "title" (printf "%s %s" $emoji ($p.title | default "Proxmox" | trim) | ellipsis 250)
+          "author" (dict "name" $status)
+          "title" ($p.title | default "Proxmox" | trim | ellipsis 250)
           "color" $color
-          "fields" $fields
           "timestamp" ($.now.UTC.Format "2006-01-02T15:04:05Z")
-          "footer" (dict "text" "Proxmox VE") -}}
+          "footer" (dict "text" $footer) -}}
     {{- with $p.message | default "" | trim }}{{ $e = set "description" (printf "```\n%s\n```" (ellipsis 3900 .)) $e }}{{ end -}}
     {{ toJSON (dict "embeds" (list $e) "allowed_mentions" (dict "parse" (list))) }}
 
