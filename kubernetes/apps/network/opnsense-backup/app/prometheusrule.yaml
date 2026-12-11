@@ -27,7 +27,7 @@ spec:
             kube_job_status_failed{namespace="network", job_name=~"opnsense-backup.*"} > 0
           for: 15m
           labels:
-            severity: critical
+            severity: warning
             category: backup
           annotations:
             summary: >-
