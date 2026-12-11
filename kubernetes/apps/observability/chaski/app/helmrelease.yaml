@@ -22,13 +22,12 @@ spec:
     config:
       # routes live in ./resources/chaski.yaml
       existingConfigMap: chaski-config
+      # TEMPORARY: captures the first Proxmox webhook body (POSTs to the not-yet-existing
+      # /hooks/proxmox route are logged and answered 404). Remove once the route exists.
+      logUnknownRoutes: true
     envFrom:
       - secretRef:
           name: chaski-secret
-    # TEMPORARY: captures the first Proxmox webhook body (POSTs to the not-yet-existing
-    # /hooks/proxmox route are logged and answered 404). Remove once the route exists.
-    env:
-      CHASKI_LOG_UNKNOWN_ROUTES: "true"
     deploymentAnnotations:
       reloader.stakater.com/auto: "true"
     resources:
