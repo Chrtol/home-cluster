@@ -85,6 +85,13 @@ spec:
           - name: severity
             value: info
             matchType: =
+      # Disk wear only climbs until the drive is replaced; a weekly reminder is enough.
+      - receiver: chaski
+        matchers:
+          - name: alertname
+            value: "NvmeWearHigh|SataWearHigh"
+            matchType: =~
+        repeatInterval: 168h
       # warning → Discord; a firing critical also → Pushover (chaski gates that)
       - receiver: chaski
         matchers:

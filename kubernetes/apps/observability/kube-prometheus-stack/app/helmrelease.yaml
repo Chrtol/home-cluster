@@ -68,6 +68,9 @@ spec:
           global:
             resolveTimeout: 5m
         externalUrl: https://alertmanager.${SECRET_DOMAIN}
+        # Must outlast the longest repeatInterval (7d, wear alerts): once the record of the
+        # last notification expires, the alert is re-sent as if it were new.
+        retention: 192h
         storage:
           volumeClaimTemplate:
             spec:
