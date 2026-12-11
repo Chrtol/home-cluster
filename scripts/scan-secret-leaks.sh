@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Scan the repository for plaintext occurrences of the values held in
-# cluster-secrets.sops.yaml. This repo is public and those values are only ever
-# meant to appear as ${VAR} substitutions, never literally.
+# cluster-secrets.sops.yaml, and of the names in .githooks/leak-needles.sops.yaml.
+# This repo is public: secrets only ever appear as ${VAR} substitutions, and the
+# needles (private service names, domains, usernames) never appear at all.
 #
 #   staged            files staged for commit, read from the index (pre-commit)
 #   push <rev-args>   commits in the range about to be pushed (pre-push)
@@ -17,6 +18,11 @@ set +x
 
 readonly SECRETS_FILE="kubernetes/components/common/cluster-secrets.sops.yaml"
 readonly ALLOW_FILE=".githooks/leak-allow.txt"
+# Strings that must never appear at all, not even behind a substitution: names,
+# domains and usernames of private services. Same layout as the secrets file
+# (stringData: KEY: value), edited with `sops edit`. Optional, matched without
+# regard to case.
+readonly NEEDLES_FILE=".githooks/leak-needles.sops.yaml"
 # Public by nature -- github.com and friends are in image refs everywhere.
 readonly SKIP_KEYS="SECRET_TIMEZONE FORGE_GIT_HOST FORGE_API_HOST"
 readonly MIN_LEN=5
@@ -55,6 +61,18 @@ unset plain
 if (( ${#pairs[@]} < 2 )); then
   echo "scan-secret-leaks: read ${#pairs[@]} keys from $SECRETS_FILE, expected several" >&2
   exit 2
+fi
+
+# A needles file that exists but does not decrypt is an error, for the same
+# fail-closed reason as above.
+declare -a needles=()
+if [[ -f "$NEEDLES_FILE" ]]; then
+  if ! plain=$(sops decrypt "$NEEDLES_FILE" 2>&1); then
+    printf 'scan-secret-leaks: cannot decrypt %s\n%s\n' "$NEEDLES_FILE" "$plain" >&2
+    exit 2
+  fi
+  mapfile -t needles < <(yq -r '(.stringData // {}) | to_entries[] | [.key, .value] | @tsv' <<<"$plain")
+  unset plain
 fi
 
 declare -a allow=()
@@ -96,47 +114,56 @@ fi
 # the guard refusing to let its own remediation through. Scanning added lines
 # per commit still catches a value introduced and then removed inside the range
 # (the blob ships either way), while a pure removal is correctly silent.
-search() {
+search() { # <value> [-i]
+  local icase=("${@:2}")
   case "$mode" in
-    staged)  git grep --cached -I -n --no-color -F -e "$1" -- ${staged[@]+"${staged[@]}"} || true ;;
-    tree)    git grep -I -n --no-color -F -e "$1" -- . || true ;;
-    push)    grep -F -- "$1" <<<"$added" || true ;;
-    history) git log --all --oneline -S"$1" || true ;;
+    staged)  git grep --cached -I -n --no-color ${icase[@]+"${icase[@]}"} -F -e "$1" -- ${staged[@]+"${staged[@]}"} || true ;;
+    tree)    git grep -I -n --no-color ${icase[@]+"${icase[@]}"} -F -e "$1" -- . || true ;;
+    push)    grep ${icase[@]+"${icase[@]}"} -F -- "$1" <<<"$added" || true ;;
+    history) git log --all --oneline ${icase[@]+"${icase[@]}"} -S"$1" || true ;;
     *) echo "scan-secret-leaks: unknown mode '$mode' (staged|push|tree|history)" >&2; exit 2 ;;
   esac
 }
 
 findings=0
-for pair in ${pairs[@]+"${pairs[@]}"}; do
-  key="${pair%%$'\t'*}"
-  value="${pair#*$'\t'}"
-  [[ " $SKIP_KEYS " == *" $key "* ]] && continue
-  (( ${#value} < MIN_LEN )) && continue
+scan() { # <search flag or ""> <key\tvalue>...
+  local flag="$1" pair key value hit location file
+  shift
+  for pair in "$@"; do
+    key="${pair%%$'\t'*}"
+    value="${pair#*$'\t'}"
+    [[ " $SKIP_KEYS " == *" $key "* ]] && continue
+    (( ${#value} < MIN_LEN )) && continue
 
-  while IFS= read -r hit; do
-    [[ -z "$hit" ]] && continue
-    if [[ "$mode" == push ]]; then
-      location="commit ${hit%%$'\t'*} $(cut -f2 <<<"$hit")"
-      file="$(cut -f2 <<<"$hit")"
-    elif [[ "$mode" == history ]]; then
-      location="commit ${hit%% *}"
-      file=""
-    else
-      file="${hit%%:*}"
-      location="$file:$(cut -d: -f2 <<<"$hit")"
-    fi
-    [[ -n "$file" ]] && is_allowed "$file" "$key" && continue
-    printf '  %-70s %s\n' "$location" "$key"
-    findings=$((findings + 1))
-  done < <(search "$value")
-done
+    while IFS= read -r hit; do
+      [[ -z "$hit" ]] && continue
+      if [[ "$mode" == push ]]; then
+        location="commit ${hit%%$'\t'*} $(cut -f2 <<<"$hit")"
+        file="$(cut -f2 <<<"$hit")"
+      elif [[ "$mode" == history ]]; then
+        location="commit ${hit%% *}"
+        file=""
+      else
+        file="${hit%%:*}"
+        location="$file:$(cut -d: -f2 <<<"$hit")"
+      fi
+      [[ -n "$file" ]] && is_allowed "$file" "$key" && continue
+      printf '  %-70s %s\n' "$location" "$key"
+      findings=$((findings + 1))
+    done < <(search "$value" ${flag:+"$flag"})
+  done
+}
+
+scan "" ${pairs[@]+"${pairs[@]}"}
+scan -i ${needles[@]+"${needles[@]}"}
 
 if (( findings > 0 )); then
   cat >&2 <<EOF
 
 $findings plaintext secret value(s) found in mode '$mode'.
-Replace each with its \${KEY} substitution, or add a '<path>:<KEY>' line to
-$ALLOW_FILE if the match is a false positive.
+A cluster secret: replace it with its \${KEY} substitution. A key from
+$NEEDLES_FILE: remove the string, it must not appear at all.
+Add a '<path>:<KEY>' line to $ALLOW_FILE only for a false positive.
 EOF
   exit 1
 fi

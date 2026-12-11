@@ -21,3 +21,4 @@ resources:
   - ./opentelemetry/ks.yaml
   - ./isp-incident-log/ks.yaml
   - ./chaski/ks.yaml
+  - ./hnr-check/ks.yaml

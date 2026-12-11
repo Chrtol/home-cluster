@@ -92,6 +92,15 @@ spec:
             value: "NvmeWearHigh|SataWearHigh"
             matchType: =~
         repeatInterval: 168h
+      # hnr-check pushes this on every failed hourly fetch and lets it expire ~1h after
+      # the last one, so groupWait works as a `for:`: a tracker outage shorter than ~3h
+      # resolves before anything is sent.
+      - receiver: chaski
+        matchers:
+          - name: alertname
+            value: TrackerCheckFailing
+            matchType: =
+        groupWait: 3h
       # warning → Discord; a firing critical also → Pushover (chaski gates that)
       - receiver: chaski
         matchers:
