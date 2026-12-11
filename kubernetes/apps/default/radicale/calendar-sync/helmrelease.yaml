@@ -24,7 +24,7 @@ spec:
         type: cronjob
         cronjob:
           schedule: "*/15 * * * *"
-          timeZone: "${SECRET_TIMEZONE}"
+          timeZone: "${SECRET_TIMEZONE:=Etc/UTC}"
           concurrencyPolicy: Forbid
           successfulJobsHistory: 1
           failedJobsHistory: 3

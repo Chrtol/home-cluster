@@ -61,7 +61,7 @@ spec:
           schedule: "@daily"
           failedJobsHistory: 1
           successfulJobsHistory: 0
-          timeZone: "${SECRET_TIMEZONE}"
+          timeZone: "${SECRET_TIMEZONE:=Etc/UTC}"
         containers:
           app:
             image:

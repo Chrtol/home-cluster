@@ -30,7 +30,7 @@ spec:
           reloader.stakater.com/auto: "true"
         cronjob: &cronjob
           schedule: "0 6 * * *"
-          timeZone: "${SECRET_TIMEZONE}"
+          timeZone: "${SECRET_TIMEZONE:=Etc/UTC}"
           concurrencyPolicy: Forbid
           failedJobsHistory: 3
           successfulJobsHistory: 1
