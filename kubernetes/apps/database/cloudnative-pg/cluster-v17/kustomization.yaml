@@ -6,6 +6,7 @@ namespace: database
 resources:
   - ./priority-class.yaml
   - ./cluster.yaml
+  - ./prometheusrule.yaml
   - ./scheduledbackup.yaml
   - ./service.yaml
   - ./servicemonitor.yaml

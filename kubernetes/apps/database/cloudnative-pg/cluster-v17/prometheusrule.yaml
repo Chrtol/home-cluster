@@ -1,0 +1,61 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+# The cnpg_collector_* and cnpg_pg_stat_archiver_* series come from every instance,
+# and replicas report 0, so every expression takes max/min across the namespace.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: postgres17-backup
+spec:
+  groups:
+    - name: postgres17-backup.rules
+      rules:
+        # Fires from the failed run until the next successful one.
+        - alert: PostgresBackupFailed
+          expr: |
+            max by (namespace) (cnpg_collector_last_failed_backup_timestamp{namespace="database"})
+              > max by (namespace) (cnpg_collector_last_available_backup_timestamp{namespace="database"})
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              The latest postgres17 base backup failed; check the newest
+              Backup in the database namespace
+
+        # The ScheduledBackup is @daily; 129600 s = 36h = one missed run plus headroom.
+        - alert: PostgresBackupStale
+          expr: |
+            time() - max by (namespace) (cnpg_collector_last_available_backup_timestamp{namespace="database"}) > 129600
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              postgres17 has not completed a base backup in
+              {{ $value | humanizeDuration }}
+
+        # Without this, PostgresBackupStale evaluates against no series and stays quiet.
+        - alert: PostgresBackupMetricsAbsent
+          expr: |
+            absent(cnpg_collector_last_available_backup_timestamp{namespace="database"})
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              postgres17 backup metrics have disappeared; backup alerts are blind
+
+        # Base backups can succeed while WAL archiving fails, which leaves a gap
+        # in point-in-time recovery between them.
+        - alert: PostgresWALArchivingFailing
+          expr: |
+            max by (namespace) (cnpg_pg_stat_archiver_last_failed_time{namespace="database"})
+              > max by (namespace) (cnpg_pg_stat_archiver_last_archived_time{namespace="database"})
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              postgres17 cannot archive WAL to object storage; point-in-time
+              recovery stops at the last archived segment
