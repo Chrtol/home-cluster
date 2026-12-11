@@ -30,6 +30,21 @@ spec:
         groupWait: 0s
         groupInterval: 1m
         repeatInterval: 2m30s
+      # chaski delivers every other notification, so its own failures must not depend
+      # on it. A failing Pushover target falls through to the catch-all.
+      - receiver: pushover-direct
+        matchers:
+          - name: alertname
+            value: ChaskiDown
+            matchType: =
+      - receiver: pushover-direct
+        matchers:
+          - name: alertname
+            value: ChaskiTargetFailing
+            matchType: =
+          - name: target
+            value: discord
+            matchType: =
       - receiver: "null"
         matchers:
           - name: alertname
@@ -110,6 +125,26 @@ spec:
         - name: job
           value: "vps-.*"
           matchType: =~
+    # A chaski failure makes Alertmanager's webhook sends fail too: one incident, one notice.
+    - sourceMatch:
+        - name: alertname
+          value: "ChaskiDown|ChaskiTargetFailing"
+          matchType: =~
+      targetMatch:
+        - name: alertname
+          value: "AlertmanagerFailedToSendAlerts|AlertmanagerClusterFailedToSendAlerts"
+          matchType: =~
+        - name: integration
+          value: webhook
+          matchType: =
+    - sourceMatch:
+        - name: alertname
+          value: ChaskiDown
+          matchType: =
+      targetMatch:
+        - name: alertname
+          value: ChaskiTargetFailing
+          matchType: =
   receivers:
     - name: "null"
     - name: heartbeat
@@ -117,6 +152,17 @@ spec:
         - urlSecret:
             name: alertmanager-secret
             key: ALERTMANAGER_HEARTBEAT_URL
+    - name: pushover-direct
+      pushoverConfigs:
+        - userKey:
+            name: alertmanager-secret
+            key: PUSHOVER_USER_KEY
+          token:
+            name: alertmanager-secret
+            key: ALERTMANAGER_PUSHOVER_TOKEN
+          sendResolved: true
+          # high only for a firing critical; the resolved notice comes at normal
+          priority: '{{ if and (eq .Status "firing") (eq .CommonLabels.severity "critical") }}1{{ else }}0{{ end }}'
     - name: n8n-smart-routing
       webhookConfigs:
         # Service URL, not n8n-webhook.<domain>: that name resolves to the VPS,

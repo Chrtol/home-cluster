@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/home-operations/chaski/main/config.schema.json
+#
+# Alertmanager decides whether and when to notify; this file only decides how and where.
+# One route per destination: a failed target turns the whole request into a 502, and the
+# sender's retry would then repeat the notification on the destination that worked.
+targets:
+  discord:
+    apprise:
+      url: '{{ env "CHASKI_DISCORD_URL" }}'
+  pushover:
+    apprise:
+      url: '{{ env "CHASKI_PUSHOVER_URL" }}'
+
+templates:
+  am-title: >-
+    {{ if eq .payload.status "resolved" }}[RESOLVED]{{ else }}[{{ .payload.commonLabels.severity | default "firing" | toUpper }}]{{ end }}
+    {{ .payload.commonLabels.alertname }}{{ with .payload.commonLabels.namespace }} ({{ . }}){{ end }}
+  am-message: |-
+    {{ range .payload.alerts }}• {{ if eq .status "resolved" }}resolved: {{ end }}{{ .annotations.summary | default .labels.alertname }}
+    {{ with .annotations.description }}{{ . | trunc 400 }}
+    {{ end }}{{ end }}
+  gatus-title: >-
+    {{ if eq .payload.alert_state "RESOLVED" }}[RESOLVED]{{ else }}[DOWN]{{ end }}
+    {{ .payload.endpoint_name }} ({{ .payload.gatus_instance }}/{{ .payload.group }})
+  gatus-message: '{{ .payload.description | default "health check" }}'
+
+routes:
+  alertmanager-discord:
+    target: discord
+    title: '{{ template "am-title" . }}'
+    message: '{{ template "am-message" . }}'
+    params:
+      format: markdown
+
+  # Only a critical alert that is still firing pages; its resolved notice is Discord's.
+  alertmanager-pushover:
+    target: pushover
+    whenExpr: >-
+      payload.status == "firing" &&
+      payload.alerts.exists(a, a.status == "firing" && "severity" in a.labels && a.labels.severity == "critical")
+    title: '{{ template "am-title" . }}'
+    message: '{{ template "am-message" . }}'
+    params:
+      format: markdown
+      priority: high
+
+  # Gatus has one custom-alert URL and doesn't retry, so one route fans out to both.
+  gatus:
+    target:
+      - discord
+      - name: pushover
+        whenExpr: payload.alert_state == "TRIGGERED"
+    title: '{{ template "gatus-title" . }}'
+    message: '{{ template "gatus-message" . }}'
+    params:
+      format: markdown

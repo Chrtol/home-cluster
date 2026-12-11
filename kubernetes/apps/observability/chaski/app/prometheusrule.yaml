@@ -1,0 +1,36 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+# Every notification is delivered by chaski, so these two are routed around it
+# (Alertmanager's own Pushover receiver, see alertmanagerconfig.yaml).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: chaski-rules
+spec:
+  groups:
+    - name: chaski.rules
+      rules:
+        - alert: ChaskiDown
+          annotations:
+            summary: chaski is down or not scraped; no alert notifications are being delivered.
+          expr: |
+            max by (job, namespace) (up{job="chaski", namespace="observability"}) == 0
+            or absent(up{job="chaski", namespace="observability"})
+          for: 5m
+          labels:
+            severity: critical
+        # The counter series only appears at its first failure, which increase() cannot
+        # see; the `unless ... offset` branch catches a series that is new in the window.
+        - alert: ChaskiTargetFailing
+          annotations:
+            summary: chaski could not deliver to {{ $labels.target }} in the last 30 minutes; notifications there are being lost.
+          expr: |
+            sum by (target) (
+              increase(chaski_target_sends_total{outcome!="success"}[30m])
+              or (
+                chaski_target_sends_total{outcome!="success"}
+                unless chaski_target_sends_total{outcome!="success"} offset 30m
+              )
+            ) > 0
+          labels:
+            severity: warning

@@ -41,3 +41,4 @@ resources:
   - ./mariadb-operator.yaml
   - ./opentelemetry-operator.yaml
   - ./kube-prometheus-stack.yaml
+  - ./chaski.yaml

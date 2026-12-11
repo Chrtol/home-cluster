@@ -1,0 +1,33 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/gateway.networking.k8s.io/httproute_v1.json
+# In-cluster senders (Alertmanager, Gatus, n8n) use the Service. This route exists only
+# for the off-cluster Proxmox hosts, so it exposes nothing but their hook and the probe.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: chaski
+  annotations:
+    # "/" is a 404 on chaski
+    gatus.home-operations.com/endpoint: |
+      group: internal
+      path: /healthz
+      conditions:
+        - "[STATUS] == 200"
+spec:
+  parentRefs:
+    - name: internal
+      namespace: network
+      sectionName: https
+  hostnames:
+    - chaski.${SECRET_DOMAIN}
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /hooks/proxmox
+        - path:
+            type: Exact
+            value: /healthz
+      backendRefs:
+        - name: chaski
+          port: 8080

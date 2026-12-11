@@ -20,3 +20,4 @@ resources:
   - ./tempo/ks.yaml
   - ./opentelemetry/ks.yaml
   - ./isp-incident-log/ks.yaml
+  - ./chaski/ks.yaml
