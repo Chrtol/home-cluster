@@ -6,12 +6,16 @@ metadata:
   namespace: security
 spec:
   groups:
-    - name: trivy-operator
+    # Own group so the 7-day lookback (~6M samples, ~0.4s) runs every 10m, not every 30s.
+    - name: trivy-operator-new-cves
+      interval: 10m
       rules:
-        # Only a fixable CRITICAL a running image did not have a day earlier: a newly
+        # Only a fixable CRITICAL count an image never had in the previous 7 days: a newly
         # disclosed CVE or an update that added one. The standing backlog lives on the
         # Trivy dashboard. Grouped by image, not resource_name (the ReplicaSet hash
-        # changes every rollout); max_over_time bridges the gaps rescans leave.
+        # changes every rollout). The 7-day baseline keeps job images quiet: their reports
+        # come and go with the job pods, and a 1-day baseline re-fired on every return.
+        # The inner [1h] max catches reports that never exist on an hour mark.
         - alert: TrivyNewCriticalVulnerability
           expr: |
             max by (namespace, image_registry, image_repository) (
@@ -19,8 +23,12 @@ spec:
             )
             >
             (
-              max by (namespace, image_registry, image_repository) (
-                max_over_time(trivy_image_vulnerabilities{severity="Critical"}[6h] offset 1d)
+              max_over_time(
+                (
+                  max by (namespace, image_registry, image_repository) (
+                    max_over_time(trivy_image_vulnerabilities{severity="Critical"}[1h])
+                  )
+                )[7d:1h] offset 6h
               )
               or
               max by (namespace, image_registry, image_repository) (
@@ -33,8 +41,10 @@ spec:
             component: trivy-operator
           annotations:
             summary: "New fixable CRITICAL vulnerability in {{ $labels.image_repository }}"
-            description: "{{ $labels.namespace }}: {{ $labels.image_registry }}/{{ $labels.image_repository }} now has {{ $value }} fixable CRITICAL vulnerabilities, more than a day ago. Check the Trivy dashboard or its VulnerabilityReport."
+            description: "{{ $labels.namespace }}: {{ $labels.image_registry }}/{{ $labels.image_repository }} now has {{ $value }} fixable CRITICAL vulnerabilities, more than at any time in the previous 7 days. Check the Trivy dashboard or its VulnerabilityReport."
 
+    - name: trivy-operator
+      rules:
         - alert: TrivyScannerDown
           expr: up{job="trivy-operator"} == 0
           for: 10m
