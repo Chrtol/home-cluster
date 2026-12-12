@@ -39,7 +39,6 @@ spec:
                   fieldRef:
                     fieldPath: status.hostIP
             args:
-              - --dry-run
               - --endpoints=https://$(HOST_IP):2379
               - --cluster
               - --cacert=/certs/ca.crt
