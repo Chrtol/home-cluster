@@ -31,6 +31,7 @@ resources:
   - ./goldilocks.yaml
   - ./cilium.yaml
   - ./cloudnative-pg.yaml
+  - ./plugin-barman-cloud.yaml
   - ./node-feature-discovery.yaml
   - ./trivy-operator.yaml
   - ./authentik.yaml
