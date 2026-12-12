@@ -29,15 +29,6 @@ spec:
   values:
     controllers:
       postiz:
-        # Parked 2026-09-12: unused, and its 2.5Gi of unreclaimable anonymous memory was
-        # the largest single contributor to dell1 sitting at ~98% requested. Scaled to 0
-        # rather than removed from the parent kustomization -- both Kustomizations here
-        # are prune: true, so dropping them would delete the Ceph RBD PVC and the CNPG
-        # database with it. Suspending the Kustomization would NOT help either: that
-        # stops reconciliation and leaves the pods running.
-        # To bring it back, delete this line and the gatus opt-out annotations on both
-        # routes below. postiz-temporal is parked the same way.
-        replicas: 0
         annotations:
           reloader.stakater.com/auto: "true"
         containers:
@@ -146,9 +137,6 @@ spec:
       external:
         annotations:
           external-dns.alpha.kubernetes.io/target: external.${SECRET_DOMAIN}
-          # Parked (replicas: 0): gatus-sidecar probes every HTTPRoute regardless of
-          # replicas, so the backendless route 503s and fires GatusEndpointDown.
-          gatus.home-operations.com/enabled: "false"
         hostnames: ["post.${SECRET_DOMAIN}"]
         parentRefs:
           - name: external
@@ -159,10 +147,6 @@ spec:
               - identifier: app
                 port: *port
       internal:
-        annotations:
-          # Parked: see the external route.
-          gatus.home-operations.com/enabled: "false"
-          gatus.home-operations.com/health-enabled: "false"
         hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
         parentRefs:
           - name: internal
