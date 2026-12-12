@@ -101,3 +101,15 @@ spec:
           cleanuparr:
             app:
               - path: /data
+      # Upstream's static/blacklist minus the RAR volume patterns: the Malware
+      # Blocker deselects matching files, which leaves RAR releases incomplete.
+      # Takes effect only where the Malware Blocker's blocklist path (set in the
+      # UI) is /blocklists/blocklist.txt. The file can't hold comments.
+      blocklist:
+        type: configMap
+        name: cleanuparr-blocklist
+        advancedMounts:
+          cleanuparr:
+            app:
+              - path: /blocklists
+                readOnly: true
