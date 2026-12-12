@@ -17,6 +17,7 @@ resources:
   - ./csi-driver-nfs/ks.yaml
   - ./generic-device-plugin/ks.yaml
   - ./descheduler/ks.yaml
+  - ./etcd-defrag/ks.yaml
   - ./kube-cleanup-operator/ks.yaml
   # removed as its not being used and has issues
   #- ./intel-gpu-resource-driver/ks.yaml
