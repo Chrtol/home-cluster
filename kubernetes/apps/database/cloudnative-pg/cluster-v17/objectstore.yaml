@@ -1,0 +1,35 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/barmancloud.cnpg.io/objectstore_v1.json
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: postgres17
+spec:
+  retentionPolicy: 7d
+  configuration:
+    destinationPath: s3://postgres-wal/
+    endpointURL: http://garage-operated.database.svc.cluster.local:3900
+    s3Credentials:
+      accessKeyId:
+        name: cloudnative-pg-secret
+        key: aws-access-key-id
+      secretAccessKey:
+        name: cloudnative-pg-secret
+        key: aws-secret-access-key
+      region:
+        name: cloudnative-pg-secret
+        key: aws-default-region
+    # snappy, not bzip2: compression runs on the primary for every WAL segment, and bzip2
+    # is the most CPU-expensive codec barman offers.
+    data:
+      compression: snappy
+    wal:
+      compression: snappy
+      maxParallel: 2
+  instanceSidecarConfiguration:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 1Gi

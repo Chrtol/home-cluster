@@ -118,33 +118,10 @@ spec:
     podMonitorMetricRelabelings:
       - { sourceLabels: ["cluster"], targetLabel: cnpg_cluster, action: replace }
       - { regex: cluster, action: labeldrop }
-  backup:
-    retentionPolicy: 7d
-    barmanObjectStore: &barmanObjectStore
-      # snappy, not bzip2: compression runs on the primary for every WAL segment,
-      # and bzip2 is the most CPU-expensive codec barman offers. Older bzip2 objects
-      # stay restorable -- barman picks the codec per object.
-      data:
-        compression: snappy
-      # WAL archiving re-enabled with Garage S3 support
-      wal:
-        compression: snappy
-        maxParallel: 2
-      destinationPath: s3://postgres-wal/
-      # Cutover to the operator-managed cluster (garage-operated), internal svc DNS --
-      # backend-only, keeps WAL/backup traffic in-cluster. serverName bumped v1 -> v2 so
-      # a FRESH backup lineage starts on the new (empty) bucket; the old postgres17-v1
-      # base backups + WAL stay intact on the OLD cluster as a fallback recovery source
-      # until retired (P7), gated behind a verified fresh base backup on garage-operated.
-      endpointURL: http://garage-operated.database.svc.cluster.local:3900
-      serverName: &currentCluster postgres18-v1
-      s3Credentials:
-        accessKeyId:
-          name: cloudnative-pg-secret
-          key: aws-access-key-id
-        secretAccessKey:
-          name: cloudnative-pg-secret
-          key: aws-secret-access-key
-        region:
-          name: cloudnative-pg-secret
-          key: aws-default-region
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: postgres17
+        # Folder in the bucket. Keep it: the existing base backups and WAL are under this name
+        serverName: postgres18-v1

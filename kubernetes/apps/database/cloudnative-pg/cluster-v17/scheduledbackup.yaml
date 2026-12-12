@@ -7,5 +7,10 @@ spec:
   schedule: "@daily"
   immediate: true
   backupOwnerReference: self
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+  # On a standby, WAL replay sometimes cancels the start of the backup ("conflict with recovery")
+  target: primary
   cluster:
     name: postgres17

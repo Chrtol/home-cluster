@@ -88,47 +88,12 @@ kubectl get secret ${APP}-volsync-secret -n ${NAMESPACE}
 ## Database Backups (CloudNative-PG)
 
 ### PostgreSQL Cluster Backup
-```yaml
-# Database backup configuration
-apiVersion: postgresql.cnpg.io/v1
-kind: Cluster
-metadata:
-  name: postgres17
-spec:
-  backup:
-    retentionPolicy: 7d
-    barmanObjectStore:
-      data:
-        compression: bzip2
-      wal:
-        compression: bzip2
-        maxParallel: 2
-      destinationPath: s3://postgres17/
-      endpointURL: http://seaweedfs.database.svc.cluster.local:8888
-      serverName: postgres17-v1
-      s3Credentials:
-        accessKeyId:
-          name: cloudnative-pg-secret
-          key: aws-access-key-id
-        secretAccessKey:
-          name: cloudnative-pg-secret
-          key: aws-secret-access-key
-```
+postgres17 archives WAL and takes a daily base backup through the Barman Cloud plugin, with
+7 days of retention. The configuration is in `kubernetes/apps/database/cloudnative-pg/cluster-v17/`:
 
-### Scheduled Database Backups
-```yaml
-# Daily database backup
-apiVersion: postgresql.cnpg.io/v1
-kind: ScheduledBackup
-metadata:
-  name: postgres17
-spec:
-  schedule: "@daily"
-  immediate: true
-  backupOwnerReference: self
-  cluster:
-    name: postgres17
-```
+- `objectstore.yaml`: bucket, credentials and retention
+- `cluster.yaml`: `plugins` turns on WAL archiving and sets the folder in the bucket (`serverName`)
+- `scheduledbackup.yaml`: the daily base backup
 
 ### Database Applications
 - **Authentik**: Identity provider data
@@ -238,11 +203,9 @@ kubectl get pods -n ${NAMESPACE} -l app.kubernetes.io/name=${APP}
 
 #### 1. Identify Database Backup
 ```bash
-# List available backups
-kubectl exec -it postgres17-1 -n database -- barman-cloud-backup-list \
-  --cloud-provider aws-s3 \
-  --endpoint-url http://seaweedfs.database.svc.cluster.local:8888 \
-  s3://postgres17/ postgres17-v1
+# List available backups, and the window you can restore to
+kubectl get backups.postgresql.cnpg.io -n database
+kubectl get objectstores.barmancloud.cnpg.io postgres17 -n database -o jsonpath='{.status.serverRecoveryWindow}'
 ```
 
 #### 2. Create Recovery Cluster
@@ -261,17 +224,11 @@ spec:
       
   externalClusters:
     - name: postgres17-backup
-      barmanObjectStore:
-        destinationPath: s3://postgres17/
-        endpointURL: http://seaweedfs.database.svc.cluster.local:8888
-        serverName: postgres17-v1
-        s3Credentials:
-          accessKeyId:
-            name: cloudnative-pg-secret
-            key: aws-access-key-id
-          secretAccessKey:
-            name: cloudnative-pg-secret
-            key: aws-secret-access-key
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: postgres17
+          serverName: postgres18-v1
 ```
 
 #### 3. Verify Recovery

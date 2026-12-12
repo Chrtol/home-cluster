@@ -1,7 +1,7 @@
 ---
 # yaml-language-server: $schema=https://chrtol-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
-# The cnpg_collector_* and cnpg_pg_stat_archiver_* series come from every instance,
-# and replicas report 0, so every expression takes max/min across the namespace.
+# The barman_cloud_* and cnpg_pg_stat_archiver_* series come from every instance, and
+# replicas report 0 for the archiver, so every expression takes the max across the namespace.
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
@@ -13,8 +13,8 @@ spec:
         # Fires from the failed run until the next successful one.
         - alert: PostgresBackupFailed
           expr: |
-            max by (namespace) (cnpg_collector_last_failed_backup_timestamp{namespace="database"})
-              > max by (namespace) (cnpg_collector_last_available_backup_timestamp{namespace="database"})
+            max by (namespace) (barman_cloud_cloudnative_pg_io_last_failed_backup_timestamp{namespace="database"})
+              > max by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="database"})
           for: 5m
           labels:
             severity: warning
@@ -26,7 +26,7 @@ spec:
         # The ScheduledBackup is @daily; 129600 s = 36h = one missed run plus headroom.
         - alert: PostgresBackupStale
           expr: |
-            time() - max by (namespace) (cnpg_collector_last_available_backup_timestamp{namespace="database"}) > 129600
+            time() - max by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="database"}) > 129600
           for: 1h
           labels:
             severity: critical
@@ -38,7 +38,7 @@ spec:
         # Without this, PostgresBackupStale evaluates against no series and stays quiet.
         - alert: PostgresBackupMetricsAbsent
           expr: |
-            absent(cnpg_collector_last_available_backup_timestamp{namespace="database"})
+            absent(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="database"})
           for: 1h
           labels:
             severity: warning

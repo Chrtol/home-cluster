@@ -67,6 +67,7 @@ spec:
       app.kubernetes.io/name: *app
   dependsOn:
     - name: cloudnative-pg
+    - name: plugin-barman-cloud
     - name: external-secrets
       namespace: external-secrets
   postBuild:
