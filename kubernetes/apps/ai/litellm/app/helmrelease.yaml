@@ -30,7 +30,7 @@ spec:
               # the non-database image: the -database variant runs prisma
               # migrations at startup and needs Postgres, which this
               # DB-less deployment deliberately does not have
-              tag: 1.112.3@sha256:316c6ca078b508527a05db43293262aef49b13b1e018259c7628bfc9f5c25799
+              tag: 1.113.3@sha256:64fa7b0363586fbf7bb4498d602cc41fe1b9419d2dda0851a3ff269ff11a3dbb
             # image CMD is just "--port 4000"; the entrypoint execs `litellm "$@"`
             args:
               - --port
