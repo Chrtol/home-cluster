@@ -14,6 +14,12 @@ on:
     - cron: '0 4 * * 2'
   workflow_dispatch:
     inputs:
+      target:
+        description: 'VPS to run against'
+        required: true
+        type: choice
+        options: [vps1, vps2]
+        default: vps1
       dry_run:
         description: 'Run in check mode (no changes)'
         required: false
@@ -22,11 +28,18 @@ on:
 
 jobs:
   maintenance:
-    name: Upgrade, reboot if needed, verify
+    name: Upgrade, reboot if needed, verify (${{ matrix.target }})
     # In-cluster runner: SSH goes over the WireGuard tunnel, so the VPS needs no public SSH.
     runs-on: home-cluster
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(inputs.target && format('["{0}"]', inputs.target) || '["vps1"]') }}
     env:
-      VPS_HOST: 10.100.0.1
+      VPS_TARGET: ${{ matrix.target }}
+      VPS_HOST: ${{ matrix.target == 'vps2' && '10.100.1.1' || '10.100.0.1' }}
+      OP_PREFIX: ${{ matrix.target == 'vps2' && 'VPS_2' || 'VPS' }}
+      OP_ITEM: ${{ matrix.target == 'vps2' && 'vps-2-wireguard' || 'vps-wireguard' }}
 
     steps:
       - name: Checkout repository
@@ -38,10 +51,10 @@ jobs:
           export-env: true
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-          VPS_SSH_PORT: "op://Lab/vps-wireguard/VPS_SSH_PORT"
-          VPS_SSH_KEY: "op://Lab/vps-wireguard/VPS_SSH_PRIVATE_KEY"
-          VPS_SSH_USER: "op://Lab/vps-wireguard/VPS_SSH_USER"
-          VPS_SSH_HOST_KEY: "op://Lab/vps-wireguard/VPS_SSH_HOST_KEY"
+          VPS_SSH_PORT: "op://Lab/${{ env.OP_ITEM }}/${{ env.OP_PREFIX }}_SSH_PORT"
+          VPS_SSH_KEY: "op://Lab/${{ env.OP_ITEM }}/${{ env.OP_PREFIX }}_SSH_PRIVATE_KEY"
+          VPS_SSH_USER: "op://Lab/${{ env.OP_ITEM }}/${{ env.OP_PREFIX }}_SSH_USER"
+          VPS_SSH_HOST_KEY: "op://Lab/${{ env.OP_ITEM }}/${{ env.OP_PREFIX }}_SSH_HOST_KEY"
 
       - name: Setup SSH key
         run: |

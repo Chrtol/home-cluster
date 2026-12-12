@@ -12,6 +12,7 @@
       - jq
       - unattended-upgrades
       - chrony
+      - rsyslog  # writes the auth.log CrowdSec reads
     state: present
 
 - name: Configure third-party apt repositories

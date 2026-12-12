@@ -1,8 +1,20 @@
 all:
-  hosts:
+  children:
     vps:
-      ansible_host: "{{ lookup('env', 'VPS_HOST') }}"
-      ansible_port: "{{ lookup('env', 'VPS_SSH_PORT') | default('22') }}"
-      ansible_user: "{{ lookup('env', 'VPS_SSH_USER') | default('root') }}"
-      ansible_ssh_private_key_file: "{{ lookup('env', 'VPS_SSH_KEY_PATH') | default('/tmp/vps_key') }}"
-      ansible_python_interpreter: /usr/bin/python3
+      vars:
+        ansible_host: "{{ lookup('env', 'VPS_HOST') }}"
+        ansible_port: "{{ lookup('env', 'VPS_SSH_PORT') | default('22', true) }}"
+        ansible_user: "{{ lookup('env', 'VPS_SSH_USER') | default('root', true) }}"
+        ansible_ssh_private_key_file: "{{ lookup('env', 'VPS_SSH_KEY_PATH') | default('/tmp/vps_key', true) }}"
+        ansible_python_interpreter: /usr/bin/python3
+      hosts:
+        vps1:
+          vps_live: true
+        vps2:
+          # Public DNS points at the live host only. The dead-man's switch follows it:
+          # without Alertmanager's pings it would report the cluster as down.
+          vps_live: false
+          certbot_enabled: true
+          wireguard_address: 10.100.1.1/24
+          wireguard_home_address: 10.100.1.2
+          crowdsec_console_name: vps2

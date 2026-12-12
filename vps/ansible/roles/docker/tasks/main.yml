@@ -7,7 +7,6 @@
       - curl
       - gnupg
       - lsb-release
-      - python3-pip
     state: present
     update_cache: yes
 
@@ -22,13 +21,6 @@
       - docker-compose-plugin
     state: present
     update_cache: yes
-
-- name: Install Docker Python SDK
-  pip:
-    name:
-      - docker
-      - docker-compose
-    state: present
 
 - name: Ensure Docker service is running
   systemd:

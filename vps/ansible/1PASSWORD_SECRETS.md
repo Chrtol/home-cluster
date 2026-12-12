@@ -14,6 +14,12 @@ This document lists all the 1Password secrets required for VPS deployment via Gi
 - `VPS_WG_HOME_PRESHARED_KEY` - WireGuard pre-shared key (`wg genpsk`); must match the OPNsense peer's "Pre-shared key". The field must exist before the workflow runs, or the secrets step fails
 - `VPS_WG_SSH_CLIENTS` - Comma-separated home CIDRs allowed to SSH over the tunnel
 
+The second server (`vps2`) uses the same fields with the prefix `VPS_2_`, e.g. `VPS_2_SSH_PORT`
+and `VPS_2_WIREGUARD_PRIVATE_KEY`, in its own item, `vps-2-wireguard`.
+
+### Certificate (Vault: `Lab`, Item: `cloudflare`)
+- `CLOUDFLARE_VPS_CERTBOT_API_TOKEN` - API token with Zone:Read and DNS:Edit on the domain. The field must exist before the deploy workflow runs, for either server
+
 ### 2. Traefik Proxy Configuration (Vault: `Lab`, Item: `vps-proxy`)
 
 #### Required Fields:

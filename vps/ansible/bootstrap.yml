@@ -1,0 +1,164 @@
+---
+# Takes a blank Ubuntu server to the point where reverse-proxy.yml can reach it over
+# WireGuard. Runs once, over public SSH. UFW is left to reverse-proxy.yml: it only
+# allows SSH from the tunnel, so enabling it here would lock this play out.
+
+- name: Bootstrap a blank VPS
+  hosts: "{{ lookup('env', 'VPS_TARGET') | default('none', true) }}"
+  become: true
+
+  vars:
+    bootstrap_ssh_port: "{{ lookup('env', 'VPS_FINAL_SSH_PORT') }}"
+    bootstrap_deploy_user: "{{ lookup('env', 'VPS_DEPLOY_USER') }}"
+    bootstrap_deploy_public_key: "{{ lookup('env', 'VPS_DEPLOY_PUBLIC_KEY') | trim }}"
+    bootstrap_admin_user: chrtol
+
+    proxy_envoy_gateway_ip: "{{ lookup('env', 'PROXY_ENVOY_GATEWAY_IP') }}"
+    minecraft_lb_ip: "{{ lookup('env', 'VPS_MINECRAFT_LB_IP') | default('', true) }}"
+    wireguard_private_key: "{{ lookup('env', 'VPS_WG_PRIVATE_KEY') }}"
+    wireguard_home_public_key: "{{ lookup('env', 'VPS_WG_HOME_PUBLIC_KEY') }}"
+    wireguard_home_preshared_key: "{{ lookup('env', 'VPS_WG_HOME_PRESHARED_KEY') | default('', true) }}"
+    wireguard_ssh_clients: "{{ lookup('env', 'VPS_WG_SSH_CLIENTS').split(',') | map('trim') | select | list }}"
+
+  pre_tasks:
+    - name: Require the bootstrap settings
+      ansible.builtin.assert:
+        that:
+          - bootstrap_ssh_port | length > 0
+          - bootstrap_deploy_user | length > 0
+          - bootstrap_deploy_public_key | length > 0
+          - proxy_envoy_gateway_ip | length > 0
+        quiet: true
+
+    - name: Check for an existing Traefik deployment
+      ansible.builtin.stat:
+        path: /opt/traefik/docker-compose.yml
+      register: bootstrap_traefik
+
+    - name: Refuse a server that is already deployed
+      ansible.builtin.assert:
+        that: not bootstrap_traefik.stat.exists
+        fail_msg: This server already runs Traefik; use the deploy workflow.
+        quiet: true
+
+    - name: Wait for cloud-init to release apt
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+      failed_when: false
+
+    # The geo-block only has an IPv4 set and refuses a host with public IPv6.
+    - name: Turn IPv6 off
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/60-disable-ipv6.conf
+        mode: "0644"
+        content: |
+          net.ipv6.conf.all.disable_ipv6 = 1
+          net.ipv6.conf.default.disable_ipv6 = 1
+      register: bootstrap_ipv6
+
+    - name: Apply the IPv6 setting
+      ansible.builtin.command: sysctl -p /etc/sysctl.d/60-disable-ipv6.conf
+      when: bootstrap_ipv6 is changed
+      changed_when: true
+
+    - name: Refresh the package index
+      ansible.builtin.apt:
+        update_cache: true
+
+  roles:
+    - base
+    - docker
+    - wireguard
+
+  post_tasks:
+    - name: Read the keys the provider installed for the login user
+      ansible.builtin.slurp:
+        src: "{{ '/root' if ansible_user == 'root' else '/home/' ~ ansible_user }}/.ssh/authorized_keys"
+      register: bootstrap_login_keys
+
+    - name: Keep only the personal keys
+      ansible.builtin.set_fact:
+        bootstrap_admin_keys: >-
+          {{ (bootstrap_login_keys.content | b64decode).splitlines() | map('trim')
+             | select('match', '(ssh-|ecdsa-|sk-)')
+             | reject('search', bootstrap_deploy_public_key.split()[1] | regex_escape) | list }}
+
+    # The first deploy turns root login off.
+    - name: Refuse to continue without a personal key
+      ansible.builtin.assert:
+        that: bootstrap_admin_keys | length > 0
+        fail_msg: The login user has no SSH key besides the CI key, so you would lose access.
+        quiet: true
+
+    - name: Create the users
+      ansible.builtin.user:
+        name: "{{ item.name }}"
+        shell: /bin/bash
+        groups: "{{ item.groups }}"
+        append: true
+      loop:
+        - { name: "{{ bootstrap_deploy_user }}", groups: [] }
+        - { name: "{{ bootstrap_admin_user }}", groups: [sudo, adm] }
+
+    - name: Create the SSH directories
+      ansible.builtin.file:
+        path: "/home/{{ item }}/.ssh"
+        state: directory
+        owner: "{{ item }}"
+        group: "{{ item }}"
+        mode: "0700"
+      loop:
+        - "{{ bootstrap_deploy_user }}"
+        - "{{ bootstrap_admin_user }}"
+
+    - name: Install the SSH keys
+      ansible.builtin.copy:
+        dest: "/home/{{ item.user }}/.ssh/authorized_keys"
+        content: "{{ item.keys | join('\n') }}\n"
+        owner: "{{ item.user }}"
+        group: "{{ item.user }}"
+        mode: "0600"
+      loop:
+        - { user: "{{ bootstrap_deploy_user }}", keys: ["{{ bootstrap_deploy_public_key }}"] }
+        - { user: "{{ bootstrap_admin_user }}", keys: "{{ bootstrap_admin_keys }}" }
+      loop_control:
+        label: "{{ item.user }}"
+
+    - name: Let the deploy user run Ansible
+      ansible.builtin.copy:
+        dest: /etc/sudoers.d/deploy
+        content: "{{ bootstrap_deploy_user }} ALL=(ALL) NOPASSWD: ALL\n"
+        owner: root
+        group: root
+        mode: "0440"
+        validate: visudo -cf %s
+
+    - name: Set the SSH port
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/10-port.conf
+        content: "Port {{ bootstrap_ssh_port }}\n"
+        mode: "0644"
+        validate: sshd -t -f %s
+      register: bootstrap_sshd_port
+
+    # Ubuntu starts sshd from a socket unit, and a generator copies the port into it.
+    - name: Move SSH to the new port
+      ansible.builtin.shell: |
+        set -eu
+        systemctl daemon-reload
+        if systemctl is-active --quiet ssh.socket; then
+          systemctl restart ssh.socket
+        else
+          systemctl restart ssh.service
+        fi
+      when: bootstrap_sshd_port is changed
+      changed_when: true
+
+    - name: Check that SSH answers on the new port
+      ansible.builtin.wait_for:
+        host: "{{ lookup('env', 'VPS_HOST') }}"
+        port: "{{ bootstrap_ssh_port }}"
+        search_regex: OpenSSH
+        timeout: 60
+      delegate_to: localhost
+      become: false

@@ -5,7 +5,7 @@
 # Make changes to templates/configuration in git, not on the server
 
 - name: Ensure Traefik configuration matches desired state
-  hosts: vps
+  hosts: "{{ lookup('env', 'VPS_TARGET') | default('none', true) }}"
   become: yes
 
   vars:
@@ -14,6 +14,8 @@
     proxy_envoy_gateway_ip: "{{ lookup('env', 'PROXY_ENVOY_GATEWAY_IP') }}"
     proxy_ssl_cert_path: "{{ lookup('env', 'PROXY_SSL_CERT_PATH') | default('/etc/letsencrypt/live/' + proxy_domain + '/fullchain.pem') }}"
     proxy_ssl_key_path: "{{ lookup('env', 'PROXY_SSL_KEY_PATH') | default('/etc/letsencrypt/live/' + proxy_domain + '/privkey.pem') }}"
+
+    certbot_cloudflare_api_token: "{{ lookup('env', 'CERTBOT_CLOUDFLARE_API_TOKEN') }}"
 
     # OpenTelemetry configuration from 1Password
     otel_endpoint: "{{ lookup('env', 'OTEL_ENDPOINT') }}"
@@ -51,7 +53,7 @@
     enable_metrics: "{{ lookup('env', 'PROXY_ENABLE_METRICS') | default('true') | bool }}"
 
     # Dead-man's-switch watcher (out-of-cluster monitoring backstop) from 1Password
-    deadman_enabled: "{{ lookup('env', 'VPS_DEADMAN_ENABLED') | default('false') | bool }}"
+    deadman_enabled: "{{ (lookup('env', 'VPS_DEADMAN_ENABLED') | default('false') | bool) and (vps_live | bool) }}"
     deadman_ping_token: "{{ lookup('env', 'VPS_DEADMAN_PING_TOKEN') | default('', true) }}"
     deadman_grace_seconds: "{{ lookup('env', 'VPS_DEADMAN_GRACE_SECONDS') | default('600', true) }}"
     deadman_pushover_token: "{{ lookup('env', 'VPS_DEADMAN_PUSHOVER_TOKEN') | default('', true) }}"
@@ -94,6 +96,12 @@
     - name: Ensure wireguard tunnel is configured
       include_role:
         name: wireguard
+
+    # Before traefik, which refuses to start without a certificate
+    - name: Ensure the certificate is managed
+      include_role:
+        name: certbot
+      when: certbot_enabled | default(false) | bool
 
     - name: Ensure traefik is deployed
       include_role:

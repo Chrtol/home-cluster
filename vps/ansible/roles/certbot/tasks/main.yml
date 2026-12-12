@@ -1,0 +1,47 @@
+---
+# DNS-01, so a server gets its certificate before public DNS points at it.
+
+- name: Require the Cloudflare token
+  ansible.builtin.assert:
+    that: certbot_cloudflare_api_token | length > 0
+    fail_msg: CERTBOT_CLOUDFLARE_API_TOKEN must be set.
+    quiet: true
+
+- name: Install certbot
+  ansible.builtin.apt:
+    name:
+      - certbot
+      - python3-certbot-dns-cloudflare
+    state: present
+
+- name: Write the Cloudflare credentials
+  ansible.builtin.copy:
+    dest: "{{ certbot_cloudflare_credentials }}"
+    content: "dns_cloudflare_api_token = {{ certbot_cloudflare_api_token }}\n"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+
+# The package's certbot.timer renews it from here on.
+- name: Issue the wildcard certificate
+  ansible.builtin.command:
+    argv:
+      - certbot
+      - certonly
+      - --non-interactive
+      - --agree-tos
+      - --register-unsafely-without-email
+      - --dns-cloudflare
+      - --dns-cloudflare-credentials
+      - "{{ certbot_cloudflare_credentials }}"
+      - --dns-cloudflare-propagation-seconds
+      - "30"
+      - --cert-name
+      - "{{ certbot_cert_path | dirname | basename }}"
+      - -d
+      - "{{ certbot_domain }}"
+      - -d
+      - "*.{{ certbot_domain }}"
+    creates: "{{ certbot_cert_path }}"

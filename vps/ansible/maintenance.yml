@@ -4,7 +4,7 @@
 # checks that external traffic still flows. A failed check fails the workflow run.
 
 - name: Upgrade, reboot if needed, verify
-  hosts: vps
+  hosts: "{{ lookup('env', 'VPS_TARGET') | default('none', true) }}"
   become: true
 
   roles:

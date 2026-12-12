@@ -1,0 +1,8 @@
+---
+certbot_enabled: false
+
+# From 1Password (Lab/cloudflare); needs Zone:Read and DNS:Edit on the domain
+certbot_cloudflare_api_token: ""
+certbot_cloudflare_credentials: /etc/letsencrypt/cloudflare.ini
+certbot_domain: "{{ proxy_domain }}"
+certbot_cert_path: "{{ proxy_ssl_cert_path }}"

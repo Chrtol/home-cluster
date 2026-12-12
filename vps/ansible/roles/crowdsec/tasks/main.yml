@@ -24,6 +24,21 @@
     quiet: true
   when: crowdsec_profiles.content is defined
 
+- name: Create the config directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - /etc/crowdsec
+    - /etc/crowdsec/acquis.d
+    - /etc/crowdsec/bouncers
+    - /etc/crowdsec/parsers
+    - /etc/crowdsec/parsers/s02-enrich
+    - /var/lib/crowdsec/data
+
 # Acquisition is owned here. The installer's setup.* files watched nginx (replaced
 # by Traefik) and syslog/kern.log (read, never parsed), so they are replaced.
 - name: Write SSH acquisition
@@ -102,6 +117,11 @@
     - docker.yaml
   notify: restart crowdsec
 
+- name: Check for the Central API credentials
+  ansible.builtin.stat:
+    path: /etc/crowdsec/online_api_credentials.yaml
+  register: crowdsec_online_credentials
+
 # Older `cscli capi register` runs omit papi_url, which silently disables
 # console management (decisions and blocklists pushed from the console).
 - name: Set the Polling API URL
@@ -109,6 +129,7 @@
     path: /etc/crowdsec/online_api_credentials.yaml
     regexp: "^papi_url:"
     line: "papi_url: {{ crowdsec_papi_url }}"
+  when: crowdsec_online_credentials.stat.exists
   notify: restart crowdsec
 
 - name: Override the apt config for the container

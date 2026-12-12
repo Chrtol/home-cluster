@@ -18,13 +18,24 @@
 
 - name: Parse bouncer list
   set_fact:
-    bouncer_exists: "{{ bouncer_list.stdout | from_json | selectattr('name', 'equalto', 'vps-traefik-main') | list | length > 0 }}"
+    bouncer_exists: "{{ bouncer_list.stdout | from_json | default([], true) | selectattr('name', 'equalto', 'vps-traefik-main') | list | length > 0 }}"
+
+- name: Register the bouncer with the key from 1Password
+  become: true
+  command:
+    argv: "{{ traefik_cscli.split() + ['bouncers', 'add', 'vps-traefik-main', '--key', traefik_crowdsec_api_key] }}"
+  when:
+    - not bouncer_exists
+    - traefik_crowdsec_api_key | default('', true) | length > 0
+  no_log: true
 
 - name: Create vps-traefik-main bouncer if it doesn't exist
   become: true
   command: "{{ traefik_cscli }} bouncers add vps-traefik-main"
   register: bouncer_creation
-  when: not bouncer_exists
+  when:
+    - not bouncer_exists
+    - traefik_crowdsec_api_key | default('', true) | length == 0
   no_log: true
 
 - name: Report bouncer creation
