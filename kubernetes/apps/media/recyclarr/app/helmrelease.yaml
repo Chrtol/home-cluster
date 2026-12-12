@@ -37,7 +37,8 @@ spec:
             envFrom:
               - secretRef:
                   name: recyclarr-secret
-            args: ["sync"]
+            # The image points the CLI at a persistent server; unset, it starts a temporary one per run
+            args: ["env", "-u", "RECYCLARR_SERVER_URL", "recyclarr", "sync"]
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
