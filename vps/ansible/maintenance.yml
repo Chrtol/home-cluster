@@ -80,6 +80,11 @@
 
     - name: Verify the CrowdSec firewall bouncer is running
       ansible.builtin.command: systemctl is-active crowdsec-firewall-bouncer
+      register: maintenance_crowdsec_bouncer
+      # After a reboot it stays "activating" until the LAPI answers.
+      retries: 12
+      delay: 10
+      until: maintenance_crowdsec_bouncer.rc == 0
       changed_when: false
       check_mode: false
 
