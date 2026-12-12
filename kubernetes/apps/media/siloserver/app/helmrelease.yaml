@@ -38,7 +38,7 @@ spec:
             command: ["silo"]
             image:
               repository: ghcr.io/silo-server/silo-server
-              tag: latest@sha256:0915961ff24164e5017696e21eefe966906ab93903468b8ddb84b25fa3f8bdfe
+              tag: latest@sha256:4f48c8e06ef912183cf5667a26e9ae11cbfaeb322efdb1f6673f42e3081d7811
             env:
               TZ: ${SECRET_TIMEZONE}
               MODE: integrated
