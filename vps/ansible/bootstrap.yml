@@ -114,13 +114,13 @@
     - name: Install the SSH keys
       ansible.builtin.copy:
         dest: "/home/{{ item.user }}/.ssh/authorized_keys"
-        content: "{{ item.keys | join('\n') }}\n"
+        content: "{{ item.pubkeys | join('\n') }}\n"
         owner: "{{ item.user }}"
         group: "{{ item.user }}"
         mode: "0600"
       loop:
-        - { user: "{{ bootstrap_deploy_user }}", keys: ["{{ bootstrap_deploy_public_key }}"] }
-        - { user: "{{ bootstrap_admin_user }}", keys: "{{ bootstrap_admin_keys }}" }
+        - { user: "{{ bootstrap_deploy_user }}", pubkeys: ["{{ bootstrap_deploy_public_key }}"] }
+        - { user: "{{ bootstrap_admin_user }}", pubkeys: "{{ bootstrap_admin_keys }}" }
       loop_control:
         label: "{{ item.user }}"
 
