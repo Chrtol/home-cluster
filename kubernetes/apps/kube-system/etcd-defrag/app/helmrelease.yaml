@@ -78,25 +78,23 @@ spec:
         runAsGroup: 60
         seccompProfile: { type: RuntimeDefault }
     persistence:
-      # Single files: the directory also holds the etcd CA key
+      # Single files: the directory also holds the etcd CA key. No hostPathType: the Talos
+      # kubelet cannot see /system, so any type check fails
       ca-crt:
         type: hostPath
         hostPath: /system/secrets/etcd/ca.crt
-        hostPathType: File
         globalMounts:
           - path: /certs/ca.crt
             readOnly: true
       admin-crt:
         type: hostPath
         hostPath: /system/secrets/etcd/admin.crt
-        hostPathType: File
         globalMounts:
           - path: /certs/admin.crt
             readOnly: true
       admin-key:
         type: hostPath
         hostPath: /system/secrets/etcd/admin.key
-        hostPathType: File
         globalMounts:
           - path: /certs/admin.key
             readOnly: true
