@@ -1,0 +1,166 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app norish
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  valuesFrom:
+    - kind: ConfigMap
+      name: ${APP}-cnpg-values
+  values:
+    controllers:
+      norish:
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: docker.io/norishapp/norish
+              tag: v0.28.0-beta@sha256:ad4fe4dce32c028353563adcdf1933814bada0596d5cbde7c01bae1466497d8c
+            env:
+              TZ: "${SECRET_TIMEZONE}"
+              AUTH_URL: "https://norish.${SECRET_DOMAIN}"
+              UPLOADS_DIR: /app/uploads
+              # Own Valkey in this pod, not the shared Dragonfly: it holds only
+              # queues, live events and sessions, and takes no Dragonfly DB index.
+              VALKEY_URL: valkey://localhost:6379
+              OBSCURA_ENDPOINT: ws://localhost:9222
+              OIDC_NAME: Authentik
+              OIDC_ISSUER: "https://sso.${SECRET_DOMAIN}/application/o/norish/"
+              OIDC_WELLKNOWN: "https://sso.${SECRET_DOMAIN}/application/o/norish/.well-known/openid-configuration"
+              OIDC_CLIENT_ID:
+                valueFrom:
+                  secretKeyRef:
+                    name: norish-oidc-authentik-application
+                    key: clientID
+              OIDC_CLIENT_SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: norish-oidc-authentik-application
+                    key: clientSecret
+            envFrom:
+              - secretRef:
+                  name: norish-secret
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health/live
+                    port: &port 3000
+                  periodSeconds: 5
+                  failureThreshold: 60
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health/live
+                    port: *port
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health/ready
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 50m
+                memory: 512Mi
+              limits:
+                memory: 2Gi
+          obscura:
+            image:
+              repository: docker.io/norishapp/obscura
+              tag: 0.2.7-norish.1@sha256:0d4af74d4984688d071a4a2ccb12bf0292790707da1c10bdb51e85754e15b702
+            env:
+              OBSCURA_CDP_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: norish-secret
+                    key: OBSCURA_CDP_TOKEN
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 2Gi
+          valkey:
+            image:
+              repository: docker.io/valkey/valkey
+              tag: 9.2.2@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
+            args: ["--save", "", "--appendonly", "no"]
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+    service:
+      app:
+        controller: *app
+        ports:
+          http:
+            port: *port
+    route:
+      internal:
+        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        parentRefs:
+          - name: internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+    persistence:
+      data:
+        existingClaim: "{{ .Release.Name }}"
+        advancedMounts:
+          norish:
+            app:
+              - path: /app/uploads
+      valkey:
+        type: emptyDir
+        advancedMounts:
+          norish:
+            valkey:
+              - path: /data

@@ -36,3 +36,4 @@ resources:
   - ./frigate/ks.yaml
   - ./ironcalc/ks.yaml
   - ./mplus-cutoff/ks.yaml
+  - ./norish/ks.yaml

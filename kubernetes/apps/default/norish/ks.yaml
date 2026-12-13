@@ -1,0 +1,51 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app norish
+  namespace: &namespace default
+spec:
+  targetNamespace: *namespace
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  dependsOn:
+    - name: cloudnative-pg-cluster-v17
+      namespace: database
+    - name: authentik
+      namespace: security
+    - name: kopiur-repository
+      namespace: kopiur-system
+  components:
+    - ../../../../components/cnpg
+    - ../../../../components/ceph-rbd
+    - ../../../../components/kopiur
+    - ../../../../components/oidc-application
+  path: ./kubernetes/apps/default/norish/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  wait: false
+  interval: 1h
+  retryInterval: 2m
+  timeout: 10m
+  postBuild:
+    substitute:
+      APP: *app
+      CEPH_RBD_CAPACITY: 5Gi
+      DB_OP_ITEM: *app
+      DB_PASS_FIELD: NORISH_POSTGRES_PASS
+      GROUP: "Default"
+      SUBDOMAIN: norish
+      DISPLAY_NAME: "Norish"
+      DESCRIPTION: "Recipes, meal planning and shopping lists"
+      REDIRECT_PATH: "/api/auth/callback/oidc"
+      OIDC_SECRET_NAMESPACE: default
+      # No OIDC_SIGNING_KEY: hs256 here, unlike most apps in this repo. Norish only
+      # accepts ID tokens signed with an RS or ES key.
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
