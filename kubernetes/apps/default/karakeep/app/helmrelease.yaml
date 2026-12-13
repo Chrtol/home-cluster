@@ -84,6 +84,10 @@ spec:
             args:
               - --disable-dev-shm-usage
               - --hide-scrollbars
+            env:
+              # uid 1000 has no home in this image, so fontconfig finds no writable
+              # cache dir and logs an error for every browser process.
+              XDG_CACHE_HOME: /tmp/.cache
             securityContext:
               capabilities:
                 drop:
