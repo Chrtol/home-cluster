@@ -27,4 +27,5 @@ spec:
     - "dial tcp: lookup "
     - "dial.*tcp.*timeout"
     - "waiting.*socket"
+    - "unable to list remote.*context deadline exceeded"
   suspend: false
