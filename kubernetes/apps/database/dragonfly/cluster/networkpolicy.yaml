@@ -46,7 +46,7 @@ spec:
             matchExpressions:
               - key: app.kubernetes.io/name
                 operator: In
-                values: [outline, reptile-tracker, paperless, postiz]
+                values: [outline, reptile-tracker, paperless, postiz, norish]
         # media: tracearr, immich, siloserver
         - namespaceSelector:
             matchLabels:

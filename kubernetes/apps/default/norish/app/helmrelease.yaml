@@ -20,6 +20,8 @@ spec:
   valuesFrom:
     - kind: ConfigMap
       name: ${APP}-cnpg-values
+    - kind: ConfigMap
+      name: ${APP}-dragonfly-values
   values:
     controllers:
       norish:
@@ -35,9 +37,7 @@ spec:
               TZ: "${SECRET_TIMEZONE}"
               AUTH_URL: "https://norish.${SECRET_DOMAIN}"
               UPLOADS_DIR: /app/uploads
-              # Own Valkey in this pod, not the shared Dragonfly: it holds only
-              # queues, live events and sessions, and takes no Dragonfly DB index.
-              VALKEY_URL: valkey://localhost:6379
+              VALKEY_URL: redis://dragonfly.database.svc.cluster.local:6379/8
               OBSCURA_ENDPOINT: ws://localhost:9222
               OIDC_NAME: Authentik
               OIDC_ISSUER: "https://sso.${SECRET_DOMAIN}/application/o/norish/"
@@ -111,21 +111,6 @@ spec:
                 memory: 128Mi
               limits:
                 memory: 2Gi
-          valkey:
-            image:
-              repository: docker.io/valkey/valkey
-              tag: 9.2.2@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
-            args: ["--save", "", "--appendonly", "no"]
-            securityContext:
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities: { drop: ["ALL"] }
-            resources:
-              requests:
-                cpu: 10m
-                memory: 32Mi
-              limits:
-                memory: 256Mi
     defaultPodOptions:
       securityContext:
         runAsNonRoot: true
@@ -158,9 +143,3 @@ spec:
           norish:
             app:
               - path: /app/uploads
-      valkey:
-        type: emptyDir
-        advancedMounts:
-          norish:
-            valkey:
-              - path: /data

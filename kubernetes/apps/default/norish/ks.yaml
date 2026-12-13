@@ -13,12 +13,15 @@ spec:
   dependsOn:
     - name: cloudnative-pg-cluster-v17
       namespace: database
+    - name: dragonfly-cluster
+      namespace: database
     - name: authentik
       namespace: security
     - name: kopiur-repository
       namespace: kopiur-system
   components:
     - ../../../../components/cnpg
+    - ../../../../components/dragonfly
     - ../../../../components/ceph-rbd
     - ../../../../components/kopiur
     - ../../../../components/oidc-application
