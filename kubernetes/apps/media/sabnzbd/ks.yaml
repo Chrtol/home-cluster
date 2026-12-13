@@ -13,10 +13,13 @@ spec:
     - ../../../../components/ceph-rbd
     - ../../../../components/ext-auth
     - ../../../../components/kopiur
+    - ../../../../components/nas-scaler
     - ../../../../components/vpn-egress
   dependsOn:
     - name: ceph-csi-rbd
       namespace: ceph-csi-rbd
+    - name: keda
+      namespace: observability
     - name: kopiur-repository
       namespace: kopiur-system
   interval: 1h
