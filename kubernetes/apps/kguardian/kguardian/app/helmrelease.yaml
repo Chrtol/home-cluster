@@ -1,0 +1,105 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/source.toolkit.fluxcd.io/ocirepository_v1.json
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: kguardian
+  namespace: kguardian # Required for Renovate lookups
+spec:
+  interval: 5m
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+  ref:
+    tag: 1.29.2
+    digest: sha256:3ef0cc312d4dc809d343e05156ec15ffad66e70d769bba2d9f59beb1d6c6e97e
+  url: oci://ghcr.io/kguardian-dev/charts/kguardian
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kguardian
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: kguardian
+    namespace: kguardian
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  postRenderers:
+    - kustomize:
+        patches:
+          # The chart has no values for extra initContainers or broker pod labels,
+          # so the cnpg wiring that app-template apps get from the component's
+          # values ConfigMap is patched in here.
+          - target:
+              kind: Deployment
+              name: kguardian-broker
+            patch: |-
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: kguardian-broker
+              spec:
+                template:
+                  metadata:
+                    labels:
+                      db.home.arpa/postgres: "true"
+                  spec:
+                    initContainers:
+                      - name: init-db
+                        image: ghcr.io/home-operations/postgres-init:18.7.0@sha256:6d4cfa4b8d343eb6fa0de8dd9ec416a2007f346bb631fc8e246e1f39eee6c4aa
+                        envFrom:
+                          - secretRef:
+                              name: kguardian-initdb-secret
+                        securityContext:
+                          allowPrivilegeEscalation: false
+                          readOnlyRootFilesystem: true
+                          capabilities: { drop: ["ALL"] }
+                      # kguardian commits observed flows continuously, and constant
+                      # commits have stalled WAL flushes on postgres17 before
+                      # (Temporal, 2026-11-12). Its rows are re-observable, so its
+                      # commits do not wait for the flush.
+                      - name: async-commit
+                        image: ghcr.io/home-operations/postgres-init:18.7.0@sha256:6d4cfa4b8d343eb6fa0de8dd9ec416a2007f346bb631fc8e246e1f39eee6c4aa
+                        command: ["/bin/sh", "-c"]
+                        args:
+                          - |
+                            set -eu
+                            export PGPASSWORD="$${INIT_POSTGRES_SUPER_PASS}"
+                            psql -h "$${INIT_POSTGRES_HOST}" -p "$${INIT_POSTGRES_PORT}" \
+                              -U "$${INIT_POSTGRES_SUPER_USER:-postgres}" -d postgres -v ON_ERROR_STOP=1 \
+                              -c "ALTER DATABASE \"$${INIT_POSTGRES_DBNAME}\" SET synchronous_commit TO off"
+                        envFrom:
+                          - secretRef:
+                              name: kguardian-initdb-secret
+                        securityContext:
+                          allowPrivilegeEscalation: false
+                          readOnlyRootFilesystem: true
+                          capabilities: { drop: ["ALL"] }
+  values:
+    telemetry:
+      enabled: false
+    # Community configs for the assistant allow unauthenticated MCP access.
+    ai:
+      enabled: false
+    database:
+      enabled: false
+      user: kguardian
+      databaseName: kguardian
+      existingSecret: kguardian-db-secret
+      external:
+        host: postgres17-rw.database.svc.cluster.local
+        sslMode: require
+    frontend:
+      # The chart cannot see the ext-auth component's HTTPRoute, and the UI
+      # rejects requests for hostnames it does not know.
+      allowedHosts:
+        - kguardian.${SECRET_DOMAIN}

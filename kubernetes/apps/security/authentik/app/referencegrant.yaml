@@ -32,6 +32,12 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       namespace: flux-system
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: kguardian
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: kguardian
   to:
     - group: ''
       kind: Service

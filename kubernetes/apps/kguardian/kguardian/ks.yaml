@@ -1,0 +1,46 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app kguardian
+  namespace: &namespace kguardian
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  interval: 1h
+  path: ./kubernetes/apps/kguardian/kguardian/app
+  dependsOn:
+    - name: cloudnative-pg-cluster-v17
+      namespace: database
+  components:
+    # Only the ExternalSecret half of cnpg is used: its values ConfigMap is
+    # app-template-shaped and this chart is not (see postRenderers in helmrelease.yaml).
+    - ../../../../components/cnpg
+    # The UI has no login of its own.
+    - ../../../../components/ext-auth
+    - ../../../../components/proxy-application
+  postBuild:
+    substitute:
+      APP: *app
+      DB_OP_ITEM: kguardian
+      DB_PASS_FIELD: KGUARDIAN_POSTGRES_PASS
+      EXT_AUTH_SERVICE: kguardian-frontend
+      EXT_AUTH_PORT: "5173"
+      GROUP: Infrastructure
+      SUBDOMAIN: *app
+      DISPLAY_NAME: kguardian
+      DESCRIPTION: "Observed pod traffic and syscalls, with suggested network policies and seccomp profiles"
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: *namespace
+  timeout: 5m
+  wait: false
