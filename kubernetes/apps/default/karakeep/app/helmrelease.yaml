@@ -77,7 +77,7 @@ spec:
           app:
             image:
               repository: docker.io/chromedp/headless-shell
-              tag: 160.0.8195.19@sha256:d37e2e4618c3c2616e71c17a22df2689c5c22ce526972fb759b60d009251832b
+              tag: 161.0.8198.0@sha256:c63c2657b82b26c70d617ba2fa164a40e4105b63addf67a4e01d99ed845cea55
             # The entrypoint already serves CDP on 0.0.0.0:9222 (socat in front of
             # the browser on 127.0.0.1:9223). Passing --remote-debugging-port here
             # would move the browser onto socat's port and break it.
