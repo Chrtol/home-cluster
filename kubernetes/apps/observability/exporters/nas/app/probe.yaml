@@ -15,5 +15,4 @@ spec:
   targets:
     staticConfig:
       static:
-        # TEMPORARY outage test: port 1 is closed. Revert to 2049.
-        - nas.${SECRET_DOMAIN}:1
+        - nas.${SECRET_DOMAIN}:2049
