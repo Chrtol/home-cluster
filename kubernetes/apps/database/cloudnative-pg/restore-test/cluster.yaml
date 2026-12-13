@@ -1,0 +1,43 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/postgresql.cnpg.io/cluster_v1.json
+# Temporary copy of postgres17 restored from object storage. It holds real data from
+# every app: nothing may connect to it, and it is removed again after the check.
+#
+# It must stay read-only towards the bucket it shares with production, so it has no
+# spec.plugins entry (that is what enables WAL archiving and the retention cleanup),
+# no ScheduledBackup and no monitoring (the backup alerts take the max over the namespace).
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: postgres17-restore-test
+spec:
+  instances: 1
+  # Must be the same major version as the cluster the backup was taken from
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.6@sha256:899d3ed526b659d77935dde0e6bf2d69dbbf17d3d8c6486ca8cfd04bd3c18533
+  storage:
+    size: 20Gi
+    storageClass: csi-rbd-sc
+  postgresql:
+    parameters:
+      # Recovery refuses to start with a lower value than the source cluster had
+      max_connections: "600"
+  bootstrap:
+    recovery:
+      source: postgres17-backup
+      # Later than the end of the base backup, so archived WAL is replayed too
+      recoveryTarget:
+        targetTime: "2026-12-13T12:00:00+01:00"
+  externalClusters:
+    - name: postgres17-backup
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: postgres17
+          # Folder in the bucket, not the cluster name
+          serverName: postgres18-v1
+  resources:
+    requests:
+      cpu: 200m
+      memory: 1Gi
+    limits:
+      memory: 2Gi

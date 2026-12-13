@@ -9,7 +9,7 @@ The cluster implements a comprehensive backup strategy using VolSync for applica
 ### Technologies Used
 - **VolSync v0.13.0-rc.2**: Application PVC backup using restic
 - **CloudNative-PG**: PostgreSQL database backup with barman-cloud
-- **SeaweedFS**: S3-compatible storage for database backups
+- **Garage**: S3-compatible storage for database backups
 - **TrueNAS**: Central backup repository via NFS
 
 ### Backup Schedule
@@ -217,11 +217,23 @@ metadata:
   name: postgres17-recovery
 spec:
   instances: 1
-  
+  # Same major version as the cluster the backup was taken from
+  imageName: <imageName from cluster-v17/cluster.yaml>
+  storage:
+    size: 80Gi
+    storageClass: csi-rbd-sc
+  postgresql:
+    parameters:
+      # Recovery refuses to start with a lower value than the source cluster had
+      max_connections: "600"
+
   bootstrap:
     recovery:
       source: postgres17-backup
-      
+      # Optional: stop at a point in time instead of the end of the archived WAL
+      # recoveryTarget:
+      #   targetTime: "2026-12-13T12:00:00+01:00"
+
   externalClusters:
     - name: postgres17-backup
       plugin:
