@@ -8,9 +8,13 @@ spec:
   commonMetadata:
     labels:
       app.kubernetes.io/name: *app
+  components:
+    - ../../../../components/nas-scaler
   dependsOn:
     - name: onepassword-store
       namespace: external-secrets
+    - name: keda
+      namespace: observability
   interval: 30m
   path: ./kubernetes/apps/media/unpackerr/app
   postBuild:

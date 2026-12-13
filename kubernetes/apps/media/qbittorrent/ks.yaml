@@ -14,11 +14,14 @@ spec:
       namespace: ceph-csi-rbd
     - name: kopiur-repository
       namespace: kopiur-system
+    - name: keda
+      namespace: observability
   interval: 1h
   path: ./kubernetes/apps/media/qbittorrent/public/app
   components:
     - ../../../../../components/kopiur
     - ../../../../../components/vpn-egress
+    - ../../../../../components/nas-scaler
   postBuild:
     substitute:
       APP: *app
@@ -50,11 +53,14 @@ spec:
       namespace: ceph-csi-rbd
     - name: kopiur-repository
       namespace: kopiur-system
+    - name: keda
+      namespace: observability
   interval: 1h
   path: ./kubernetes/apps/media/qbittorrent/private/app
   components:
     - ../../../../../components/kopiur
     - ../../../../../components/vpn-egress
+    - ../../../../../components/nas-scaler
   postBuild:
     substitute:
       APP: *app
@@ -81,9 +87,13 @@ spec:
   commonMetadata:
     labels:
       app.kubernetes.io/name: *app
+  components:
+    - ../../../../../components/nas-scaler
   dependsOn:
     - name: qbittorrent
       namespace: media
+    - name: keda
+      namespace: observability
   interval: 1h
   path: ./kubernetes/apps/media/qbittorrent/public/manage
   postBuild:
@@ -112,9 +122,13 @@ spec:
   commonMetadata:
     labels:
       app.kubernetes.io/name: *app
+  components:
+    - ../../../../../components/nas-scaler
   dependsOn:
     - name: qbittorrent-private
       namespace: media
+    - name: keda
+      namespace: observability
   interval: 1h
   path: ./kubernetes/apps/media/qbittorrent/private/manage
   postBuild:

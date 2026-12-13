@@ -14,11 +14,14 @@ spec:
       namespace: ceph-csi-rbd
     - name: kopiur-repository
       namespace: kopiur-system
+    - name: keda
+      namespace: observability
   interval: 1h
   path: ./kubernetes/apps/media/qui/app
   components:
     - ../../../../components/ceph-rbd
     - ../../../../components/kopiur
+    - ../../../../components/nas-scaler
   postBuild:
     substitute:
       APP: *app

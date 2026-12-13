@@ -14,9 +14,12 @@ spec:
     - name: sonarr
     - name: kopiur-repository
       namespace: kopiur-system
+    - name: keda
+      namespace: observability
   path: ./kubernetes/apps/media/cleanuparr/app
   components:
     - ../../../../components/kopiur
+    - ../../../../components/nas-scaler
   prune: true
   sourceRef:
     kind: GitRepository

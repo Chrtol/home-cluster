@@ -14,6 +14,8 @@ spec:
       namespace: ceph-csi-rbd
     - name: kopiur-repository
       namespace: kopiur-system
+    - name: keda
+      namespace: observability
   interval: 1h
   path: ./kubernetes/apps/media/prowlarr/app
   components:
@@ -24,6 +26,7 @@ spec:
     # Its own UI search queries every indexer at once — the slowest one sets the
     # response time, same fan-out as sonarr's.
     - ../../../../components/route-timeout
+    - ../../../../components/nas-scaler
   postBuild:
     substitute:
       APP: *app
