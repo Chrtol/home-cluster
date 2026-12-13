@@ -22,3 +22,4 @@ resources:
   - ./isp-incident-log/ks.yaml
   - ./chaski/ks.yaml
   - ./hnr-check/ks.yaml
+  - ./keda/ks.yaml
