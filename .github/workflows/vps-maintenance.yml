@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(inputs.target && format('["{0}"]', inputs.target) || '["vps1"]') }}
+        target: ${{ fromJSON(inputs.target && format('["{0}"]', inputs.target) || '["vps1","vps2"]') }}
     env:
       VPS_TARGET: ${{ matrix.target }}
       VPS_HOST: ${{ matrix.target == 'vps2' && '10.100.1.1' || '10.100.0.1' }}

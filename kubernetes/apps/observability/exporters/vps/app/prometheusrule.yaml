@@ -17,7 +17,7 @@ spec:
             category: vps
           annotations:
             summary: VPS is down or unreachable
-            description: The VPS at 10.100.0.1 has been unreachable for 5 minutes. All external services are likely down.
+            description: The VPS at 10.100.1.1 has been unreachable for 5 minutes. All external services are likely down.
 
         # The VPS captures 20 s of tunnel traffic while the handshake is stale
         # (vps/ansible/roles/wireguard, wg-tunnel-evidence); Prometheus only gets the

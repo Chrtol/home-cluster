@@ -9,11 +9,11 @@ all:
         ansible_python_interpreter: /usr/bin/python3
       hosts:
         vps1:
-          vps_live: true
+          vps_live: false
         vps2:
           # Public DNS points at the live host only. The dead-man's switch follows it:
           # without Alertmanager's pings it would report the cluster as down.
-          vps_live: false
+          vps_live: true
           certbot_enabled: true
           wireguard_address: 10.100.1.1/24
           wireguard_home_address: 10.100.1.2

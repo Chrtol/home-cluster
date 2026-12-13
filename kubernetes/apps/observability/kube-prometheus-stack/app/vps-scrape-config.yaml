@@ -7,18 +7,18 @@ metadata:
   labels:
     prometheus: kube-prometheus-stack
 spec:
-  # The VPS end of the WireGuard tunnel; UFW opens these ports on wg0 only
+  # The VPS end of the WireGuard tunnel; UFW opens these ports on the tunnel interface only
   staticConfigs:
     - labels:
         job: vps-node-exporter
         instance: vps
       targets:
-        - 10.100.0.1:9100
+        - 10.100.1.1:9100
     - labels:
         job: vps-traefik
         instance: vps
       targets:
-        - 10.100.0.1:8082
+        - 10.100.1.1:8082
   metricsPath: /metrics
   scheme: http
   scrapeInterval: 30s
