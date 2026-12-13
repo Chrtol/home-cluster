@@ -36,7 +36,9 @@ templates:
     {{- else if eq $sev "critical" }}{{ $color = 15548997 -}}
     {{- else if eq $sev "warning" }}{{ $color = 15774258 }}{{ end -}}
     {{- $summary := $a.annotations.summary | default "" | trim -}}
-    {{- $desc := $a.annotations.description | default "" | trim -}}
+    {{- $desc := $a.annotations.description | default $a.annotations.message | default "" | trim -}}
+    {{- /* Flux events carry no summary: only kind/name/reason labels and a `message` annotation. */ -}}
+    {{- if and (not $summary) $l.kind $l.name $l.reason }}{{ $summary = printf "%s/%s: %s" $l.kind $l.name $l.reason }}{{ end -}}
     {{- if eq $desc $summary }}{{ $desc = "" }}{{ end -}}
     {{- $fields := list -}}
     {{- with $sev }}{{ $fields = append (dict "name" "Severity" "value" (toTitleCase .) "inline" true) $fields }}{{ end -}}

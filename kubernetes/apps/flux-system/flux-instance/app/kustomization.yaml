@@ -9,6 +9,7 @@ resources:
   - ./receiver.yaml
   - ./provider.yaml
   - ./alerts.yaml
+  - ./prometheusrule.yaml
 configMapGenerator:
   - name: flux-instance-values
     files:

@@ -23,8 +23,8 @@ spec:
     - kind: OCIRepository
       name: "*"
   exclusionList:
-    - "error.*lookup github\\.com"
-    - "error.*lookup raw\\.githubusercontent\\.com"
+    # Network errors while fetching: a source that stays unreachable is FluxSourceNotReady's job.
+    - "dial tcp: lookup "
     - "dial.*tcp.*timeout"
     - "waiting.*socket"
   suspend: false

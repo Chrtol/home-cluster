@@ -1,0 +1,25 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: flux-rules
+spec:
+  groups:
+    - name: flux.rules
+      rules:
+        # Fetch errors are excluded from the instant event alerts (alerts.yaml): a router
+        # reboot or a short upstream outage clears itself. This is the slow path for them.
+        - alert: FluxSourceNotReady
+          annotations:
+            summary: "{{ $labels.kind }}/{{ $labels.name }} has not been ready for 15 minutes; Flux cannot fetch it."
+          expr: |
+            max by (kind, name, namespace) (
+              label_replace(
+                flux_resource_info{kind=~"GitRepository|OCIRepository|HelmRepository", ready="False", suspended="False"},
+                "namespace", "$1", "exported_namespace", "(.+)"
+              )
+            ) == 1
+          for: 15m
+          labels:
+            severity: warning
