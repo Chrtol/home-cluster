@@ -1,0 +1,18 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/monitoring.coreos.com/probe_v1.json
+# The nas-scaler component stops apps on this series. It checks the NFS port itself,
+# because the NAS node-exporter can be up while NFS is not, and the other way round.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: nas-nfs
+spec:
+  jobName: nas-nfs
+  interval: 30s
+  module: tcp_connect
+  prober:
+    url: network-monitor.observability.svc.cluster.local:9115
+  targets:
+    staticConfig:
+      static:
+        - nas.${SECRET_DOMAIN}:2049

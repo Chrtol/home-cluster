@@ -47,6 +47,7 @@ Conventions that apply to every component:
 | `repos/app-template` | app-template OCIRepository | `chartRef` |
 | `common` | namespace + cluster secrets | used by namespace kustomizations |
 | `ghcr-pull` | GHCR pull secret, one per namespace | used by namespace kustomizations; reference `ghcr-pull` |
+| `nas-scaler` | KEDA stops the app's Deployment when the NAS NFS port has been unreachable for `NAS_SCALER_WINDOW` (default `5m`) and starts it on the first successful probe | ks `dependsOn` `keda` in `observability`; set `NAS_SCALER_TARGET` if the Deployment isn't named `${APP}` |
 | `vpn-egress` | Cilium egress kill switch for gluetun-sidecar pods: cluster + WireGuard UDP 51820 only | none; set `VPN_CONTROLLER` if the app-template controller key isn't `${APP}` |
 
 ---
