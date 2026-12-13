@@ -117,6 +117,17 @@ spec:
         - name: severity
           value: warning
           matchType: =
+    # One Alertmanager replica: when it fails to send, the per-instance warning and
+    # the cluster-wide critical always fire together. Keep the critical.
+    - equal: ["namespace", "integration"]
+      sourceMatch:
+        - name: alertname
+          value: AlertmanagerClusterFailedToSendAlerts
+          matchType: =
+      targetMatch:
+        - name: alertname
+          value: AlertmanagerFailedToSendAlerts
+          matchType: =
     # Companion to the upstream InfoInhibitor rule, which fires for a namespace
     # whenever it has a severity=info alert and NO warning/critical alert. Using
     # it as an inhibition source suppresses info alerts that stand alone, while
