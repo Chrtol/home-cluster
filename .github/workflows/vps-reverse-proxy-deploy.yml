@@ -21,6 +21,7 @@ on:
       - 'vps/ansible/roles/certbot/**'
       - 'vps/ansible/inventory.yml'
       - 'vps/ansible/reverse-proxy.yml'
+      - 'vps/ansible/verify.yml'
       - '.github/workflows/vps-reverse-proxy-deploy.yml'
   workflow_dispatch:
     inputs:
@@ -42,6 +43,11 @@ on:
         default: false
       allow_routing_change:
         description: 'Allow this run to change WireGuard AllowedIPs'
+        required: false
+        type: boolean
+        default: false
+      verify:
+        description: 'Run the read-only verification afterwards'
         required: false
         type: boolean
         default: false
@@ -179,6 +185,15 @@ jobs:
             ${{ github.event.inputs.dry_run == 'true' && '--check --diff' || '' }} \
             ${{ github.event.inputs.debug == 'true' && '-vvv' || '' }} \
             ${{ github.event.inputs.allow_routing_change == 'true' && '-e wireguard_allow_routing_change=true' || '' }}
+
+      # Without the public address, so the outside port checks are skipped here;
+      # the provision workflow runs them.
+      - name: Verify
+        if: inputs.verify
+        working-directory: ./vps/ansible
+        env:
+          VPS_SSH_KEY_PATH: /home/runner/.ssh/vps_key
+        run: ansible-playbook verify.yml -i inventory.yml
 
       - name: Cleanup
         if: always()

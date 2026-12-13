@@ -221,10 +221,35 @@ class TestApply(Base):
 
     def test_remove_drops_jump_and_chain(self):
         run = FakeRunner()
-        self.assertEqual(geoblock.remove(self.cfg, run), 0)
+        self.assertEqual(geoblock.remove(self.cfg, run, ipv6=True), 0)
         argvs = run.argvs()
-        self.assertIn(["iptables", "-D", "INPUT", "-j", "GEOBLOCK"], argvs)
-        self.assertIn(["iptables", "-X", "GEOBLOCK"], argvs)
+        for tool in ("iptables", "ip6tables"):
+            self.assertIn([tool, "-D", "INPUT", "-j", "GEOBLOCK"], argvs)
+            self.assertIn([tool, "-X", "GEOBLOCK"], argvs)
+
+    def test_ipv6_ports_closed_without_a_set(self):
+        run = FakeRunner(rc={("ipset", "list"): 1, ("ip6tables", "-C"): 1})
+        self.assertEqual(geoblock.apply(self.cfg, run, ipv6=True), 0)
+        text = [" ".join(a) for a in run.argvs() if a[:3] == ["ip6tables", "-A", "GEOBLOCK"]]
+        self.assertEqual(text, [
+            "ip6tables -A GEOBLOCK -i lo -j RETURN",
+            "ip6tables -A GEOBLOCK -i wg0 -j RETURN",
+            "ip6tables -A GEOBLOCK -p tcp -m multiport --dports 80,443 -j DROP",
+            "ip6tables -A GEOBLOCK -p udp -m multiport --dports 443,19132 -j DROP",
+        ])
+        self.assertIn(["ip6tables", "-I", "INPUT", "1", "-j", "GEOBLOCK"], run.argvs())
+
+    def test_ipv6_chain_failure_fails_apply_but_keeps_ipv4(self):
+        self.write_cache()
+        run = FakeRunner(rc={("ip6tables", "-A"): 1, ("iptables", "-C"): 1})
+        self.assertEqual(geoblock.apply(self.cfg, run, ipv6=True), 1)
+        self.assertIn(["iptables", "-I", "INPUT", "1", "-j", "GEOBLOCK"], run.argvs())
+
+    def test_no_ipv6_stack_skips_ip6tables(self):
+        self.write_cache()
+        run = FakeRunner()
+        self.assertEqual(geoblock.apply(self.cfg, run, ipv6=False), 0)
+        self.assertFalse(any(a[0] == "ip6tables" for a in run.argvs()))
 
 
 class TestConfig(unittest.TestCase):

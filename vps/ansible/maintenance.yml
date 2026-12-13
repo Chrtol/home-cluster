@@ -28,7 +28,7 @@
       ansible.builtin.reboot:
         msg: Weekly maintenance reboot
         reboot_timeout: 600
-      when: maintenance_reboot_required.stat.exists
+      when: maintenance_reboot_required.stat.exists or (maintenance_force_reboot | default(false) | bool)
 
     # The checks are read-only, so they run in --check too; otherwise a dry run
     # would skip them and still report healthy.
@@ -92,5 +92,5 @@
       ansible.builtin.debug:
         msg: >-
           Packages {{ 'changed' if maintenance_upgrade.changed else 'already current' }};
-          {{ 'rebooted' if maintenance_reboot_required.stat.exists else 'no reboot needed' }};
+          {{ 'rebooted' if (maintenance_reboot_required.stat.exists or (maintenance_force_reboot | default(false) | bool)) else 'no reboot needed' }};
           tunnel, Traefik and CrowdSec healthy.

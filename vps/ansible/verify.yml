@@ -1,0 +1,188 @@
+---
+# Read-only proof that a server is fully deployed. Every check fails the run with
+# its own name as the reason; nothing here changes the server.
+
+- name: Verify a deployed VPS
+  hosts: "{{ lookup('env', 'VPS_TARGET') | default('none', true) }}"
+  become: true
+
+  vars:
+    proxy_domain: "{{ lookup('env', 'PROXY_DOMAIN') }}"
+    proxy_envoy_gateway_ip: "{{ lookup('env', 'PROXY_ENVOY_GATEWAY_IP') }}"
+    verify_cert_path: "{{ lookup('env', 'PROXY_SSL_CERT_PATH') | default('/etc/letsencrypt/live/' + proxy_domain + '/fullchain.pem', true) }}"
+    verify_traefik_bouncer_key: "{{ lookup('env', 'CROWDSEC_BOUNCER_API_KEY') }}"
+    verify_public_host: "{{ lookup('env', 'VPS_PUBLIC_IP') }}"
+    verify_wg_interface: "{{ wireguard_interface | default('wg0') }}"
+    # Same names and floor as the geoblock role's defaults
+    verify_geoblock_set: geo-allow-v4
+    verify_geoblock_chain: GEOBLOCK
+    verify_geoblock_min_networks: 50000
+    verify_units:
+      - docker
+      - "wg-quick@{{ verify_wg_interface }}"
+      - ufw
+      - crowdsec-firewall-bouncer
+      - geoblock-apply
+      - geoblock-sync.timer
+      - trivy-scan.timer
+    verify_public_open: [80, 443]
+    # 22: sshd moved off it. The rest listen on every interface or on loopback
+    # and must only be reachable over the tunnel.
+    verify_public_closed: [22, 7422, 8080, 8082, 9100]
+
+  tasks:
+    - name: The WireGuard tunnel has a fresh handshake
+      ansible.builtin.shell: |
+        set -o pipefail
+        last=$(wg show {{ verify_wg_interface }} latest-handshakes | awk '{print $2}')
+        [ -n "$last" ] && [ $(( $(date +%s) - last )) -lt 180 ]
+      args:
+        executable: /bin/bash
+      register: verify_wg
+      retries: 18
+      delay: 10
+      until: verify_wg.rc == 0
+      changed_when: false
+
+    - name: The services and timers are active
+      ansible.builtin.command: systemctl is-active {{ item }}
+      loop: "{{ verify_units + (['certbot.timer'] if certbot_enabled | default(false) | bool else []) }}"
+      register: verify_unit
+      retries: 12
+      delay: 10
+      until: verify_unit.rc == 0
+      changed_when: false
+
+    - name: The services start at boot
+      ansible.builtin.command: systemctl is-enabled {{ item }}
+      loop: "{{ verify_units + (['certbot.timer'] if certbot_enabled | default(false) | bool else []) }}"
+      changed_when: false
+
+    - name: The certificate
+      when: certbot_enabled | default(false) | bool
+      block:
+        - name: The certificate is valid for at least a week
+          ansible.builtin.command: openssl x509 -checkend 604800 -noout -in {{ verify_cert_path }}
+          changed_when: false
+
+        - name: A renewal would succeed (dry run against the staging CA)
+          ansible.builtin.command: certbot renew --dry-run --non-interactive
+          changed_when: false
+          timeout: 600
+
+    - name: Traefik answers
+      ansible.builtin.uri:
+        url: http://127.0.0.1/ping
+        status_code: 200
+        timeout: 5
+      register: verify_traefik
+      retries: 12
+      delay: 10
+      until: verify_traefik.status == 200
+
+    # curl exits non-zero unless the chain and the name both check out
+    - name: Traefik serves a trusted certificate for the domain
+      ansible.builtin.command: >-
+        curl -s -o /dev/null --max-time 10
+        --resolve verify.{{ proxy_domain }}:443:127.0.0.1
+        https://verify.{{ proxy_domain }}/
+      changed_when: false
+      retries: 6
+      delay: 5
+      register: verify_tls
+      until: verify_tls.rc == 0
+
+    - name: Envoy is reachable over the tunnel
+      ansible.builtin.command: >-
+        curl -sk -o /dev/null -w '%{http_code}' --max-time 5
+        --resolve envoy.{{ proxy_domain }}:443:{{ proxy_envoy_gateway_ip }}
+        https://envoy.{{ proxy_domain }}/
+      register: verify_envoy
+      changed_when: false
+      retries: 6
+      delay: 5
+      until: verify_envoy.stdout != '000'
+
+    - name: The CrowdSec container is running
+      ansible.builtin.command: docker inspect -f '{{ '{{' }}.State.Running{{ '}}' }}' crowdsec
+      register: verify_crowdsec
+      retries: 12
+      delay: 10
+      until: verify_crowdsec.stdout == 'true'
+      changed_when: false
+
+    - name: The CrowdSec LAPI answers
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8080/health
+        status_code: 200
+        timeout: 5
+      register: verify_lapi
+      retries: 12
+      delay: 10
+      until: verify_lapi.status == 200
+
+    - name: The LAPI accepts Traefik's bouncer key
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8080/v1/decisions
+        headers:
+          X-Api-Key: "{{ verify_traefik_bouncer_key }}"
+        status_code: 200
+        timeout: 5
+      no_log: true
+
+    - name: The geo-block set is loaded
+      ansible.builtin.shell: |
+        set -o pipefail
+        n=$(ipset list -t {{ verify_geoblock_set }} | awk -F': ' '/^Number of entries/ {print $2}')
+        [ "${n:-0}" -ge {{ verify_geoblock_min_networks }} ]
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    # Line 1 of -S is the policy, so line 2 is the first rule
+    - name: The geo-block is the first INPUT rule, IPv4 and IPv6
+      ansible.builtin.shell: |
+        set -o pipefail
+        {{ item }} -S INPUT | sed -n 2p | grep -qx -- '-A INPUT -j {{ verify_geoblock_chain }}'
+        {{ item }} -S {{ verify_geoblock_chain }} | grep -q -- '-j DROP'
+      args:
+        executable: /bin/bash
+      loop: [iptables, ip6tables]
+      changed_when: false
+
+    - name: The firewall is on
+      ansible.builtin.shell: |
+        set -o pipefail
+        ufw status | head -1 | grep -qx 'Status: active'
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    # From the CI runner, which reaches the public address like any outside host.
+    - name: The public address answers on the web ports
+      ansible.builtin.wait_for:
+        host: "{{ verify_public_host }}"
+        port: "{{ item }}"
+        timeout: 15
+      loop: "{{ verify_public_open }}"
+      delegate_to: localhost
+      become: false
+      when: verify_public_host | length > 0
+
+    - name: The public address answers on nothing else that listens
+      ansible.builtin.wait_for:
+        host: "{{ verify_public_host }}"
+        port: "{{ item }}"
+        state: stopped
+        timeout: 15
+      loop: "{{ verify_public_closed }}"
+      delegate_to: localhost
+      become: false
+      when: verify_public_host | length > 0
+
+    - name: Result
+      ansible.builtin.debug:
+        msg: >-
+          Verified: tunnel, units, {{ 'certificate and renewal, ' if certbot_enabled | default(false) | bool else '' }}Traefik,
+          path to Envoy (HTTP {{ verify_envoy.stdout }}), CrowdSec and both bouncers,
+          geo-block on IPv4 and IPv6, firewall{{ ', public ports' if verify_public_host | length > 0 else '' }}.

@@ -4,11 +4,18 @@ This directory contains Ansible automation for VPS management.
 
 ## Playbooks
 
-### Bootstrap a blank server
-Run the **VPS Bootstrap** workflow once. It connects over public SSH and creates the users,
-moves SSH to its final port, and installs Docker and the WireGuard tunnel. Everything after
-that goes through the tunnel with the deploy workflow. Run the first deploy twice: Traefik
-registers its CrowdSec key on the second run, once the engine exists.
+### Provision a blank server
+Run the **VPS Provision** workflow once. In one run it bootstraps over public SSH (users, SSH
+port, fixed host key, Docker, WireGuard), waits for the tunnel, deploys, upgrades and reboots,
+and verifies the result (`verify.yml`). After a failure, run it again: a server that already
+answers over the tunnel skips the bootstrap.
+
+Before the run, once per server:
+- `vps/new-host-secrets.sh` stores the host key and the admin password hash in 1Password
+- The WireGuard peer, interface and rules for the server exist on OPNsense
+
+Before each run: reinstall the server in the provider's panel with both SSH keys selected
+(the personal one and CI's public key).
 
 ### Traefik Reverse Proxy Only (GitOps)
 ```bash
@@ -24,6 +31,7 @@ vps/
 ├── ansible/
 │   ├── bootstrap.yml        # Blank server -> reachable over WireGuard
 │   ├── reverse-proxy.yml    # Traefik GitOps playbook
+│   ├── verify.yml           # Read-only checks of a deployed server
 │   ├── inventory.yml        # Per-server settings; VPS_TARGET picks the server
 │   └── roles/
 │       ├── base/            # System configuration

@@ -12,6 +12,8 @@
     bootstrap_deploy_user: "{{ lookup('env', 'VPS_DEPLOY_USER') }}"
     bootstrap_deploy_public_key: "{{ lookup('env', 'VPS_DEPLOY_PUBLIC_KEY') | trim }}"
     bootstrap_admin_user: chrtol
+    bootstrap_admin_password_hash: "{{ lookup('env', 'VPS_ADMIN_PASSWORD_HASH') | trim }}"
+    bootstrap_host_private_key: "{{ lookup('env', 'VPS_SSH_HOST_PRIVATE_KEY') | trim }}"
 
     proxy_envoy_gateway_ip: "{{ lookup('env', 'PROXY_ENVOY_GATEWAY_IP') }}"
     minecraft_lb_ip: "{{ lookup('env', 'VPS_MINECRAFT_LB_IP') | default('', true) }}"
@@ -28,6 +30,14 @@
           - bootstrap_deploy_user | length > 0
           - bootstrap_deploy_public_key | length > 0
           - proxy_envoy_gateway_ip | length > 0
+          - bootstrap_host_private_key | length > 0
+        quiet: true
+
+    # A plain password here would be stored as if it were a hash and lock the account.
+    - name: Require a password hash, not a password
+      ansible.builtin.assert:
+        that: bootstrap_admin_password_hash is match('^\\$(6|y)\\$')
+        fail_msg: The admin password field must hold a SHA-512 or yescrypt crypt hash.
         quiet: true
 
     - name: Check for an existing Traefik deployment
@@ -45,21 +55,6 @@
       ansible.builtin.command: cloud-init status --wait
       changed_when: false
       failed_when: false
-
-    # The geo-block only has an IPv4 set and refuses a host with public IPv6.
-    - name: Turn IPv6 off
-      ansible.builtin.copy:
-        dest: /etc/sysctl.d/60-disable-ipv6.conf
-        mode: "0644"
-        content: |
-          net.ipv6.conf.all.disable_ipv6 = 1
-          net.ipv6.conf.default.disable_ipv6 = 1
-      register: bootstrap_ipv6
-
-    - name: Apply the IPv6 setting
-      ansible.builtin.command: sysctl -p /etc/sysctl.d/60-disable-ipv6.conf
-      when: bootstrap_ipv6 is changed
-      changed_when: true
 
     - name: Refresh the package index
       ansible.builtin.apt:
@@ -96,9 +91,13 @@
         shell: /bin/bash
         groups: "{{ item.groups }}"
         append: true
+        password: "{{ item.password | default(omit) }}"
       loop:
         - { name: "{{ bootstrap_deploy_user }}", groups: [] }
-        - { name: "{{ bootstrap_admin_user }}", groups: [sudo, adm] }
+        - { name: "{{ bootstrap_admin_user }}", groups: [sudo, adm], password: "{{ bootstrap_admin_password_hash }}" }
+      loop_control:
+        label: "{{ item.name }}"
+      no_log: true
 
     - name: Create the SSH directories
       ansible.builtin.file:
@@ -133,6 +132,24 @@
         mode: "0440"
         validate: visudo -cf %s
 
+    # A reinstall would otherwise give the server a new host key, and every
+    # workflow pins the one in 1Password. sshd only reads it at the restart below.
+    - name: Install the host key from 1Password
+      ansible.builtin.copy:
+        dest: /etc/ssh/ssh_host_ed25519_key
+        content: "{{ bootstrap_host_private_key }}\n"
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+      diff: false
+      register: bootstrap_host_key
+
+    - name: Derive the public host key
+      ansible.builtin.shell: ssh-keygen -y -f /etc/ssh/ssh_host_ed25519_key > /etc/ssh/ssh_host_ed25519_key.pub
+      when: bootstrap_host_key is changed
+      changed_when: true
+
     - name: Set the SSH port
       ansible.builtin.copy:
         dest: /etc/ssh/sshd_config.d/10-port.conf
@@ -142,7 +159,7 @@
       register: bootstrap_sshd_port
 
     # Ubuntu starts sshd from a socket unit, and a generator copies the port into it.
-    - name: Move SSH to the new port
+    - name: Restart SSH on the new port and host key
       ansible.builtin.shell: |
         set -eu
         systemctl daemon-reload
@@ -151,7 +168,7 @@
         else
           systemctl restart ssh.service
         fi
-      when: bootstrap_sshd_port is changed
+      when: bootstrap_sshd_port is changed or bootstrap_host_key is changed
       changed_when: true
 
     - name: Check that SSH answers on the new port

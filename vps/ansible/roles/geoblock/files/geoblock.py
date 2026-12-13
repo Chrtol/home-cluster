@@ -3,6 +3,7 @@
 
   geoblock.py sync    download GeoLite2 Country, rebuild the ipset, cache it
   geoblock.py apply   load the set from the cache if needed, then the chain and its jump
+                      (IPv6 has no set: the same ports are closed to all of it)
   geoblock.py remove  take the chain and its jump out (the set is kept)
 
 Every "keep what is there" path exits 0: a failed or implausible download never
@@ -25,6 +26,8 @@ DOWNLOAD_URL = "https://download.maxmind.com/geoip/databases/GeoLite2-Country-CS
 BLOCKS_CSV = "GeoLite2-Country-Blocks-IPv4.csv"
 LOCATIONS_CSV = "GeoLite2-Country-Locations-en.csv"
 CACHE_FILE = "allow-v4.txt"
+# Absent when the kernel runs without IPv6; ip6tables then has nothing to act on
+IPV6_STACK = "/proc/net/if_inet6"
 
 
 class DownloadError(Exception):
@@ -190,39 +193,74 @@ def _chain_rules(cfg):
     return rules
 
 
-def apply(cfg, run=run):
+# There is no IPv6 country set, so the same ports are closed to all of IPv6
+def _chain_rules_v6(cfg):
+    rules = [["-i", iface, "-j", "RETURN"] for iface in cfg.exempt_interfaces]
+    for proto, ports in (("tcp", cfg.tcp_ports), ("udp", cfg.udp_ports)):
+        if ports:
+            rules.append(["-p", proto, "-m", "multiport", "--dports", ",".join(ports), "-j", "DROP"])
+    return rules
+
+
+def _build_chain(cfg, run, tool, rules):
+    if run([tool, "-n", "-L", cfg.chain]).returncode != 0:
+        run([tool, "-N", cfg.chain])
+    run([tool, "-F", cfg.chain])
+    for rule in rules:
+        if run([tool, "-A", cfg.chain, *rule]).returncode != 0:
+            return False
+    if run([tool, "-C", "INPUT", "-j", cfg.chain]).returncode != 0:
+        run([tool, "-I", "INPUT", "1", "-j", cfg.chain])
+    return True
+
+
+def _apply_v4(cfg, run):
     if run(["ipset", "list", "-n", cfg.set_name]).returncode != 0:
         networks = _load_cache(cfg)
         if not networks:
-            log("no set and no cache yet; leaving traffic unfiltered until the first sync")
+            log("no set and no cache yet; leaving IPv4 unfiltered until the first sync")
             return 0
         if run(["ipset", "restore"], _restore_input(cfg.set_name, networks)).returncode != 0:
-            log("could not load the set from the cache; leaving traffic unfiltered")
+            log("could not load the set from the cache; leaving IPv4 unfiltered")
             return 1
         log(f"loaded {len(networks)} allowed networks from the cache")
 
-    if run(["iptables", "-n", "-L", cfg.chain]).returncode != 0:
-        run(["iptables", "-N", cfg.chain])
-    run(["iptables", "-F", cfg.chain])
-    for rule in _chain_rules(cfg):
-        if run(["iptables", "-A", cfg.chain, *rule]).returncode != 0:
-            log("could not build the chain; removing its jump so traffic is not half-filtered")
-            remove(cfg, run)
-            return 1
-
-    if run(["iptables", "-C", "INPUT", "-j", cfg.chain]).returncode != 0:
-        run(["iptables", "-I", "INPUT", "1", "-j", cfg.chain])
+    if not _build_chain(cfg, run, "iptables", _chain_rules(cfg)):
+        log("could not build the chain; removing its jump so traffic is not half-filtered")
+        _remove_chain(cfg, run, "iptables")
+        return 1
     log(f"{cfg.chain} active")
     return 0
 
 
-def remove(cfg, run=run):
+def apply(cfg, run=run, ipv6=None):
+    if ipv6 is None:
+        ipv6 = os.path.exists(IPV6_STACK)
+    v6 = 0
+    if ipv6:
+        if _build_chain(cfg, run, "ip6tables", _chain_rules_v6(cfg)):
+            log(f"{cfg.chain} active for IPv6 (ports closed)")
+        else:
+            log("could not build the IPv6 chain; IPv6 is unfiltered")
+            v6 = 1
+    return max(_apply_v4(cfg, run), v6)
+
+
+def _remove_chain(cfg, run, tool):
     # Bounded: a hand-added duplicate jump is the only way there is more than one
     for _ in range(5):
-        if run(["iptables", "-D", "INPUT", "-j", cfg.chain]).returncode != 0:
+        if run([tool, "-D", "INPUT", "-j", cfg.chain]).returncode != 0:
             break
-    run(["iptables", "-F", cfg.chain])
-    run(["iptables", "-X", cfg.chain])
+    run([tool, "-F", cfg.chain])
+    run([tool, "-X", cfg.chain])
+
+
+def remove(cfg, run=run, ipv6=None):
+    if ipv6 is None:
+        ipv6 = os.path.exists(IPV6_STACK)
+    _remove_chain(cfg, run, "iptables")
+    if ipv6:
+        _remove_chain(cfg, run, "ip6tables")
     log(f"{cfg.chain} removed")
     return 0
 

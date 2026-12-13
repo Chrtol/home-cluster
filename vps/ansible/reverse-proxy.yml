@@ -113,6 +113,29 @@
         name: crowdsec
       when: crowdsec_enabled
 
+    # The traefik role runs before the engine exists on a fresh host and skips the
+    # registration; without this, a blank server needs a second deploy.
+    - name: Note whether Traefik's bouncer key is still unregistered
+      set_fact:
+        traefik_bouncer_pending: "{{ crowdsec_enabled and (traefik_cscli | default('') | length == 0) }}"
+
+    - name: Register Traefik's bouncer key on a fresh host
+      when: traefik_bouncer_pending | bool
+      block:
+        - name: Reach cscli through the container
+          set_fact:
+            traefik_cscli: docker exec crowdsec cscli
+
+        - name: Register the key
+          include_role:
+            name: traefik
+            tasks_from: crowdsec-bouncer
+
+        - name: Restart Traefik so its bouncer starts with a valid key
+          community.docker.docker_compose_v2:
+            project_src: "{{ traefik_dir }}"
+            state: restarted
+
     # After firewall (UFW's chains exist) and traefik (the Minecraft port is known)
     - name: Ensure the geo-block is configured
       include_role:

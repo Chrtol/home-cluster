@@ -1,0 +1,214 @@
+name: VPS Provision
+
+# One run takes a freshly installed server to deployed, rebooted and verified.
+# Safe to run again after a failure: a server that already answers over the
+# tunnel skips the bootstrap.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vps-reverse-proxy-deploy
+  cancel-in-progress: false
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Server to provision'
+        required: true
+        type: choice
+        options: [vps2]
+      login_user:
+        description: 'User the provider created'
+        required: true
+        default: root
+      login_port:
+        description: 'Port SSH listens on after the install'
+        required: true
+        default: '22'
+      reboot:
+        description: 'Reboot once before verifying, to prove everything starts by itself'
+        required: false
+        type: boolean
+        default: true
+
+jobs:
+  provision:
+    name: Provision ${{ inputs.target }}
+    runs-on: home-cluster
+    timeout-minutes: 90
+    env:
+      VPS_TARGET: ${{ inputs.target }}
+      VPS_TUNNEL_HOST: 10.100.1.1
+      OP_PREFIX: VPS_2
+      OP_ITEM: vps-2-wireguard
+      # ansible.cfg caches facts for an hour; the bootstrap's facts (root, no
+      # tunnel interface) must not reach the plays that follow it.
+      ANSIBLE_GATHERING: implicit
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The second half mirrors vps-reverse-proxy-deploy.yml: a field added
+      # there has to be added here, or the deploy step runs without it.
+      - name: Load secrets from 1Password
+        uses: 1password/load-secrets-action@55bb48c218ea7595f76ba4566718d9d09d9ab9c8 # v5.0.2
+        with:
+          export-env: true
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+
+          VPS_PUBLIC_IP: "op://Lab/${{ env.OP_ITEM }}/${{ env.OP_PREFIX }}_IP"
+          # Read by nothing; loaded so the address is masked if a task ever prints it
+          VPS_PUBLIC_IPV6: "op://Lab/${{ env.OP_ITEM }}/${{ env.OP_PREFIX }}_IPV6"
+          VPS_FINAL_SSH_PORT: "op://Lab/${{ env.OP_ITEM }}/${{ env.OP_PREFIX }}_SSH_PORT"
+          VPS_DEPLOY_USER: "op://Lab/${{ env.OP_ITEM }}/${{ env.OP_PREFIX }}_SSH_USER"
+          VPS_SSH_KEY: "op://Lab/${{ env.OP_ITEM }}/${{ env.OP_PREFIX }}_SSH_PRIVATE_KEY"
+          VPS_SSH_HOST_KEY: "op://Lab/${{ env.OP_ITEM }}/${{ env.OP_PREFIX }}_SSH_HOST_KEY"
+          VPS_SSH_HOST_PRIVATE_KEY: "op://Lab/${{ env.OP_ITEM }}/${{ env.OP_PREFIX }}_SSH_HOST_PRIVATE_KEY"
+          VPS_ADMIN_PASSWORD_HASH: "op://Lab/${{ env.OP_ITEM }}/${{ env.OP_PREFIX }}_ADMIN_PASSWORD_HASH"
+          VPS_WG_PRIVATE_KEY: "op://Lab/${{ env.OP_ITEM }}/${{ env.OP_PREFIX }}_WIREGUARD_PRIVATE_KEY"
+          VPS_WG_HOME_PUBLIC_KEY: "op://Lab/${{ env.OP_ITEM }}/${{ env.OP_PREFIX }}_WG_HOME_PUBLIC_KEY"
+          VPS_WG_HOME_PRESHARED_KEY: "op://Lab/${{ env.OP_ITEM }}/${{ env.OP_PREFIX }}_WG_HOME_PRESHARED_KEY"
+          VPS_WG_SSH_CLIENTS: "op://Lab/${{ env.OP_ITEM }}/${{ env.OP_PREFIX }}_WG_SSH_CLIENTS"
+
+          PROXY_DOMAIN: "op://Lab/vps-proxy/VPS_PROXY_DOMAIN"
+          PROXY_ENVOY_GATEWAY_IP: "op://Lab/vps-proxy/VPS_ENVOY_GATEWAY_IP"
+          PROXY_SSL_CERT_PATH: "op://Lab/vps-proxy/VPS_SSL_CERT_PATH"
+          PROXY_SSL_KEY_PATH: "op://Lab/vps-proxy/VPS_SSL_KEY_PATH"
+          CERTBOT_CLOUDFLARE_API_TOKEN: "op://Lab/cloudflare/CLOUDFLARE_VPS_CERTBOT_API_TOKEN"
+          OTEL_ENDPOINT: "op://Lab/vps-proxy/VPS_OTEL_ENDPOINT"
+          OTEL_SERVICE_NAME: "op://Lab/vps-proxy/VPS_OTEL_SERVICE_NAME"
+          OTEL_SAMPLE_RATE: "op://Lab/vps-proxy/VPS_OTEL_SAMPLE_RATE"
+          AUTHENTIK_ENABLED: "op://Lab/vps-proxy/VPS_AUTHENTIK_ENABLED"
+          AUTHENTIK_DOMAIN: "op://Lab/vps-proxy/VPS_AUTHENTIK_DOMAIN"
+          CROWDSEC_ENABLED: "op://Lab/vps-proxy/VPS_CROWDSEC_ENABLED"
+          CROWDSEC_BOUNCER_API_KEY: "op://Lab/crowdsec/CROWDSEC_VPS_TRAEFIK_BOUNCER_API_KEY"
+          CROWDSEC_LAPI_HOST: "op://Lab/vps-proxy/VPS_CROWDSEC_LAPI_HOST"
+          CROWDSEC_LOG_LEVEL: "op://Lab/vps-proxy/VPS_CROWDSEC_LOG_LEVEL"
+          CROWDSEC_ENROLL_KEY: "op://Lab/crowdsec/CROWDSEC_ENROLL_KEY"
+          CROWDSEC_FIREWALL_BOUNCER_API_KEY: "op://Lab/crowdsec/CROWDSEC_VPS_FIREWALL_BOUNCER_API_KEY"
+          VPS_MINECRAFT_LB_IP: "op://Lab/vps-proxy/VPS_MINECRAFT_LB_IP"
+          MAXMIND_ACCOUNT_ID: "op://Lab/maxmind/MAXMIND_ACCOUNT_ID"
+          MAXMIND_LICENSE_KEY: "op://Lab/maxmind/MAXMIND_LICENSE_KEY"
+          PROXY_ENABLE_ECHO_TEST: "op://Lab/vps-proxy/VPS_ENABLE_ECHO_TEST"
+          PROXY_ENABLE_METRICS: "op://Lab/vps-proxy/VPS_ENABLE_METRICS"
+          VPS_PROXY_DOMAIN: "op://Lab/vps-proxy/VPS_PROXY_DOMAIN"
+          TRIVY_SERVER_TOKEN: "op://Lab/trivy-server/TRIVY_SERVER_TOKEN"
+          VPS_DEADMAN_ENABLED: "op://Lab/vps-proxy/VPS_DEADMAN_ENABLED"
+          VPS_DEADMAN_PING_TOKEN: "op://Lab/vps-proxy/VPS_DEADMAN_PING_TOKEN"
+          VPS_DEADMAN_GRACE_SECONDS: "op://Lab/vps-proxy/VPS_DEADMAN_GRACE_SECONDS"
+          VPS_DEADMAN_PUSHOVER_TOKEN: "op://Lab/vps-proxy/VPS_DEADMAN_PUSHOVER_TOKEN"
+          VPS_DEADMAN_PUSHOVER_USER: "op://Lab/vps-proxy/VPS_DEADMAN_PUSHOVER_USER"
+
+      # The server's own host key is unknown after an install, so only the
+      # bootstrap's first connection is unpinned. Every address the bootstrap
+      # leaves behind is pinned to the key it installs.
+      - name: Setup SSH keys
+        run: |
+          set -eu
+          mkdir -p ~/.ssh
+          umask 077
+          echo "$VPS_SSH_KEY" > ~/.ssh/vps_key
+          echo "$VPS_SSH_HOST_PRIVATE_KEY" > ~/.ssh/vps_host_key
+          if ! host_pub="$(ssh-keygen -y -f ~/.ssh/vps_host_key | cut -d' ' -f1,2)"; then
+            echo "::error::The host private key field is not a usable SSH private key."
+            exit 1
+          fi
+          rm -f ~/.ssh/vps_host_key
+          # Derived here, so the secrets step never masked them. A host key
+          # can be looked up to find the server it belongs to.
+          echo "::add-mask::$(printf '%s' "$host_pub" | cut -d' ' -f2)"
+          echo "::add-mask::$(ssh-keygen -y -f ~/.ssh/vps_key | cut -d' ' -f2)"
+          if [ "$host_pub" != "$(printf '%s' "$VPS_SSH_HOST_KEY" | cut -d' ' -f1,2)" ]; then
+            echo "::error::The host key field is not the public half of the host private key field."
+            exit 1
+          fi
+          printf '[%s]:%s %s\n[%s]:%s %s\n' \
+            "$VPS_TUNNEL_HOST" "$VPS_FINAL_SSH_PORT" "$host_pub" \
+            "$VPS_PUBLIC_IP" "$VPS_FINAL_SSH_PORT" "$host_pub" > ~/.ssh/known_hosts
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+
+      - name: Install Ansible
+        run: uv tool install ansible-core
+
+      - name: Install Ansible collections
+        working-directory: ./vps/ansible
+        run: ansible-galaxy collection install -r requirements.yml
+
+      - name: Check whether the server is already bootstrapped
+        id: state
+        run: |
+          if ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 \
+               -i ~/.ssh/vps_key -p "$VPS_FINAL_SSH_PORT" "$VPS_DEPLOY_USER@$VPS_TUNNEL_HOST" true 2>/dev/null; then
+            echo "bootstrapped=true" >> "$GITHUB_OUTPUT"
+            echo "Already reachable over the tunnel; skipping the bootstrap."
+          else
+            echo "bootstrapped=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Bootstrap over public SSH
+        if: steps.state.outputs.bootstrapped != 'true'
+        working-directory: ./vps/ansible
+        env:
+          VPS_HOST: ${{ env.VPS_PUBLIC_IP }}
+          VPS_SSH_USER: ${{ inputs.login_user }}
+          VPS_SSH_PORT: ${{ inputs.login_port }}
+          VPS_SSH_KEY_PATH: /home/runner/.ssh/vps_key
+          ANSIBLE_SSH_COMMON_ARGS: -o StrictHostKeyChecking=accept-new
+        run: |
+          VPS_DEPLOY_PUBLIC_KEY="$(ssh-keygen -y -f ~/.ssh/vps_key)"
+          export VPS_DEPLOY_PUBLIC_KEY
+          ansible-playbook bootstrap.yml -i inventory.yml
+
+      # ssh's own messages stay out of the log: on a host key mismatch it prints
+      # the fingerprint of the key the server presented.
+      - name: Wait for SSH over the tunnel
+        run: |
+          for attempt in $(seq 1 30); do
+            if ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 \
+                 -i ~/.ssh/vps_key -p "$VPS_FINAL_SSH_PORT" "$VPS_DEPLOY_USER@$VPS_TUNNEL_HOST" true 2>/dev/null; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::No SSH over the tunnel after 5 minutes. Either the server's peer on OPNsense has no handshake (check its endpoint address), or the server does not present the host key from 1Password."
+          exit 1
+
+      - name: Deploy
+        working-directory: ./vps/ansible
+        env:
+          VPS_HOST: ${{ env.VPS_TUNNEL_HOST }}
+          VPS_SSH_USER: ${{ env.VPS_DEPLOY_USER }}
+          VPS_SSH_PORT: ${{ env.VPS_FINAL_SSH_PORT }}
+          VPS_SSH_KEY_PATH: /home/runner/.ssh/vps_key
+        run: ansible-playbook reverse-proxy.yml -i inventory.yml
+
+      - name: Upgrade packages${{ inputs.reboot && ' and reboot' || '' }}
+        working-directory: ./vps/ansible
+        env:
+          VPS_HOST: ${{ env.VPS_TUNNEL_HOST }}
+          VPS_SSH_USER: ${{ env.VPS_DEPLOY_USER }}
+          VPS_SSH_PORT: ${{ env.VPS_FINAL_SSH_PORT }}
+          VPS_SSH_KEY_PATH: /home/runner/.ssh/vps_key
+          FORCE_REBOOT: ${{ inputs.reboot }}
+        run: ansible-playbook maintenance.yml -i inventory.yml -e "maintenance_force_reboot=$FORCE_REBOOT"
+
+      - name: Verify
+        working-directory: ./vps/ansible
+        env:
+          VPS_HOST: ${{ env.VPS_TUNNEL_HOST }}
+          VPS_SSH_USER: ${{ env.VPS_DEPLOY_USER }}
+          VPS_SSH_PORT: ${{ env.VPS_FINAL_SSH_PORT }}
+          VPS_SSH_KEY_PATH: /home/runner/.ssh/vps_key
+        run: ansible-playbook verify.yml -i inventory.yml
+
+      - name: Cleanup
+        if: always()
+        run: rm -f ~/.ssh/vps_key ~/.ssh/vps_host_key

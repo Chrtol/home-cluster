@@ -2,6 +2,7 @@
 # Drops inbound web and game traffic from outside the allowed countries, in a
 # chain of its own jumped from the top of INPUT, before UFW and Traefik. The
 # WireGuard port and the tunnel are never matched, so SSH works from anywhere.
+# There is no IPv6 country set: the same ports are closed to all of IPv6.
 
 - name: Turn the geo-block off
   when: not (geoblock_enabled | bool)
@@ -30,18 +31,6 @@
           - geoblock_maxmind_account_id | length > 0
           - geoblock_maxmind_license_key | length > 0
         fail_msg: MAXMIND_ACCOUNT_ID and MAXMIND_LICENSE_KEY must be set.
-        quiet: true
-
-    # Only an IPv4 set is built, so a public IPv6 address would be an open door
-    - name: Refuse a host with a public IPv6 address
-      ansible.builtin.assert:
-        that:
-          - >-
-            ansible_facts.all_ipv6_addresses | default([])
-            | reject('match', '(?i)^(fe[89ab][0-9a-f]:|f[cd][0-9a-f]{2}:|::1$)') | list | length == 0
-        fail_msg: >-
-          This host has a global IPv6 address, but the geo-block only has an IPv4
-          set. Add an IPv6 set before enabling IPv6.
         quiet: true
 
     - name: Install ipset
@@ -127,9 +116,10 @@
     - name: Count the allowed networks and chain rules
       ansible.builtin.shell: |
         set -o pipefail
-        printf 'networks=%s rules=%s\n' \
+        printf 'networks=%s rules=%s ipv6_rules=%s\n' \
           "$(ipset list -t {{ geoblock_set }} 2>/dev/null | awk -F': ' '/^Number of entries/ {print $2}')" \
-          "$(iptables -S {{ geoblock_chain }} 2>/dev/null | grep -c -- '^-A' || true)"
+          "$(iptables -S {{ geoblock_chain }} 2>/dev/null | grep -c -- '^-A' || true)" \
+          "$(ip6tables -S {{ geoblock_chain }} 2>/dev/null | grep -c -- '^-A' || true)"
       args:
         executable: /bin/bash
       register: geoblock_counts
