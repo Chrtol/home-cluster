@@ -122,6 +122,8 @@
         - { user: "{{ bootstrap_admin_user }}", pubkeys: "{{ bootstrap_admin_keys }}" }
       loop_control:
         label: "{{ item.user }}"
+      # A failed item is printed whole, and your own public key is not a masked value
+      no_log: true
 
     - name: Let the deploy user run Ansible
       ansible.builtin.copy:

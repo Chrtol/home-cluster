@@ -20,7 +20,8 @@ and `VPS_2_WIREGUARD_PRIVATE_KEY`, in its own item, `vps-2-wireguard`.
 Read only by the provision workflow, and written by `vps/new-host-secrets.sh`:
 - `VPS_2_SSH_HOST_PRIVATE_KEY` - ed25519 host key the bootstrap installs, so a reinstall keeps the same host key
 - `VPS_2_SSH_HOST_KEY` - its public half (`ssh-ed25519 AAAA…`), pinned by every workflow
-- `VPS_2_ADMIN_PASSWORD_HASH` - SHA-512 or yescrypt crypt hash of the admin user's password (sudo and the provider console)
+- `VPS_2_ADMIN_PASSWORD_HASH` - SHA-512 or yescrypt crypt hash of the admin user's password (sudo and the provider console); the script derives it from `VPS_2_PASSWORD`
+- `VPS_2_PASSWORD` - the admin user's password, entered by hand; no workflow reads it
 
 ### Certificate (Vault: `Lab`, Item: `cloudflare`)
 - `CLOUDFLARE_VPS_CERTBOT_API_TOKEN` - API token with Zone:Read and DNS:Edit on the domain. The field must exist before the deploy workflow runs, for either server
