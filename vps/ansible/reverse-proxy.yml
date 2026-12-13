@@ -115,12 +115,8 @@
 
     # The traefik role runs before the engine exists on a fresh host and skips the
     # registration; without this, a blank server needs a second deploy.
-    - name: Note whether Traefik's bouncer key is still unregistered
-      set_fact:
-        traefik_bouncer_pending: "{{ crowdsec_enabled and (traefik_cscli | default('') | length == 0) }}"
-
     - name: Register Traefik's bouncer key on a fresh host
-      when: traefik_bouncer_pending | bool
+      when: crowdsec_enabled and (traefik_cscli | default('') | length == 0)
       block:
         - name: Reach cscli through the container
           set_fact:
@@ -131,10 +127,28 @@
             name: traefik
             tasks_from: crowdsec-bouncer
 
-        - name: Restart Traefik so its bouncer starts with a valid key
-          community.docker.docker_compose_v2:
-            project_src: "{{ traefik_dir }}"
-            state: restarted
+    # Decided by what the engine has seen, not by the registration above: a run
+    # that stops between the two must still get the restart on the next run. A
+    # bouncer that has pulled once is never restarted here, so streams survive.
+    - name: Read which bouncers have reached the LAPI
+      become: true
+      command: "{{ traefik_cscli }} bouncers list -o json"
+      register: traefik_bouncer_state
+      changed_when: false
+      check_mode: false
+      when: crowdsec_enabled
+
+    - name: Restart Traefik when its bouncer has never reached the LAPI
+      include_role:
+        name: traefik
+        tasks_from: restart
+      when:
+        - crowdsec_enabled
+        - >-
+          traefik_bouncer_state.stdout | from_json | default([], true)
+          | selectattr('name', 'equalto', 'vps-traefik-main')
+          | selectattr('last_pull', 'defined') | selectattr('last_pull', 'none')
+          | list | length > 0
 
     # After firewall (UFW's chains exist) and traefik (the Minecraft port is known)
     - name: Ensure the geo-block is configured
