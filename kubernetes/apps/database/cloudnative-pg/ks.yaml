@@ -84,29 +84,3 @@ spec:
   interval: 30m
   retryInterval: 1m
   timeout: 5m
----
-# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
-# Temporary: remove this block and the restore-test folder after the check.
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: &app cloudnative-pg-restore-test
-  namespace: database
-spec:
-  targetNamespace: database
-  commonMetadata:
-    labels:
-      app.kubernetes.io/name: *app
-  dependsOn:
-    - name: cloudnative-pg-cluster-v17
-  path: ./kubernetes/apps/database/cloudnative-pg/restore-test
-  prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
-  # A restore runs longer than the 5m health check would wait
-  wait: false
-  interval: 30m
-  retryInterval: 1m
-  timeout: 5m
