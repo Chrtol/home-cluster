@@ -101,8 +101,8 @@ spec:
             port: 4000
     route:
       # Internal only. The master key is the sole credential, so this must not
-      # reach the public internet -- and nothing off-LAN needs it: Memini is the
-      # only consumer and it calls the ClusterIP.
+      # reach the public internet -- and nothing off-LAN needs it: Memini and
+      # norish are the only consumers and both call the ClusterIP.
       internal:
         hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
         parentRefs:

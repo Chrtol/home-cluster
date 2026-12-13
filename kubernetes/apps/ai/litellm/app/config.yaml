@@ -28,6 +28,15 @@ model_list:
       # dimension does not error, it writes unusable vectors.
       output_vector_size: 1024
 
+  # Speech-to-text for norish video imports. Norish only speaks the Whisper-style
+  # /audio/transcriptions API, which Google does not offer; LiteLLM translates.
+  - model_name: gemini-3.5-transcribe
+    litellm_params:
+      model: gemini/gemini-3.5-transcribe
+      api_key: os.environ/GEMINI_API_KEY
+    model_info:
+      mode: audio_transcription
+
 litellm_settings:
   # a cold llama.cpp embedder can take tens of seconds on its first request
   request_timeout: 600
