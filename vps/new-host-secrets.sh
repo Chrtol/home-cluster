@@ -17,7 +17,7 @@ prefix="${2:-VPS_2}"
 vault=Lab
 
 command -v op >/dev/null || { echo "The 1Password CLI (op) is not installed." >&2; exit 1; }
-op vault get "$vault" >/dev/null || { echo "Sign in first: op signin" >&2; exit 1; }
+op vault get "$vault" >/dev/null || { echo 'Sign in first, in this shell: eval "$(op signin)"' >&2; exit 1; }
 op item get "$item" --vault "$vault" >/dev/null || { echo "Item $item not found in $vault." >&2; exit 1; }
 
 # Memory-backed where available, so the private key never reaches a disk

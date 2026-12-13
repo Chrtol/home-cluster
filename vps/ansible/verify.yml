@@ -65,8 +65,9 @@
           ansible.builtin.command: openssl x509 -checkend 604800 -noout -in {{ verify_cert_path }}
           changed_when: false
 
+        # Without a terminal certbot first sleeps a random time of up to 8 minutes
         - name: A renewal would succeed (dry run against the staging CA)
-          ansible.builtin.command: certbot renew --dry-run --non-interactive
+          ansible.builtin.command: certbot renew --dry-run --non-interactive --no-random-sleep-on-renew
           changed_when: false
           timeout: 600
 
