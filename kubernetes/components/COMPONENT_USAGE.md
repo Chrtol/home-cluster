@@ -338,7 +338,7 @@ env:
 Access control: users must be in a bound group (`bp-${APP}-users`; `authentik
 Admins` is always bound). Group bindings control both authentication and
 dashboard visibility. Common callback paths: Outline `/auth/oidc.callback`,
-KAN `/api/auth/oauth2/callback/oidc`, Paperless
+KAN `/api/auth/callback/oidc` (`/api/auth/oauth2/callback/oidc` before 0.9.0), Paperless
 `/accounts/oidc/authentik/login/callback/`, Grafana `/login/generic_oauth`.
 
 ## `proxy-application`
