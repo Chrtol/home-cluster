@@ -32,7 +32,10 @@ PROM_URL = os.environ.get("PROM_URL", "http://kube-prometheus-stack-prometheus.o
 LOKI_URL = os.environ.get("LOKI_URL", "http://loki-headless.observability.svc.cluster.local:3100")
 GATEWAY = os.environ.get("GATEWAY", "WAN_GW")
 WAN_IF = os.environ.get("WAN_IF", "igc3")
-TUNNEL_PEER = os.environ.get("TUNNEL_PEER", "vps-wg-0")
+# The primary peer was renamed from vps-wg-0 to vps-wg0. Select the stable
+# device across backfills, unless an explicit peer was requested.
+TUNNEL_PEER = os.environ.get("TUNNEL_PEER")
+TUNNEL_SELECTOR = f'peer_name="{TUNNEL_PEER}"' if TUNNEL_PEER else 'device="wg0"'
 MERGE_GAP_S = int(os.environ.get("MERGE_GAP_MIN", "10")) * 60
 LOOKBACK_S = 2 * 3600
 STEP = 60
@@ -53,13 +56,13 @@ PROM_QUERIES = {
                           '(rate(smokeping_response_duration_seconds_bucket[2m])))',
     "smokeping_loss_ratio": '1 - sum by (target) (rate(smokeping_response_duration_seconds_count[2m])) '
                             '/ sum by (target) (rate(smokeping_requests_total[2m]))',
-    "wg_handshake_age_s": f'time() - opnsense_wireguard_peer_last_handshake_seconds{{peer_name="{TUNNEL_PEER}"}}',
+    "wg_handshake_age_s": f"time() - opnsense_wireguard_peer_last_handshake_seconds{{{TUNNEL_SELECTOR}}}",
     "speedtest_down_bps": "speedtest_download_bits_per_second",
     "speedtest_up_bps": "speedtest_upload_bits_per_second",
     "speedtest_ping_ms": "speedtest_ping_latency_milliseconds",
 }
 # The label that tells the series of one query apart ("" = a single series).
-SERIES_LABEL = {"smokeping_median_s": "target", "smokeping_loss_ratio": "target", "wg_handshake_age_s": "peer_name"}
+SERIES_LABEL = {"smokeping_median_s": "target", "smokeping_loss_ratio": "target"}
 
 LOKI_QUERIES = {
     "dpinger": '{job="opnsense", program="dpinger"}',
@@ -325,16 +328,18 @@ def enrich(inc, prom, logs, links, end):
     inc["modem_fallback_lease"] = any(m and RE_FALLBACK.match(m.group(1)) for m in leases)
 
     # The tunnel to the VPS: down while the handshake is older than TUNNEL_STALE_S.
-    wg = series_by_label(prom, "wg_handshake_age_s").get(TUNNEL_PEER, Series([]))
-    stale = [t for t, v in wg.window(minute(a) - pad, min(end, b + 6 * 3600)) if v > TUNNEL_STALE_S]
+    wg = single(prom, "wg_handshake_age_s")
+    stale = False
     restored = None
-    if stale and stale[0] <= b + pad:
-        run_end = stale[0]
-        for t in stale[1:]:
-            if t - run_end > 2 * STEP:
-                break
-            run_end = t
-        restored = run_end + STEP
+    for t, age in wg.window(minute(a) - pad, min(end, b + 6 * 3600)):
+        if not stale and t > b + pad:
+            break
+        if age > TUNNEL_STALE_S:
+            stale = True
+        elif stale:
+            # Only a fresh handshake confirms recovery, even if scrapes went missing.
+            restored = t - age
+            break
     watchdog = [(ts / 1e9, line) for ts, line in logs.get("watchdog", [])
                 if a - pad <= ts / 1e9 <= (restored or b) + pad]
     outcomes = [(t, line) for t, line in watchdog if RE_WATCHDOG_OUTCOME.search(line)]

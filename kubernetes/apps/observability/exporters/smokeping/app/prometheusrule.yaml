@@ -21,6 +21,19 @@ spec:
           for: 10m
           labels:
             severity: warning
+        # Requests kept increasing after a firewall reboot even though no external
+        # replies arrived. Compare with the firewall's independent WAN monitor.
+        - alert: SmokepingExternalRepliesMissing
+          annotations:
+            summary: SmokePing is receiving no external replies while the WAN gateway is up.
+            description: Check the probe path before using SmokePing loss as evidence of an ISP outage.
+          expr: |
+            sum(rate(smokeping_requests_total{job="smokeping-exporter", target=~"cloudflare|google|vps"}[5m])) > 0
+            and (sum(rate(smokeping_response_duration_seconds_count{job="smokeping-exporter", target=~"cloudflare|google|vps"}[5m])) or vector(0)) == 0
+            and min(opnsense_gateways_status{name="WAN_GW"}) == 1
+          for: 10m
+          labels:
+            severity: warning
         # Took over from SpeedtestHighPingLatency, which averaged four hourly
         # samples and so could be carried over the line by one bad Ookla server
         # while these probes sat flat. Over 7d the 15m median is 11ms to
