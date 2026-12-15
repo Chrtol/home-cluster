@@ -27,7 +27,7 @@ spec:
           app:
             image:
               repository: ghcr.io/man15h/holm
-              tag: 0.13.0@sha256:4f4755034454c3b7b4d97546c8a60f4846b6a225027db477673ba478aca1f108
+              tag: 0.13.2@sha256:d1e3bd60e4b2ff9a9bddf99f8f24fa1c0f051ff74bef1244877d003d49905e12
             env:
               TZ: ${SECRET_TIMEZONE}
               CONFIG_PATH: /config/config.yml
