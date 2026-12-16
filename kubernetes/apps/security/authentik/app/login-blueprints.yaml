@@ -17,20 +17,32 @@ data:
           reachable on a separate flow so a source outage cannot lock everyone out.
 
     entries:
-      ## Empty user_fields drops the "Email or Username" input. The serializer
-      ## checks user_fields against the sources in THIS payload rather than the
-      ## ones already on the stage, so both have to be listed together or it
-      ## rejects the entry. Listing them here also means this blueprint now owns
-      ## the stage's source list.
+      ## Default - Brand imports the stock authentication flow on upgrades,
+      ## restoring email and username on its identification stage (order 10).
+      ## Use a separate first stage on the same flow so providers that select
+      ## it explicitly and those using the brand see the same sign-in page.
       - model: authentik_stages_identification.identificationstage
         state: present
+        id: sources-only-identification
         identifiers:
-          name: default-authentication-identification
+          name: sources-only-identification
         attrs:
+          # With no user fields, the sources must be in this same payload.
           user_fields: []
+          show_source_labels: true
+          pretend_user_exists: false
           sources:
             - !Find [authentik_sources_oauth.oauthsource, [slug, google]]
             - !Find [authentik_sources_plex.plexsource, [slug, plex]]
+
+      # Each button hands off to its source's authentication or enrollment
+      # flow. There is no local form to advance to the stock password stages.
+      - model: authentik_flows.flowstagebinding
+        state: present
+        identifiers:
+          target: !Find [authentik_flows.flow, [slug, default-authentication-flow]]
+          stage: !KeyOf sources-only-identification
+          order: 5
 
       ## The model default is seconds=0, a cookie that dies with the browser, so
       ## every restart meant the whole Plex popup round trip again. Only the
