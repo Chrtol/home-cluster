@@ -26,6 +26,8 @@ This is a Kubernetes home cluster deployment based on the onedr0p/cluster-templa
 - SOPS with age encryption for certain in-cluster config files
 - GitHub deploy key for Flux Git access
 - Never create, edit, rotate, or delete anything in 1Password. Ask the user to make the change and only declare the required fields in Git.
+- Keep 1Password field names globally unique because searches span all items. Prefix each field with the app name in uppercase snake case.
+- In an ExternalSecret, map the prefixed field to the name the app expects. For T3 Code, use `remoteRef.property: T3_CODE_GH_TOKEN` and `secretKey: GH_TOKEN`.
 
 ## Networking
 
