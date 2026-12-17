@@ -72,6 +72,25 @@
     mode: "0644"
   notify: restart crowdsec
 
+# Silo TV checks each episode separately. Missing favorites and watchlist entries
+# return 404 on distinct paths, enough to trigger http-probing while browsing.
+- name: Whitelist Silo Apple TV episode membership 404s
+  ansible.builtin.copy:
+    dest: /etc/crowdsec/parsers/s02-enrich/silo-episode-404-whitelist.yaml
+    mode: "0644"
+    content: |
+      name: local/silo-episode-404-whitelist
+      description: "Silo Apple TV episode favorites and watchlist lookups"
+      whitelist:
+        reason: "Episode absent from Silo favorites or watchlist"
+        expression:
+          - >-
+            evt.Meta.target_fqdn == 'silo.{{ proxy_domain }}' &&
+            evt.Meta.http_verb == 'GET' && evt.Meta.http_status == '404' &&
+            evt.Meta.http_user_agent startsWith 'SiloTV/' &&
+            evt.Meta.http_path matches '^/api/v2/(favorites|watchlist)/episode-tvdb-[0-9]+-[0-9]+-[0-9]+$'
+  notify: restart crowdsec
+
 # Plex clients request thumbnails that do not exist, and each one is a 404 on a
 # distinct URL -- exactly what http-probing counts, so a viewer gets banned
 # mid-episode. Only those 404s are dropped; every other Plex request still counts.
