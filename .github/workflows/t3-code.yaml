@@ -31,13 +31,19 @@ jobs:
 
       - name: Smoke test
         run: |
-          docker run --detach --name t3-code --read-only --cap-drop ALL \
-            --tmpfs /tmp --tmpfs /home/t3:uid=1000,gid=1000 --tmpfs /home/t3/.codex:uid=1000,gid=1000 \
-            --volume "$PWD/kubernetes/apps/ai/t3-code/codex/config.toml:/etc/codex/config.toml:ro" \
-            --publish 127.0.0.1:3773:3773 "$IMAGE"
-          trap 'docker stop t3-code' EXIT
-          curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 2 \
-            http://127.0.0.1:3773/api/auth/session | jq -e '.authenticated == false'
+          home=$(docker volume create)
+          trap 'docker rm -f t3-code; docker volume rm "$home"' EXIT
+          start_server() {
+            docker run --detach --name t3-code --read-only --cap-drop ALL --security-opt no-new-privileges \
+              --tmpfs /tmp --tmpfs /home/t3/.codex:uid=1000,gid=1000 --volume "$home:/home/t3" \
+              --volume "$PWD/kubernetes/apps/ai/t3-code/codex/config.toml:/etc/codex/config.toml:ro" \
+              --volume "$PWD/kubernetes/apps/ai/t3-code/app/mise.toml:/etc/mise/config.toml:ro" \
+              "$@" "$IMAGE"
+            docker exec t3-code curl --fail --silent --retry 60 --retry-all-errors --retry-delay 2 \
+              http://127.0.0.1:3773/api/auth/session | jq -e '.authenticated == false'
+            docker exec t3-code sh -ec 'python --version; node --version; go version; uv --version'
+          }
+          start_server
           docker exec t3-code git --version
           docker exec t3-code gh --version
           docker exec -e GH_TOKEN=smoke-test t3-code sh -ec '
@@ -56,6 +62,39 @@ jobs:
             ln -s /usr/bin/true "$HOME/.local/bin/provider-check"
             provider-check
           '
+          docker exec t3-code mise use --global jq@1.8.1
+          docker rm -f t3-code
+          start_server --network none
+          docker exec t3-code bash -lec '
+            test "$(jq --version)" = jq-1.8.1
+            codex-code-mode-host --help >/dev/null
+            codex-exec-server --version
+          '
+          # Only this disposable, offline container provides the sandbox for this RPC.
+          docker exec -i -w /home/t3/projects t3-code timeout 30 python - <<'PY'
+          import json
+          import subprocess
+
+          with subprocess.Popen(["codex", "app-server"], text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as server:
+              def send(**message):
+                  print(json.dumps(message), file=server.stdin, flush=True)
+
+              def request(number, method, **params):
+                  send(id=number, method=method, params=params)
+                  for line in server.stdout:
+                      reply = json.loads(line)
+                      if reply.get("id") == number:
+                          assert "result" in reply, reply
+                          return reply["result"]
+                  raise RuntimeError(f"No reply to {method}")
+
+              request(1, "initialize", clientInfo={"name": "t3-smoke", "version": "1"})
+              send(method="initialized", params={})
+              result = request(2, "command/exec", cwd="/home/t3/projects",
+                               command=["sh", "-ec", "python -c 'print(6 * 7)' > result && cat result"],
+                               sandboxPolicy={"type": "externalSandbox", "networkAccess": "restricted"})
+              assert result["exitCode"] == 0 and result["stdout"].strip() == "42", result
+          PY
 
       - name: Publish
         env:

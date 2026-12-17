@@ -6,3 +6,9 @@ resources:
   - ./externalsecret.yaml
   - ./networkpolicy.yaml
   - ./helmrelease.yaml
+configMapGenerator:
+  - name: t3-code-mise
+    files:
+      - config.toml=mise.toml
+generatorOptions:
+  disableNameSuffixHash: true

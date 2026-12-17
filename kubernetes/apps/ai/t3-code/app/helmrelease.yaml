@@ -41,7 +41,7 @@ spec:
           app:
             image:
               repository: ghcr.io/chrtol/t3-code
-              tag: 0.1.16-codex-0.178.0-3
+              tag: 0.1.16-codex-0.178.0-4
             env:
               GH_TOKEN:
                 valueFrom:
@@ -112,6 +112,12 @@ spec:
         name: t3-code-codex
         globalMounts:
           - path: /etc/codex
+            readOnly: true
+      mise:
+        type: configMap
+        name: t3-code-mise
+        globalMounts:
+          - path: /etc/mise
             readOnly: true
       tmp:
         type: emptyDir
