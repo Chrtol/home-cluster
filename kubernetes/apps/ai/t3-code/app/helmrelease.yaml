@@ -107,6 +107,10 @@ spec:
         existingClaim: t3-code-codex
         globalMounts:
           - path: /home/t3/.codex
+      ai-vids:
+        existingClaim: nas-ai-vids
+        globalMounts:
+          - path: /mnt/z/ai-vids
       config:
         type: configMap
         name: t3-code-codex
