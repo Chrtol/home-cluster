@@ -14,13 +14,13 @@ RUN mkdir /opt/t3 \
 
 FROM base
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates git libstdc++6 openssh-client procps ripgrep \
+    && apt-get install -y --no-install-recommends ca-certificates curl git libstdc++6 openssh-client procps ripgrep \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --uid 1000 --user-group --create-home --shell /bin/bash t3
 COPY --from=binaries /opt/t3 /opt/t3
 COPY --from=binaries /usr/local/bin/codex /usr/local/bin/codex
 
-ENV HOME=/home/t3 CODEX_HOME=/home/t3/.codex SHELL=/bin/bash PATH="/opt/t3:${PATH}"
+ENV HOME=/home/t3 CODEX_HOME=/home/t3/.codex SHELL=/bin/bash PATH="/opt/t3:${PATH}:/home/t3/.local/bin"
 USER 1000:1000
 WORKDIR /home/t3
 EXPOSE 3773

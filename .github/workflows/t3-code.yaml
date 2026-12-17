@@ -41,6 +41,12 @@ jobs:
           docker exec t3-code git --version
           docker exec t3-code codex --version
           docker exec t3-code test -w /home/t3/.codex
+          docker exec t3-code sh -ec '
+            curl --version
+            mkdir -p "$HOME/.local/bin"
+            ln -s /usr/bin/true "$HOME/.local/bin/provider-check"
+            provider-check
+          '
 
       - name: Publish
         env:

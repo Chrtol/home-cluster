@@ -41,7 +41,7 @@ spec:
           app:
             image:
               repository: ghcr.io/chrtol/t3-code
-              tag: 0.1.16-codex-0.178.0-1
+              tag: 0.1.16-codex-0.178.0-2
             env:
               T3CODE_HOST_ID: home-cluster-ai-t3-code
               TZ: ${SECRET_TIMEZONE}
