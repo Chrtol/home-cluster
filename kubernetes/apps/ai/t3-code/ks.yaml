@@ -1,0 +1,77 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app t3-code
+  namespace: &namespace ai
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  components:
+    - ../../../../components/ceph-rbd
+    - ../../../../components/kopiur
+    - ../../../../components/route-timeout
+  dependsOn:
+    - name: ceph-csi-rbd
+      namespace: ceph-csi-rbd
+    - name: ghcr-pull
+    - name: kopiur-repository
+      namespace: kopiur-system
+    - name: nas
+    - name: t3-code-codex
+  interval: 1h
+  path: ./kubernetes/apps/ai/t3-code/app
+  postBuild:
+    substitute:
+      APP: *app
+      CEPH_RBD_ACCESSMODES: ReadWriteOncePod
+      CEPH_RBD_CAPACITY: 20Gi
+      ROUTE_TIMEOUT_REQUEST: "0s"
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: *namespace
+  timeout: 10m
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app t3-code-codex
+  namespace: &namespace ai
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  components:
+    - ../../../../components/ceph-rbd
+    - ../../../../components/kopiur
+  dependsOn:
+    - name: ceph-csi-rbd
+      namespace: ceph-csi-rbd
+    - name: kopiur-repository
+      namespace: kopiur-system
+    - name: nas
+  interval: 1h
+  path: ./kubernetes/apps/ai/t3-code/codex
+  postBuild:
+    substitute:
+      APP: *app
+      CEPH_RBD_ACCESSMODES: ReadWriteOncePod
+      CEPH_RBD_CAPACITY: 5Gi
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: *namespace
+  timeout: 5m

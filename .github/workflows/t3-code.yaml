@@ -1,0 +1,50 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: "T3 Code"
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: ["kubernetes/apps/ai/t3-code/image/**"]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: |
+          tag=$(yq -er '.spec.values.controllers.t3-code.containers.app.image.tag' kubernetes/apps/ai/t3-code/app/helmrelease.yaml)
+          image="ghcr.io/chrtol/t3-code:$tag"
+          docker build --tag "$image" --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" kubernetes/apps/ai/t3-code/image
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+
+      - name: Smoke test
+        run: |
+          docker run --detach --name t3-code --read-only --cap-drop ALL \
+            --tmpfs /tmp --tmpfs /home/t3:uid=1000,gid=1000 --tmpfs /home/t3/.codex:uid=1000,gid=1000 \
+            --volume "$PWD/kubernetes/apps/ai/t3-code/codex/config.toml:/etc/codex/config.toml:ro" \
+            --publish 127.0.0.1:3773:3773 "$IMAGE"
+          trap 'docker stop t3-code' EXIT
+          curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 2 \
+            http://127.0.0.1:3773/api/auth/session | jq -e '.authenticated == false'
+          docker exec t3-code git --version
+          docker exec t3-code codex --version
+          docker exec t3-code test -w /home/t3/.codex
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
