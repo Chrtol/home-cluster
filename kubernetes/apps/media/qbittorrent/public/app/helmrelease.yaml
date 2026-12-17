@@ -151,12 +151,13 @@ spec:
               readOnlyRootFilesystem: true
               capabilities: { drop: ["ALL"] }
             resources:
-              # Light public instance -- no CPU limit, sized from Goldilocks/VPA.
+              # RSS peaked at 92Mi. Allow extra room for NFS writeback and
+              # socket buffers, which exhausted the old 512Mi limit.
               requests:
                 cpu: 50m
                 memory: 256Mi
               limits:
-                memory: 512Mi
+                memory: 2Gi
           # Same watchdog as qbittorrent-private: cycles the tunnel on a
           # sustained forwarded-port==0, and is the only thing that writes
           # gluetun's forwarded port into qBittorrent's listen port.
