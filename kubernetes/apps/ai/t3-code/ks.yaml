@@ -20,6 +20,8 @@ spec:
     - name: kopiur-repository
       namespace: kopiur-system
     - name: nas
+    - name: onepassword-store
+      namespace: external-secrets
     - name: t3-code-codex
   interval: 1h
   path: ./kubernetes/apps/ai/t3-code/app

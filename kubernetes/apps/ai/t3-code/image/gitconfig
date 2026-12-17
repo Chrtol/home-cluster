@@ -1,0 +1,11 @@
+[credential "https://github.com"]
+    helper =
+    helper = !gh auth git-credential
+
+[url "https://github.com/"]
+    insteadOf = git@github.com:
+    insteadOf = ssh://git@github.com/
+    insteadOf = ssh://git@github.com:22/
+    insteadOf = ssh://git@ssh.github.com:443/
+    insteadOf = git://github.com/
+    insteadOf = http://github.com/

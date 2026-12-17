@@ -39,6 +39,15 @@ jobs:
           curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 2 \
             http://127.0.0.1:3773/api/auth/session | jq -e '.authenticated == false'
           docker exec t3-code git --version
+          docker exec t3-code gh --version
+          docker exec -e GH_TOKEN=smoke-test t3-code sh -ec '
+            test "$GIT_TERMINAL_PROMPT" = 0
+            test "$GH_PROMPT_DISABLED" = 1
+            test "$(git ls-remote --get-url git@github.com:owner/repo.git)" = https://github.com/owner/repo.git
+            test "$(git ls-remote --get-url ssh://git@github.com/owner/repo.git)" = https://github.com/owner/repo.git
+            printf "protocol=https\nhost=github.com\n\n" | git credential fill | grep -qx "password=smoke-test"
+            if printf "protocol=https\nhost=example.org\n\n" | git credential fill >/dev/null 2>&1; then exit 1; fi
+          '
           docker exec t3-code codex --version
           docker exec t3-code test -w /home/t3/.codex
           docker exec t3-code sh -ec '

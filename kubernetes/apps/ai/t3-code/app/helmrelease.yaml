@@ -41,8 +41,13 @@ spec:
           app:
             image:
               repository: ghcr.io/chrtol/t3-code
-              tag: 0.1.16-codex-0.178.0-2
+              tag: 0.1.16-codex-0.178.0-3
             env:
+              GH_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: t3-code-secret
+                    key: GH_TOKEN
               T3CODE_HOST_ID: home-cluster-ai-t3-code
               TZ: ${SECRET_TIMEZONE}
             probes:
