@@ -10,7 +10,7 @@ This is a Kubernetes home cluster deployment based on the onedr0p/cluster-templa
 
 **Core Infrastructure:**
 
-- **Operating System**: Talos Linux on bare metal nodes
+- **Operating System**: Talos Linux in QEMU VMs on Proxmox hosts
 - **Kubernetes**: Deployed via Talos with 3 controller nodes (lenovo1, lenovo2, dell1)
 - **GitOps**: Flux CD for cluster state management
 - **Networking**: Cilium CNI with BGP load balancing
@@ -40,6 +40,13 @@ This is a Kubernetes home cluster deployment based on the onedr0p/cluster-templa
 
 - All nodes are configured as both controllers and workers
 - Uses external-dns to manage Cloudflare (external) and AdGuard Home on OPNSense (internal) DNS records
+
+## Context and memory
+
+- Use context-mode (`ctx_batch_execute`, `ctx_execute`, `ctx_search`) for large outputs and return only the relevant findings. This includes Kubernetes YAML, JSON and logs, Flux and Kustomize builds, Helm templates, Talos logs and dmesg, recursive searches under `kubernetes/`, and long files.
+- Narrow Flux Operator MCP requests with `fields`, `grep`, and `since`. If a guard blocks a command, switch to context-mode. Never bypass the guard with a wrapper or use `CTX_OK=1` without owner approval.
+- If no Memini briefing arrived at session start, call `memory_briefing` once. Use `memory_recall` before repeating an earlier investigation.
+- Keep standing rules and working agreements in project instruction files. Store app and incident knowledge in Memini with the app name as a tag and `metadata.category` set. Use the `semantic` tier for decisions and root causes and `procedural` for how-tos.
 
 ## Repository Instructions
 
