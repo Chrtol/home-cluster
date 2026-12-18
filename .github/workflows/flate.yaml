@@ -162,6 +162,10 @@ jobs:
           # GitHub PR comments cap at 65536 chars; keep well under to leave
           # room for the ```diff fences (flux-local used --limit-bytes 10000).
           head -c 60000 diff.patch > diff.trunc
+          # Keep the output delimiter and closing Markdown fence on their own lines.
+          if [[ -s diff.trunc && -n "$(tail -c 1 diff.trunc)" ]]; then
+              printf '\n' >> diff.trunc
+          fi
           {
               echo 'diff<<EOF'
               cat diff.trunc
