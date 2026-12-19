@@ -1,0 +1,47 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app kubevirt-manager
+  namespace: &namespace kubevirt
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  dependsOn:
+    - name: kubevirt
+    - name: authentik
+      namespace: security
+  interval: 1h
+  path: ./kubernetes/apps/kubevirt/manager/app
+  components:
+    - ../../../../components/ext-auth
+    - ../../../../components/proxy-application
+  postBuild:
+    substitute:
+      APP: *app
+      EXT_AUTH_PORT: "8080"
+      GROUP: Infrastructure
+      SUBDOMAIN: *app
+      DISPLAY_NAME: KubeVirt Manager
+      DESCRIPTION: Virtual machine inventory and T3 Code pilot console
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: *namespace
+  timeout: 5m
+  healthChecks:
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: *app
+      namespace: *namespace
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      name: kubevirt-manager-proxy
+      namespace: *namespace

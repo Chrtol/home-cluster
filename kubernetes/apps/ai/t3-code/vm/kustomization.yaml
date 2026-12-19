@@ -5,6 +5,7 @@ resources:
   - ./virtualmachine.yaml
   - ./service.yaml
   - ./networkpolicy.yaml
+  - ./manager-rbac.yaml
 # KubeVirt reads NoCloud user data from the userdata key. No credentials.
 secretGenerator:
   - name: t3-code-vm-cloud-init

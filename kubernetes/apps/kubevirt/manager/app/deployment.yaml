@@ -1,0 +1,62 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kubevirt-manager
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: &app kubevirt-manager
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: *app
+    spec:
+      serviceAccountName: *app
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10000
+        runAsGroup: 30000
+        fsGroup: 30000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: manager
+          image: docker.io/kubevirtmanager/kubevirt-manager:1.5.4@sha256:1b98f1b5977a336c2dcd8b0e623f8343a70ff378bfa5ec094994fd4f68b100eb
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /k8s/apis/kubevirt.io/v1
+              port: http
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: cache
+              mountPath: /var/cache/nginx
+            - name: run
+              mountPath: /var/run
+      volumes:
+        - name: cache
+          emptyDir: {}
+        - name: run
+          emptyDir: {}

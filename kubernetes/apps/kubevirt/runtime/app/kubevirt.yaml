@@ -13,6 +13,24 @@ spec:
   infra:
     # Automatic API sizing selects one replica when only lenovo2 runs guests.
     replicas: 2
+    nodePlacement:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            # During rollouts, spread the new replicas independently of the old ones.
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector: {}
+                matchLabelKeys: [kubevirt.io, pod-template-hash]
+            # Also favor nodes with fewer management Deployment pods in this namespace.
+            - weight: 10
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchExpressions:
+                    - key: pod-template-hash
+                      operator: Exists
   workloads:
     nodePlacement:
       nodeSelector:

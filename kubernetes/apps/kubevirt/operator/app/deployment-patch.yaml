@@ -7,7 +7,24 @@ metadata:
 spec:
   template:
     spec:
-      # Keep the upstream preferred pod anti-affinity between operator replicas.
+      # The operator is deployed separately from the components governed by spec.infra.
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    kubevirt.io: virt-operator
+                matchLabelKeys: [pod-template-hash]
+            - weight: 10
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchExpressions:
+                    - key: pod-template-hash
+                      operator: Exists
       containers:
         - name: virt-operator
           # Keep KUBEVIRT_VERSION from the release manifest for digest-only references.
