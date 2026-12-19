@@ -1,6 +1,8 @@
 #cloud-config
 disable_root: true
 ssh_pwauth: false
+# Preserve the existing guest identity when cloud-init provisions the agent.
+ssh_deletekeys: false
 users:
   - name: t3
     uid: 1000
@@ -13,6 +15,7 @@ packages:
   - git
   - libstdc++6
   - python3
+  - qemu-guest-agent
 write_files:
   - path: /usr/local/sbin/install-t3-pilot
     permissions: "0755"
@@ -20,6 +23,9 @@ write_files:
       #!/bin/sh
       set -eu
       test "$(id -u t3):$(id -g t3)" = 1000:1000
+      if [ -x /opt/t3/t3 ] && [ -x /opt/codex/bin/codex ] && [ -x /opt/codex/codex-path/rg ]; then
+        exit 0
+      fi
       install -d -m 0700 -o t3 -g t3 /home/t3 /home/t3/projects /home/t3/.codex
       install -d /opt/t3 /opt/codex
       # Keep the large archives off the guest's small /run tmpfs.
@@ -39,8 +45,6 @@ write_files:
       tar --no-same-owner -xzf "$archive" -C /opt/codex
       test -x /opt/t3/t3
       test -x /opt/codex/codex-path/rg
-      systemctl daemon-reload
-      systemctl enable --now t3-pilot.service
   - path: /usr/local/bin/check-t3-sandbox
     permissions: "0755"
     content: |
@@ -100,4 +104,7 @@ write_files:
       [Install]
       WantedBy=multi-user.target
 runcmd:
+  - [systemctl, start, qemu-guest-agent.service]
   - [/usr/local/sbin/install-t3-pilot]
+  - [systemctl, daemon-reload]
+  - [systemctl, enable, --now, t3-pilot.service]

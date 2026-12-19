@@ -14,7 +14,19 @@ spec:
       nodeSelector:
         kubernetes.io/hostname: lenovo2
       terminationGracePeriodSeconds: 60
+      accessCredentials:
+        - sshPublicKey:
+            source:
+              secret:
+                secretName: t3-code-vm-ssh
+            propagationMethod:
+              qemuGuestAgent:
+                users: [t3]
       domain:
+        # KubeVirt uses this UUID as the NoCloud instance ID. Set it once to
+        # provision the guest agent on the existing disk. Keep it stable for key rotations.
+        firmware:
+          uuid: 51ec0f52-626f-489b-99f2-e247abeadefd
         cpu:
           cores: 2
         memory:
@@ -36,6 +48,10 @@ spec:
             - name: default
               masquerade: {}
               ports:
+                # virtctl tunnels through the API. Leave SSH off the Service.
+                - name: ssh
+                  port: 22
+                  protocol: TCP
                 - name: http
                   port: 3773
                   protocol: TCP

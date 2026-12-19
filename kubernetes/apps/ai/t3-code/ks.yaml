@@ -120,6 +120,8 @@ spec:
   dependsOn:
     - name: kubevirt
       namespace: kubevirt
+    - name: onepassword-store
+      namespace: external-secrets
     - name: t3-code-vm-disk
     - name: kopiur-repository
       namespace: kopiur-system
@@ -149,4 +151,5 @@ spec:
           : has(status.ready) && status.ready &&
             has(status.observedGeneration) && status.observedGeneration == metadata.generation &&
             has(status.conditions) &&
+            status.conditions.exists(c, c.type == 'AccessCredentialsSynchronized' && c.status == 'True') &&
             !status.conditions.exists(c, c.type == 'RestartRequired' && c.status == 'True')
