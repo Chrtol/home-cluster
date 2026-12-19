@@ -51,10 +51,9 @@ Read only by the provision workflow, and written by `vps/new-host-secrets.sh`:
 - `VPS_ENABLE_METRICS` - Expose node-exporter (9100) and Traefik metrics (8082) to the cluster over WireGuard; no credentials (true/false, default: true)
 
 #### Dead-man's-switch Watcher (out-of-cluster monitoring backstop):
-The cluster's only real alert path (n8n webhook) routes through Envoy Gateway ingress, so
-ingress/cluster outages take out alerting itself — alerts only fire once the outage ends. This
-watcher runs on the VPS (independent failure domain): Alertmanager's Watchdog alert pings it every
-~2.5m; if pings stop for longer than the grace period, the VPS notifies via Pushover directly.
+Alertmanager sends a Watchdog heartbeat to the VPS every 2 minutes and 30 seconds.
+If the heartbeat stops for longer than the grace period, the VPS sends a Pushover
+notification independently of the cluster and Chaski.
 - `VPS_DEADMAN_ENABLED` - Enable the watcher + its Traefik route (true/false, default: false)
 - `VPS_DEADMAN_PING_TOKEN` - Secret path token for the ping URL `/ping/<token>` (generate with `openssl rand -hex 24`)
 - `VPS_DEADMAN_GRACE_SECONDS` - Seconds without a ping before alerting (600 = 10 min; role default is 600 if unset)

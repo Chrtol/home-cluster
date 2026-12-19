@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://chrtol-schemas.pages.dev/gateway.networking.k8s.io/httproute_v1.json
-# In-cluster senders (Alertmanager, Gatus, n8n) use the Service. This route exists only
+# Alertmanager sends notifications through the Service. This route exists only
 # for the off-cluster Proxmox hosts, so it exposes nothing but their hooks and the probe.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute

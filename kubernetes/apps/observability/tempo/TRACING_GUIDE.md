@@ -44,17 +44,6 @@ env:
   AUTHENTIK_TRACING__SAMPLE_RATE: 0.5
 ```
 
-### n8n
-```yaml
-# In your n8n HelmRelease, add:
-env:
-  N8N_DIAGNOSTICS_ENABLED: true
-  N8N_TELEMETRY_ENABLED: true
-  OTEL_TRACES_EXPORTER: otlp
-  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://tempo.observability.svc.cluster.local:4317
-  OTEL_SERVICE_NAME: n8n
-```
-
 ### Generic Applications (.NET like Sonarr/Radarr)
 For .NET applications, you can use automatic instrumentation:
 
