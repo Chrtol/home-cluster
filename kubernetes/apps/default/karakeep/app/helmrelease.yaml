@@ -98,7 +98,7 @@ spec:
               # still absorbs -- this only stops it booking 1.2Gi it never uses.
               requests:
                 cpu: 35m
-                memory: 384Mi
+                memory: 256Mi
               limits:
                 memory: 2Gi
 

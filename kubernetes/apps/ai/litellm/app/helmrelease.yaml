@@ -80,11 +80,10 @@ spec:
               readOnlyRootFilesystem: true
               capabilities: { drop: ["ALL"] }
             resources:
-              # ESTIMATES. LiteLLM is a Python async proxy; replace from
-              # Goldilocks once it has served real traffic. No CPU limit.
+              # The proxy holds about 1Gi of resident memory between requests.
               requests:
                 cpu: 50m
-                memory: 512Mi
+                memory: 1152Mi
               limits:
                 memory: 2Gi
         pod:

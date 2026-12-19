@@ -161,7 +161,6 @@ spec:
                 cpu: 100m
                 memory: 2Gi
               limits:
-                cpu: "3"
                 memory: 4Gi
                 gpu.intel.com/i915: 1
 
@@ -190,6 +189,7 @@ spec:
                 cpu: 100m
                 memory: 1536Mi
               limits:
+                # Bound CPU inference during bulk photo indexing.
                 cpu: "2"
                 memory: 4Gi
 

@@ -33,7 +33,7 @@ spec:
         create: true
     resources:
       requests:
-        cpu: 15m
-        memory: 384M
+        cpu: 25m
+        memory: 192Mi
       limits:
         memory: 1Gi

@@ -16,6 +16,10 @@ spec:
     remediation:
       retries: 5
     timeout: 10m
+  values:
+    resources:
+      limits:
+        cpu: null
   upgrade:
     crds: CreateReplace
     remediation:
