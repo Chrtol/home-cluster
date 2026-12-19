@@ -10,8 +10,9 @@ spec:
   configuration:
     developerConfiguration:
       useEmulation: false
-  # Keep the upstream two-replica defaults and automatic API scaling.
   infra:
+    # Automatic API sizing selects one replica when only lenovo2 runs guests.
+    replicas: 2
     nodePlacement:
       affinity:
         nodeAffinity:

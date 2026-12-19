@@ -4,9 +4,8 @@ kind: VirtualMachine
 metadata:
   name: t3-code-vm
 spec:
-  # Switch to Always in Git after checking lenovo2 devices and post-install headroom.
-  # Replacing this pilot instance discards its disk and all guest state.
-  runStrategy: Halted
+  # Halting or replacing this pilot instance discards its disk and all guest state.
+  runStrategy: Always
   template:
     metadata:
       labels:
