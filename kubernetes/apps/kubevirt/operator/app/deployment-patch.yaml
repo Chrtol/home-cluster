@@ -7,14 +7,7 @@ metadata:
 spec:
   template:
     spec:
-      affinity:
-        nodeAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            nodeSelectorTerms:
-              - matchExpressions:
-                  - key: kubernetes.io/hostname
-                    operator: In
-                    values: [lenovo1, dell1]
+      # Keep the upstream preferred pod anti-affinity between operator replicas.
       containers:
         - name: virt-operator
           # Keep KUBEVIRT_VERSION from the release manifest for digest-only references.

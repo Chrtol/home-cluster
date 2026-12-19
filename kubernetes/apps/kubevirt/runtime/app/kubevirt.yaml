@@ -13,15 +13,6 @@ spec:
   infra:
     # Automatic API sizing selects one replica when only lenovo2 runs guests.
     replicas: 2
-    nodePlacement:
-      affinity:
-        nodeAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            nodeSelectorTerms:
-              - matchExpressions:
-                  - key: kubernetes.io/hostname
-                    operator: In
-                    values: [lenovo1, dell1]
   workloads:
     nodePlacement:
       nodeSelector:
