@@ -18,6 +18,11 @@ spec:
       envoyDeployment:
         name: envoy-gateway-internal
         replicas: 3
+        container:
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
         pod:
           affinity:
             podAntiAffinity:

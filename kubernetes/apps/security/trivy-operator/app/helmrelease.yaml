@@ -53,26 +53,34 @@ spec:
       mode: ClientServer
       severity: HIGH,CRITICAL
       storageClassEnabled: false # ephemeral storage
+      server:
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+          limits:
+            cpu: null
       serverTokenSecretName: trivy-server-secret
       resources:
         requests:
           cpu: 15m
           memory: 146Mi
         limits:
+          cpu: null
           # 256Mi (chart default) OOMKills scan jobs on large images; raise ceiling.
           # request stays low since scan jobs are short-lived and bursty.
           memory: 512Mi
     trivyOperator:
       excludeImages: "quay.io/backube/*"
       skipResourceByLabels: "app.kubernetes.io/created-by=volsync"
-      resources:
-        requests:
-          cpu: 23m
-          memory: 1152Mi
-        limits:
-          cpu: 35m
-          memory: 1536Mi
-      
+    # The operator Deployment reads resources from the root of the chart.
+    resources:
+      requests:
+        cpu: 25m
+        memory: 512Mi
+      limits:
+        memory: 1536Mi
+
     # https://github.com/aquasecurity/trivy-operator/issues/2566
     # Configure node collector for Talos Linux (only mount writable /var paths)
     nodeCollector:

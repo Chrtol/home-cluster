@@ -164,8 +164,8 @@ spec:
               # Request tracks RSS (~300Mi); working set swings to 2.6Gi on reclaimable
               # page cache. Was 4Gi, which put the pod 113Mi over dell1's free memory.
               requests:
-                cpu: 600m
-                memory: 1Gi
+                cpu: 200m
+                memory: 768Mi
               limits:
                 memory: 6Gi
           # Watchdog for the gluetun PF stuck-at-0 bug (upstream #3178/#3257,

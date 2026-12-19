@@ -10,6 +10,9 @@ service:
   name: kube-dns
   clusterIP: "10.43.0.10"
 replicaCount: 2
+resources:
+  limits:
+    cpu: null
 servers:
   - zones:
       - zone: .

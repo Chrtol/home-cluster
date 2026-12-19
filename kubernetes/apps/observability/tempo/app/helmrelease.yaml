@@ -99,8 +99,8 @@ spec:
       replicas: 1
       resources:
         requests:
-          cpu: 100m
-          memory: 256Mi
+          cpu: 50m
+          memory: 128Mi
         limits:
           memory: 512Mi
       extraEnv:
@@ -163,8 +163,8 @@ spec:
       replicas: 1
       resources:
         requests:
-          cpu: 100m
-          memory: 256Mi
+          cpu: 50m
+          memory: 128Mi
         limits:
           memory: 512Mi
       extraEnv:
@@ -216,8 +216,8 @@ spec:
       # Note: remoteWriteUrl doesn't work with structuredConfig, it's set above in tempo.structuredConfig
       resources:
         requests:
-          cpu: 100m
-          memory: 256Mi
+          cpu: 50m
+          memory: 128Mi
         limits:
           memory: 512Mi
       extraEnv:

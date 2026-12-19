@@ -17,7 +17,32 @@ spec:
     cleanupOnFail: true
     remediation:
       retries: 3
+  # The chart hardcodes the proxy's CPU limit separately from the manager.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: volsync
+            patch: |-
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: volsync
+              spec:
+                template:
+                  spec:
+                    containers:
+                      - name: kube-rbac-proxy
+                        resources:
+                          limits:
+                            cpu: null
   values:
+    resources:
+      requests:
+        memory: 192Mi
+      limits:
+        cpu: null
     manageCRDs: true
     metrics:
       disableAuth: true

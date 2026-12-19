@@ -12,6 +12,8 @@ spec:
   values:
     controllers:
       paperless-ai:
+        # Park automatic tagging while retaining the data volume and backups.
+        replicas: 0
         annotations:
           reloader.stakater.com/auto: "true"
         containers:
@@ -61,6 +63,9 @@ spec:
             port: &port 3000
     route:
       server:
+        annotations:
+          # Re-enable the health check when restoring the replica.
+          gatus.home-operations.com/health-enabled: "false"
         hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
         parentRefs:
           - name: internal

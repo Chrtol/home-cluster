@@ -95,7 +95,7 @@ spec:
             resources:
               requests:
                 cpu: 300m
-                memory: 1Gi
+                memory: 2Gi
               limits:
                 # Claimed for VAAPI decode of the two detect substreams. The load is
                 # modest with object detection off, but the claim is also load-bearing
@@ -104,7 +104,7 @@ spec:
                 gpu.intel.com/i915: 1
                 # Headroom over the 1Gi tmpfs recording cache below, which counts
                 # against this cgroup.
-                memory: 4Gi
+                memory: 5Gi
     defaultPodOptions:
       # MUST stay <= 200. At media-high (300) this would tie Plex and Plex's
       # preemption fallback would never fire when dell1 is unavailable.

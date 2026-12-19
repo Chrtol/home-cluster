@@ -143,6 +143,7 @@ spec:
           cpu: 15m
           memory: 184M
         limits:
+          cpu: null
           memory: 512M
     agent:
       # Disabled: no Envoy parser, so this LAPI only serves the CrowdSec Central
