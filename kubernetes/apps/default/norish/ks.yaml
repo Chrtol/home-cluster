@@ -89,11 +89,15 @@ spec:
       SUBDOMAIN: norish-mcp
       DISPLAY_NAME: "Norish MCP"
       DESCRIPTION: "Recipes, meal plans and shopping lists via MCP"
-      # Unused: the only OAuth callback is Claude's, below.
+      # Default for the component's internal redirect. MCP clients use their own callbacks.
       REDIRECT_PATH: "/auth/callback"
       OIDC_CLIENT_SUBDOMAIN: claude
       OIDC_CLIENT_DOMAIN: ai
       OIDC_CLIENT_PATH: /api/mcp/auth_callback
+      # ChatGPT assigns this callback to the specific MCP connection.
+      OIDC_EXTRA_SUBDOMAIN: chatgpt
+      OIDC_EXTRA_DOMAIN: com
+      OIDC_EXTRA_PATH: /connector/oauth/-BRdbPFejJwn
       # Pinned because securitypolicy.yaml needs the token audience as a literal.
       OIDC_CLIENT_ID: *app
       OIDC_EXTRA_SCOPE: offline_access
