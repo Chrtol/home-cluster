@@ -30,7 +30,7 @@ spec:
               # releases ship binaries. Pinned by digest so a rebuild of `main`
               # can't roll in silently; Renovate bumps the digest.
               repository: ghcr.io/yata-dash/yata-dash
-              tag: main@sha256:47e32aed93d761829c22ff4ba66975741a58163ff07b19b100b613031a857034
+              tag: main@sha256:e521704d9b1acaab80567b4184e69732ed7c47c5b38f01b2a9b2e7c0f8921ba7
             command:
               - sh
               - -c
