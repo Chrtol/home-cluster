@@ -102,6 +102,6 @@ spec:
     - apiVersion: kubevirt.io/v1
       kind: VirtualMachine
       current: >-
-        has(status) && has(status.printableStatus) &&
-        (spec.runStrategy == 'Halted' ? status.printableStatus == 'Stopped' :
-        has(status.ready) && status.ready)
+        spec.runStrategy == 'Halted'
+          ? has(status.printableStatus) && status.printableStatus == 'Stopped'
+          : has(status.ready) && status.ready

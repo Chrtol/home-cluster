@@ -23,7 +23,7 @@ spec:
     - apiVersion: kubevirt.io/v1
       kind: KubeVirt
       current: >-
-        has(status) && has(status.phase) && status.phase == 'Deployed' &&
+        has(status.phase) && status.phase == 'Deployed' &&
         has(status.conditions) &&
         status.conditions.exists(c, c.type == 'Available' && c.status == 'True') &&
         !status.conditions.exists(c, c.type in ['Progressing', 'Degraded'] && c.status == 'True')
