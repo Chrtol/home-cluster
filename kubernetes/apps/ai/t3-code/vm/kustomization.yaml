@@ -6,6 +6,20 @@ resources:
   - ./virtualmachine.yaml
   - ./service.yaml
   - ./networkpolicy.yaml
+# The guest reads this as a disk at boot. Restart the VM to apply a change.
+configMapGenerator:
+  - name: t3-code-vm-config
+    files:
+      - ./config/ai-vids.service
+      - ./config/boot.sh
+      - ./config/check-sandbox.sh
+      - ./config/codex.toml
+      - ./config/env
+      - ./config/gitconfig
+      - ./config/install.sh
+      - ./config/mise.toml
+      - ./config/start.sh
+      - ./config/t3-code.service
 # KubeVirt reads NoCloud user data from the userdata key. No credentials.
 secretGenerator:
   - name: t3-code-vm-cloud-init

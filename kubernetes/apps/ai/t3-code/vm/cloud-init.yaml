@@ -1,7 +1,8 @@
 #cloud-config
+# Runs once per firmware UUID. Put anything that changes in config/ instead.
 disable_root: true
 ssh_pwauth: false
-# Preserve the existing guest identity when cloud-init provisions the agent.
+# Preserve the existing guest identity when cloud-init provisions again.
 ssh_deletekeys: false
 users:
   - name: t3
@@ -14,97 +15,51 @@ packages:
   - curl
   - git
   - libstdc++6
+  - nfs-common
+  - openssh-client
+  - procps
   - python3
   - qemu-guest-agent
+  - ripgrep
 write_files:
-  - path: /usr/local/sbin/install-t3-pilot
-    permissions: "0755"
+  - path: /etc/systemd/system/etc-t3config.mount
+    permissions: "0644"
     content: |
-      #!/bin/sh
-      set -eu
-      test "$(id -u t3):$(id -g t3)" = 1000:1000
-      if [ -x /opt/t3/t3 ] && [ -x /opt/codex/bin/codex ] && [ -x /opt/codex/codex-path/rg ]; then
-        exit 0
-      fi
-      install -d -m 0700 -o t3 -g t3 /home/t3 /home/t3/projects /home/t3/.codex
-      install -d /opt/t3 /opt/codex
-      # Keep the large archives off the guest's small /run tmpfs.
-      archive=$(mktemp /var/tmp/t3-pilot.XXXXXXXX)
-      trap 'rm -f -- "$archive"' EXIT
-      # Keep versions, checksums and the full Codex package layout in sync with image/Dockerfile.
-      releases=https://github.com
-      fetch() {
-        curl --fail --silent --show-error --location --proto '=https' --retry 3 "$1" -o "$archive"
-        printf '%s  %s\n' "$2" "$archive" | sha256sum -c -
-      }
-      fetch "$releases/pingdotgg/t3code/releases/download/v0.1.16/t3-0.1.16-linux-x64.tar.gz" \
-        f1ba7ef3a640126cfdffd328e2ddbc3d634aa251189889f10b2242a481d413ca
-      tar --no-same-owner -xzf "$archive" --strip-components=1 -C /opt/t3
-      fetch "$releases/openai/codex/releases/download/rust-v0.178.0/codex-package-x86_64-unknown-linux-musl.tar.gz" \
-        493626d618ba486c9322d273f475d28ab55d45301c4827f148b702a39377a84d
-      tar --no-same-owner -xzf "$archive" -C /opt/codex
-      test -x /opt/t3/t3
-      test -x /opt/codex/codex-path/rg
-  - path: /usr/local/bin/check-t3-sandbox
-    permissions: "0755"
+      [Mount]
+      What=/dev/disk/by-label/t3config
+      Where=/etc/t3config
+      Type=iso9660
+      Options=ro,overriderockperm,mode=0444,dmode=0555
+  - path: /etc/systemd/system/etc-t3secret.mount
+    permissions: "0644"
     content: |
-      #!/bin/sh
-      set -eu
-      test "$(id -u):$(id -g)" = 1000:1000
-      test "$(codex --version)" = "codex-cli 0.178.0"
-      codex-exec-server --version
-      codex-code-mode-host --help >/dev/null
-      bwrap --version
-      probe=$(mktemp -d "$HOME/projects/probe.XXXXXXXX")
-      trap 'rm -rf -- "$probe"' EXIT
-      mkdir "$probe/work"
-      printf 'unchanged\n' > "$probe/outside"
-      # Prove both writes are possible for this user before applying the policy.
-      test -w "$probe/outside"
-      codex sandbox -P :workspace -C "$probe/work" -- python3 -c '
-      import errno
-      from pathlib import Path
-      outside = Path("../outside")
-      assert outside.read_text() == "unchanged\n"
-      try:
-          outside.write_text("modified")
-      except OSError as error:
-          if error.errno not in (errno.EROFS, errno.EACCES, errno.EPERM):
-              raise
-      else:
-          raise SystemExit("Sandbox allowed an outside write")
-      Path("result").write_text(str(6 * 7))'
-      test "$(cat "$probe/work/result")" = 42
-      test "$(cat "$probe/outside")" = unchanged
-      echo "T3 pilot passed the Codex workspace and outside-write checks"
-  - path: /etc/systemd/system/t3-pilot.service
+      [Mount]
+      What=/dev/disk/by-label/t3secret
+      Where=/etc/t3secret
+      Type=iso9660
+      Options=ro,overriderockperm,uid=0,gid=0,mode=0400,dmode=0500
+  - path: /etc/systemd/system/t3-boot.service
     permissions: "0644"
     content: |
       [Unit]
-      Description=T3 Code sandbox pilot
-      After=network-online.target
+      Description=Apply the T3 Code configuration disk
+      RequiresMountsFor=/etc/t3config /etc/t3secret
       Wants=network-online.target
+      After=network-online.target
 
       [Service]
-      Type=exec
-      User=t3
-      Group=t3
-      UMask=0077
-      WorkingDirectory=/home/t3/projects
-      Environment=HOME=/home/t3 CODEX_HOME=/home/t3/.codex SHELL=/bin/bash
-      Environment=PATH=/opt/t3:/opt/codex/bin:/opt/codex/codex-resources:/usr/local/bin:/usr/bin:/bin
-      Environment=T3CODE_HOST_ID=home-cluster-ai-t3-code-vm-pilot
-      NoNewPrivileges=yes
-      ExecStartPre=/usr/local/bin/check-t3-sandbox
-      # Keep the sandbox diagnostics visible and discard the server's pairing output.
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/bin/sh /etc/t3config/boot.sh
       StandardOutput=journal+console
       StandardError=inherit
-      ExecStart=/bin/sh -c 'exec /opt/t3/t3 serve --host 0.0.0.0 --port 3773 >/dev/null 2>&1'
 
       [Install]
       WantedBy=multi-user.target
 runcmd:
   - [systemctl, start, qemu-guest-agent.service]
-  - [/usr/local/sbin/install-t3-pilot]
+  # Remove the pilot's units from the existing disk.
+  - "systemctl disable --now t3-pilot.service || true"
+  - [rm, -f, /etc/systemd/system/t3-pilot.service, /usr/local/sbin/install-t3-pilot, /usr/local/bin/check-t3-sandbox]
   - [systemctl, daemon-reload]
-  - [systemctl, enable, --now, t3-pilot.service]
+  - [systemctl, enable, --now, t3-boot.service]

@@ -23,18 +23,18 @@ spec:
               qemuGuestAgent:
                 users: [t3]
       domain:
-        # KubeVirt uses this UUID as the NoCloud instance ID. Set it once to
-        # provision the guest agent on the existing disk. Keep it stable for key rotations.
+        # KubeVirt uses this UUID as the NoCloud instance ID. Change it only when
+        # cloud-init.yaml changes and must run again on the existing disk.
         firmware:
-          uuid: 51ec0f52-626f-489b-99f2-e247abeadefd
+          uuid: 3eb17c08-ad0c-4591-a362-0e3a0b8b907a
         cpu:
           cores: 2
         memory:
-          guest: 2Gi
+          guest: 3Gi
         resources:
           requests:
             cpu: 500m
-            memory: 2Gi
+            memory: 3Gi
         devices:
           disks:
             - name: root
@@ -42,6 +42,12 @@ spec:
                 bus: virtio
               bootOrder: 1
             - name: seed
+              disk:
+                bus: virtio
+            - name: config
+              disk:
+                bus: virtio
+            - name: env
               disk:
                 bus: virtio
           interfaces:
@@ -73,3 +79,11 @@ spec:
           cloudInitNoCloud:
             secretRef:
               name: t3-code-vm-cloud-init
+        - name: config
+          configMap:
+            name: t3-code-vm-config
+            volumeLabel: t3config
+        - name: env
+          secret:
+            secretName: t3-code-vm-env
+            volumeLabel: t3secret

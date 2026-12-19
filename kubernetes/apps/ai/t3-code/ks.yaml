@@ -132,6 +132,9 @@ spec:
     substitute:
       APP: *app
       KOPIUR_PVC: t3-code-vm-disk
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
   prune: true
   retryInterval: 2m
   sourceRef:

@@ -20,6 +20,16 @@ spec:
       ports:
         - protocol: TCP
           port: 22
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: internal
+      ports:
+        - protocol: TCP
+          port: 3773
   egress:
     - to:
         - namespaceSelector:
@@ -47,3 +57,21 @@ spec:
           port: 80
         - protocol: TCP
           port: 443
+    # Internal apps through the gateway. Cilium matches the Envoy pod and its container port.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: internal
+      ports:
+        - protocol: TCP
+          port: 10443
+    # TrueNAS, for the ai-vids share.
+    - to:
+        - ipBlock:
+            cidr: 10.0.30.243/32
+      ports:
+        - protocol: TCP
+          port: 2049

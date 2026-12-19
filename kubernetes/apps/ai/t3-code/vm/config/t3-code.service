@@ -1,0 +1,23 @@
+[Unit]
+Description=T3 Code server
+Wants=network-online.target
+After=network-online.target
+# Present while state is being copied in.
+ConditionPathExists=!/home/t3/.t3-migration
+
+[Service]
+Type=exec
+User=t3
+Group=t3
+UMask=0077
+WorkingDirectory=/home/t3/projects
+EnvironmentFile=/etc/t3config/env
+EnvironmentFile=/etc/t3secret/env
+NoNewPrivileges=yes
+# Reports to the console without keeping T3 down.
+ExecStartPre=-/bin/sh /etc/t3config/check-sandbox.sh
+ExecStart=/bin/sh /etc/t3config/start.sh
+StandardOutput=journal+console
+StandardError=inherit
+Restart=on-failure
+RestartSec=10
