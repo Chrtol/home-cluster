@@ -7,7 +7,6 @@ components:
 resources:
   - ./operator/ks.yaml
   - ./runtime/ks.yaml
-  - ./manager/ks.yaml
 patches:
   - target:
       kind: Namespace

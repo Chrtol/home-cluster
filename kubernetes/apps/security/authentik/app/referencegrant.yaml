@@ -38,12 +38,6 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       namespace: kguardian
-    - group: gateway.envoyproxy.io
-      kind: SecurityPolicy
-      namespace: kubevirt
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
-      namespace: kubevirt
   to:
     - group: ''
       kind: Service
