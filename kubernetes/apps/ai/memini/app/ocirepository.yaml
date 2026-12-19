@@ -17,6 +17,6 @@ spec:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: v0.7.42
-    digest: sha256:2fac1ce0c842dbc38e9a72e609a74e895529c827e005f5e955d0f0e72aaaa29a
+    tag: v0.7.47
+    digest: sha256:e81dca54f2997d8dab6e6dace034e3c8bab935722e787f06821e05fd6d3764ad
   url: oci://registry.erwanleboucher.dev/eleboucher/charts/memini
