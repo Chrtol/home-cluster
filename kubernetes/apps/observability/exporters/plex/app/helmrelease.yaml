@@ -28,7 +28,7 @@ spec:
           app:
             image:
               repository: ghcr.io/cplieger/plex-exporter
-              tag: v5.1.2@sha256:688f82e4a38c508849b1d9522c11385c8307e039dec9aa126cfd248b603b2e16
+              tag: v5.1.5@sha256:f670b35e27f3f838a470203eb56ef5b227e1600e68caf4efad0a455330e20dc8
             env:
               TZ: ${SECRET_TIMEZONE}
               PLEX_URL: http://plex.media.svc.cluster.local:32400
