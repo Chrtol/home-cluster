@@ -52,3 +52,53 @@ spec:
     substituteFrom:
       - name: cluster-secrets
         kind: Secret
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app norish-mcp
+  namespace: &namespace default
+spec:
+  targetNamespace: *namespace
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  dependsOn:
+    - name: authentik
+      namespace: security
+    - name: norish
+      namespace: default
+  components:
+    - ../../../../components/oidc-application
+    - ../../../../components/route-timeout
+  path: ./kubernetes/apps/default/norish/mcp
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  wait: false
+  interval: 1h
+  retryInterval: 2m
+  timeout: 5m
+  postBuild:
+    substitute:
+      APP: *app
+      GROUP: "Default"
+      SUBDOMAIN: norish-mcp
+      DISPLAY_NAME: "Norish MCP"
+      DESCRIPTION: "Recipes, meal plans and shopping lists via MCP"
+      # Unused: the only OAuth callback is Claude's, below.
+      REDIRECT_PATH: "/auth/callback"
+      OIDC_CLIENT_SUBDOMAIN: claude
+      OIDC_CLIENT_DOMAIN: ai
+      OIDC_CLIENT_PATH: /api/mcp/auth_callback
+      # Pinned because securitypolicy.yaml needs the token audience as a literal.
+      OIDC_CLIENT_ID: *app
+      OIDC_EXTRA_SCOPE: offline_access
+      OIDC_TOKEN_DURATION: "hours=12"
+      OIDC_SECRET_NAMESPACE: default
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret

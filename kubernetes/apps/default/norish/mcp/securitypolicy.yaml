@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/gateway.envoyproxy.io/securitypolicy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: norish-mcp
+spec:
+  # Without this, a route policy replaces the gateway's CrowdSec policy.
+  mergeType: StrategicMerge
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: norish-mcp
+  jwt:
+    providers:
+      - name: authentik
+        issuer: https://sso.${SECRET_DOMAIN}/application/o/norish-mcp/
+        # The client ID. Keeps out tokens issued for other Authentik apps.
+        audiences: ["norish-mcp"]
+        remoteJWKS:
+          uri: https://sso.${SECRET_DOMAIN}/application/o/norish-mcp/jwks/
