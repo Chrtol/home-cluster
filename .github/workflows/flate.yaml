@@ -98,11 +98,28 @@ jobs:
             --api-versions gateway.networking.k8s.io/v1,gateway.networking.k8s.io/v1/HTTPRoute,gateway.networking.k8s.io/v1/GRPCRoute \
             > rendered.yaml
 
+      # The cluster schema publisher cannot see these CRDs before the first install.
+      - name: Extract schemas from the pinned KubeVirt release
+        run: |
+          cd "$RUNNER_TEMP"
+          mkdir -p schemas/kubevirt.io
+          base=https://raw.githubusercontent.com/kubevirt/kubevirt/v1.10.0
+          curl -fsSL --retry 3 "$base/pkg/virt-operator/resource/generate/components/validations_generated.go" -o validations.go
+          echo 'bd78f9560629adeb0a4d4d8e8e4830fefc16fb6f62b2de7f109ef151cde07368  validations.go' | sha256sum -c -
+          for kind in kubevirt virtualmachine; do
+            awk -v kind="$kind" '
+              $1 == "\"" kind "\":" { emit=1; sub(/^.*`/, "") }
+              /^`,/ { emit=0 }
+              emit
+            ' validations.go | yq -e -o=json '.openAPIV3Schema' > "schemas/kubevirt.io/${kind}_v1.json"
+          done
+
       # Core types are published under core/, but kubeconform passes "v1" as
       # their group.
       - name: Run kubeconform
         run: |
           kubeconform -strict -summary -output text \
+            -schema-location "$RUNNER_TEMP/schemas/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json" \
             -schema-location 'https://chrtol-schemas.pages.dev/{{if eq .Group "v1"}}core{{else}}{{.Group}}{{end}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
             rendered.yaml
 

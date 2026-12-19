@@ -1,0 +1,38 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: virt-operator
+  namespace: kubevirt
+spec:
+  template:
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: [lenovo1, dell1]
+      containers:
+        - name: virt-operator
+          # Keep KUBEVIRT_VERSION from the release manifest for digest-only references.
+          image: &operator quay.io/kubevirt/virt-operator@sha256:37c1287ad094eed25c4c6cc78744c06dd9bf340f7301eb0d26bdf3c4c230b738
+          env:
+            - name: VIRT_OPERATOR_IMAGE
+              value: *operator
+            - name: VIRT_API_IMAGE
+              value: quay.io/kubevirt/virt-api@sha256:876171a8625f7f20c337aba14d4ee4275923d612674c776fa25db5bf75901d5b
+            - name: VIRT_CONTROLLER_IMAGE
+              value: quay.io/kubevirt/virt-controller@sha256:a3e588b9b88662153c29bc0c32f429b871880ff2a1aef6c01d83e69fc3d584ab
+            - name: VIRT_HANDLER_IMAGE
+              value: quay.io/kubevirt/virt-handler@sha256:1cc169b352ea09ad25824f633b955b2692a5a284c15e9689bf393992b1c6d199
+            - name: VIRT_LAUNCHER_IMAGE
+              value: quay.io/kubevirt/virt-launcher@sha256:e8ac130526a7ca76c93127cbe005e0c9d155361dfe3a16eaf8d3bb6fc8d659d1
+            - name: VIRT_EXPORTPROXY_IMAGE
+              value: quay.io/kubevirt/virt-exportproxy@sha256:ae0b9039f376cbb90445f20877a1a449b9dc5ffa7deeed3184a22e671e9c7fb2
+            - name: VIRT_EXPORTSERVER_IMAGE
+              value: quay.io/kubevirt/virt-exportserver@sha256:394de63c4abc2c1ad894e6c9dce4685918aa0e7f1575242b2727750a9a395a6a
+            - name: VIRT_SYNCHRONIZATIONCONTROLLER_IMAGE
+              value: quay.io/kubevirt/virt-synchronization-controller@sha256:db90aa35f2e056c1a39b7da7e42562dfa56e0661d3d131cf45460f9d32c33ed9

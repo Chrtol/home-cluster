@@ -1,0 +1,25 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  # Unmodified kubevirt/kubevirt v1.10.0 release asset, including the CRD and RBAC.
+  # SHA-256 ad36ebf8aab206c538e1746e9ac295cb7ac473489dc27b99a6225a17915e9bf2
+  - ./kubevirt-operator.yaml
+patches:
+  # cluster-apps owns the namespace and its Pod Security labels.
+  - patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: kubevirt
+  - path: ./deployment-patch.yaml
+  - target:
+      kind: CustomResourceDefinition
+    patch: |-
+      apiVersion: apiextensions.k8s.io/v1
+      kind: CustomResourceDefinition
+      metadata:
+        name: kubevirts.kubevirt.io
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled

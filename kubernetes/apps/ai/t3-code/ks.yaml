@@ -77,3 +77,31 @@ spec:
     namespace: flux-system
   targetNamespace: *namespace
   timeout: 5m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: t3-code-vm
+  namespace: ai
+spec:
+  dependsOn:
+    - name: kubevirt
+      namespace: kubevirt
+  interval: 1h
+  path: ./kubernetes/apps/ai/t3-code/vm
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: ai
+  timeout: 15m
+  wait: true
+  healthCheckExprs:
+    - apiVersion: kubevirt.io/v1
+      kind: VirtualMachine
+      current: >-
+        has(status) && has(status.printableStatus) &&
+        (spec.runStrategy == 'Halted' ? status.printableStatus == 'Stopped' :
+        has(status.ready) && status.ready)

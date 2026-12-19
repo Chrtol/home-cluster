@@ -1,0 +1,27 @@
+---
+apiVersion: kubevirt.io/v1
+kind: KubeVirt
+metadata:
+  name: kubevirt
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  uninstallStrategy: BlockUninstallIfWorkloadsExist
+  configuration:
+    developerConfiguration:
+      useEmulation: false
+  # Keep the upstream two-replica defaults and automatic API scaling.
+  infra:
+    nodePlacement:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: [lenovo1, dell1]
+  workloads:
+    nodePlacement:
+      nodeSelector:
+        kubernetes.io/hostname: lenovo2

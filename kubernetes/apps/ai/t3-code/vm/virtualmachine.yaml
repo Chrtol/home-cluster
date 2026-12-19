@@ -1,0 +1,61 @@
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: t3-code-vm
+spec:
+  # Switch to Always in Git after checking lenovo2 devices and post-install headroom.
+  # Replacing this pilot instance discards its disk and all guest state.
+  runStrategy: Halted
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: t3-code-vm
+        app.kubernetes.io/name: t3-code-vm
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: lenovo2
+      terminationGracePeriodSeconds: 60
+      domain:
+        cpu:
+          cores: 2
+        memory:
+          guest: 2Gi
+        resources:
+          requests:
+            cpu: 500m
+            memory: 2Gi
+        devices:
+          disks:
+            - name: root
+              disk:
+                bus: virtio
+              bootOrder: 1
+            - name: seed
+              disk:
+                bus: virtio
+          interfaces:
+            - name: default
+              masquerade: {}
+              ports:
+                - name: http
+                  port: 3773
+                  protocol: TCP
+      networks:
+        - name: default
+          pod: {}
+      readinessProbe:
+        httpGet:
+          path: /api/auth/session
+          port: 3773
+        initialDelaySeconds: 30
+        periodSeconds: 10
+        timeoutSeconds: 3
+      volumes:
+        - name: root
+          containerDisk:
+            image: quay.io/containerdisks/debian:13-20261217-2695@sha256:8a135564238310fe5f8a649b7f02785ccc3d711aeb822246d8393526e8cb9024
+        - name: seed
+          cloudInitNoCloud:
+            secretRef:
+              name: t3-code-vm-cloud-init
