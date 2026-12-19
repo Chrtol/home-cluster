@@ -52,18 +52,9 @@ hubble:
       annotations:
         grafana_folder: Cilium
   relay:
-    enabled: true
-    rollOutPods: true
-    priorityClassName: control-plane-priority
-    prometheus:
-      serviceMonitor:
-        enabled: true
+    enabled: false
   ui:
-    enabled: true
-    rollOutPods: true
-    priorityClassName: control-plane-priority
-    ingress:
-      enabled: false
+    enabled: false
 ipam:
   mode: kubernetes
 ipv4NativeRoutingCIDR: "10.42.0.0/16"

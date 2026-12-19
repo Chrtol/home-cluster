@@ -6,7 +6,6 @@ resources:
   - ./helmrelease.yaml
   - ./hubble-ca.yaml
   - ./networks.yaml
-  - ./httproute.yaml
 configMapGenerator:
   - name: cilium-values
     files:

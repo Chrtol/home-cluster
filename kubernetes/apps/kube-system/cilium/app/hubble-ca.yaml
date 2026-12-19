@@ -13,7 +13,7 @@ metadata:
 spec:
   selfSigned: {}
 ---
-# Long-lived CA that signs the Hubble server/relay mTLS certs.
+# Long-lived CA that signs the Hubble server certificate.
 # cert-manager auto-renews this well before expiry (renewBefore), which is
 # what prevents the 1-year silent-expiry stall that method=helm caused.
 apiVersion: cert-manager.io/v1
@@ -35,9 +35,8 @@ spec:
     kind: Issuer
     group: cert-manager.io
 ---
-# CA-type Issuer that Cilium's certmanager method references to mint & rotate
-# hubble-server-certs / hubble-relay-client-certs. Namespaced to kube-system so
-# secretName resolves in-namespace (see note above).
+# Cilium uses this Issuer to mint and rotate hubble-server-certs.
+# It resolves the CA secret in kube-system (see note above).
 apiVersion: cert-manager.io/v1
 kind: Issuer
 metadata:
