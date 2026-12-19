@@ -1,0 +1,91 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+# Use with a dedicated ceph-rbd Filesystem claim named APP. VM_ROOT_IMAGE
+# supplies /disk/disk.img in qcow2 format via a read-only OCI image volume.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app ${APP}
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  interval: 1h
+  timeout: 10m
+  maxHistory: 2
+  install:
+    disableWaitForJobs: false
+    remediation:
+      retries: 3
+  upgrade:
+    disableWaitForJobs: false
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      seed:
+        type: job
+        job:
+          backoffLimit: 2
+          activeDeadlineSeconds: 540
+        pod:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            # KubeVirt expects a raw disk.img owned by QEMU.
+            runAsUser: 107
+            runAsGroup: 107
+            fsGroup: 107
+            seccompProfile:
+              type: RuntimeDefault
+        containers:
+          app:
+            image:
+              repository: quay.io/kubevirt/virt-launcher
+              tag: v1.10.0@sha256:e8ac130526a7ca76c93127cbe005e0c9d155361dfe3a16eaf8d3bb6fc8d659d1
+            command: ["/usr/bin/sh", "-ec"]
+            args:
+              - |
+                cd /target
+                if [ -e disk.img ]; then
+                  test -f disk.img && test -s disk.img && test -O disk.img || exit 1
+                  echo "Keeping existing VM disk"
+                  exit 0
+                fi
+                # Leave filesystem headroom. Cloud-init grows the guest partition on first boot.
+                set -- $(stat -f -c '%a %S' .)
+                size=$(( $1 * $2 / 1048576 * 98 / 100 ))
+                tmp=$(mktemp .disk.img.XXXXXXXX)
+                trap 'rm -f "$tmp"' EXIT
+                qemu-img convert -f qcow2 -O raw /source/disk/disk.img "$tmp"
+                qemu-img resize -f raw "$tmp" "$size"M
+                chmod 0660 "$tmp"
+                sync "$tmp"
+                # Publish only a complete image. A concurrent retry cannot replace disk.img.
+                ln -T "$tmp" disk.img
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 100m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+    persistence:
+      source:
+        type: image
+        image: "${VM_ROOT_IMAGE}"
+        pullPolicy: IfNotPresent
+        globalMounts:
+          - path: /source
+            readOnly: true
+      target:
+        existingClaim: *app
+        globalMounts:
+          - path: /target

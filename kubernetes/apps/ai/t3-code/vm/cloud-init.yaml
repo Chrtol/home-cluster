@@ -77,7 +77,7 @@ write_files:
     permissions: "0644"
     content: |
       [Unit]
-      Description=T3 Code disposable sandbox pilot
+      Description=T3 Code sandbox pilot
       After=network-online.target
       Wants=network-online.target
 

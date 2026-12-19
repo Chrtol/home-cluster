@@ -78,30 +78,75 @@ spec:
   targetNamespace: *namespace
   timeout: 5m
 ---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: t3-code-vm
-  namespace: ai
+  name: &app t3-code-vm-disk
+  namespace: &namespace ai
 spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
   dependsOn:
-    - name: kubevirt
-      namespace: kubevirt
+    - name: ceph-csi-rbd
+      namespace: ceph-csi-rbd
   interval: 1h
-  path: ./kubernetes/apps/ai/t3-code/vm
+  path: ./kubernetes/apps/ai/t3-code/vm/disk
+  postBuild:
+    substitute:
+      APP: *app
+      CEPH_RBD_CAPACITY: 32Gi
+      VM_ROOT_IMAGE: quay.io/containerdisks/debian:13-20261217-2695@sha256:8a135564238310fe5f8a649b7f02785ccc3d711aeb822246d8393526e8cb9024
   prune: true
   retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-  targetNamespace: ai
+  targetNamespace: *namespace
+  timeout: 15m
+  wait: true
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app t3-code-vm
+  namespace: &namespace ai
+spec:
+  components:
+    - ../../../../components/kopiur
+  dependsOn:
+    - name: kubevirt
+      namespace: kubevirt
+    - name: t3-code-vm-disk
+    - name: kopiur-repository
+      namespace: kopiur-system
+    - name: nas
+  interval: 1h
+  path: ./kubernetes/apps/ai/t3-code/vm
+  postBuild:
+    substitute:
+      APP: *app
+      KOPIUR_PVC: t3-code-vm-disk
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: *namespace
   timeout: 15m
   wait: true
   healthCheckExprs:
+    # The current VMI can still report Ready while a new root waits for a restart.
     - apiVersion: kubevirt.io/v1
       kind: VirtualMachine
       current: >-
         spec.runStrategy == 'Halted'
           ? has(status.printableStatus) && status.printableStatus == 'Stopped'
-          : has(status.ready) && status.ready
+          : has(status.ready) && status.ready &&
+            has(status.observedGeneration) && status.observedGeneration == metadata.generation &&
+            has(status.conditions) &&
+            !status.conditions.exists(c, c.type == 'RestartRequired' && c.status == 'True')

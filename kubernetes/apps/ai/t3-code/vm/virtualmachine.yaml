@@ -4,7 +4,6 @@ kind: VirtualMachine
 metadata:
   name: t3-code-vm
 spec:
-  # Halting or replacing this pilot instance discards its disk and all guest state.
   runStrategy: Always
   template:
     metadata:
@@ -52,8 +51,8 @@ spec:
         timeoutSeconds: 3
       volumes:
         - name: root
-          containerDisk:
-            image: quay.io/containerdisks/debian:13-20261217-2695@sha256:8a135564238310fe5f8a649b7f02785ccc3d711aeb822246d8393526e8cb9024
+          persistentVolumeClaim:
+            claimName: t3-code-vm-disk
         - name: seed
           cloudInitNoCloud:
             secretRef:
