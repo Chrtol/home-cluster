@@ -57,7 +57,8 @@ spec:
                 cpu: 15m
                 memory: 145M
               limits:
-                memory: 191M
+                # Allow for the 64 MiB Argon2 allocation during each login.
+                memory: 384Mi
     defaultPodOptions:
       securityContext:
         runAsNonRoot: true
