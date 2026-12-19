@@ -7,9 +7,19 @@ spec:
   podSelector:
     matchLabels:
       app.kubernetes.io/instance: t3-code-vm
-  # Local port-forward only. No gateway, NAS or production peers during the probe.
   policyTypes: [Ingress, Egress]
-  ingress: []
+  # virtctl ssh opens its TCP connection from a virt-api pod.
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kubevirt
+          podSelector:
+            matchLabels:
+              kubevirt.io: virt-api
+      ports:
+        - protocol: TCP
+          port: 22
   egress:
     - to:
         - namespaceSelector:
