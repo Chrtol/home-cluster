@@ -207,14 +207,6 @@ Complete media automation stack providing content acquisition, management, and s
   - Cross-device synchronization
   - Metadata management
 
-### 📖 Audiobookrequest
-- **Purpose**: Audiobook request management
-- **Features**:
-  - Request interface for audiobooks
-  - Integration with acquisition tools
-  - User notifications
-  - Library management
-
 ### 📚 LazyLibrarian
 - **Purpose**: Book management and automation
 - **Features**:
