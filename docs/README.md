@@ -51,7 +51,7 @@ This is a production-ready Kubernetes home cluster running on **Talos Linux** wi
 
 - **GitOps**: All configuration managed via Git with Flux CD
 - **High Availability**: Multi-node control plane with automatic failover
-- **Smart Alerting**: N8N-powered intelligent notification routing with context-aware decisions
+- **Alerting** uses Alertmanager and Chaski to deliver Discord and Pushover notifications.
 - **Automated Backups**: VolSync + CloudNative-PG for comprehensive backup strategy
 - **External Access**: Cloudflare tunnels for secure external access
 - **Monitoring**: Complete observability stack with Prometheus, Grafana, and Gatus
@@ -65,7 +65,7 @@ This is a production-ready Kubernetes home cluster running on **Talos Linux** wi
 
 ## Recent Changes
 
-- **Smart Alert Routing**: Deployed N8N-powered intelligent notification system integrating Alertmanager, Gatus, Discord, and Pushover with context-aware routing
+- Moved notification delivery to Chaski and configured a separate VPS watchdog for monitoring outages.
 - **Storage Migration**: Migrated to TrueNAS RAIDZ1 with 36TB capacity and NVMe L2ARC cache
 - **Backup Implementation**: Deployed VolSync for application backups and CloudNative-PG for database backups
 - **Monitoring Enhancement**: Complete observability with multi-source alert routing and daily analytics
