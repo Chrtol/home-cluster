@@ -18,6 +18,17 @@ spec:
       publicUrl: https://{{ .Release.Name }}.${SECRET_DOMAIN}
       mcp: true
       verifyImages: true
+      # Renovate's Aqua CLI updates only change .mise.toml.
+      prFilterExpr: >-
+        !pr.headRef.startsWith("renovate/aqua-") &&
+        !pr.headRef.startsWith("renovate/major-aqua-")
+      # Startup queues every open PR. Four concurrent diffs saturated a six-core
+      # controller. Limit both PRs in flight and parallel work within each diff.
+      maxDiffConcurrency: 1
+      renderConcurrency: "2"
+      extraEnv:
+        - name: GOMAXPROCS
+          value: "2"
     secret:
       existingSecret: konflate-webhook-token-secret
     # Chart HTTPRoute disabled: routing is owned by the two hand-written routes
