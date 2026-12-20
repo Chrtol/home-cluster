@@ -6,4 +6,4 @@ GIT_TERMINAL_PROMPT=0
 GH_PROMPT_DISABLED=1
 GH_NO_UPDATE_NOTIFIER=1
 TZ=${SECRET_TIMEZONE}
-T3CODE_HOST_ID=home-cluster-ai-t3-code-vm-pilot
+T3CODE_HOST_ID=home-cluster-ai-t3-code-vm

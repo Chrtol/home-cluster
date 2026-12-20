@@ -12,7 +12,6 @@ spec:
   components:
     - ../../../../components/ceph-rbd
     - ../../../../components/kopiur
-    - ../../../../components/route-timeout
   dependsOn:
     - name: ceph-csi-rbd
       namespace: ceph-csi-rbd
@@ -30,7 +29,6 @@ spec:
       APP: *app
       CEPH_RBD_ACCESSMODES: ReadWriteOncePod
       CEPH_RBD_CAPACITY: 20Gi
-      ROUTE_TIMEOUT_REQUEST: "0s"
     substituteFrom:
       - name: cluster-secrets
         kind: Secret
@@ -117,6 +115,7 @@ metadata:
 spec:
   components:
     - ../../../../components/kopiur
+    - ../../../../components/route-timeout
   dependsOn:
     - name: kubevirt
       namespace: kubevirt
@@ -132,6 +131,7 @@ spec:
     substitute:
       APP: *app
       KOPIUR_PVC: t3-code-vm-disk
+      ROUTE_TIMEOUT_REQUEST: "0s"
     substituteFrom:
       - name: cluster-secrets
         kind: Secret

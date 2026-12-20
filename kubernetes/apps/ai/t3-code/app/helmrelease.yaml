@@ -23,7 +23,8 @@ spec:
       t3-code:
         annotations:
           reloader.stakater.com/auto: "true"
-        replicas: 1
+        # Replaced by the VM on 2026-12-20. Kept for its volumes until 2026-12-27.
+        replicas: 0
         strategy: Recreate
         pod:
           automountServiceAccountToken: false
@@ -85,18 +86,6 @@ spec:
         ports:
           http:
             port: *httpPort
-
-    route:
-      internal:
-        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
-        parentRefs:
-          - name: internal
-            namespace: network
-            sectionName: https
-        rules:
-          - backendRefs:
-              - identifier: app
-                port: *httpPort
 
     persistence:
       home:

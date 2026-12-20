@@ -5,6 +5,7 @@ resources:
   - ./externalsecret.yaml
   - ./virtualmachine.yaml
   - ./service.yaml
+  - ./httproute.yaml
   - ./networkpolicy.yaml
 # The guest reads this as a disk at boot. Restart the VM to apply a change.
 configMapGenerator:
