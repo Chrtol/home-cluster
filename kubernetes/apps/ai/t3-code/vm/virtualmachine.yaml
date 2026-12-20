@@ -26,7 +26,7 @@ spec:
         # KubeVirt uses this UUID as the NoCloud instance ID. Change it only when
         # cloud-init.yaml changes and must run again on the existing disk.
         firmware:
-          uuid: cb701396-779a-4251-9ea6-36215368c414
+          uuid: 408ee3f4-7cfc-4690-9551-03f922e7d6ab
         cpu:
           cores: 2
         memory:
@@ -53,6 +53,9 @@ spec:
           interfaces:
             - name: default
               masquerade: {}
+              # cloud-init ties the network setup on the disk to this address.
+              # Left unset, it changes on every start and the guest gets no IP.
+              macAddress: 52:54:00:3c:a7:10
               ports:
                 # virtctl tunnels through the API. Leave SSH off the Service.
                 - name: ssh
