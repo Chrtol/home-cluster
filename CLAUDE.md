@@ -46,7 +46,7 @@ This is a Kubernetes home cluster deployment based on the onedr0p/cluster-templa
 
 - Big output never goes straight into the conversation: `kubectl get -o yaml/json`, `kubectl logs`,
   `flux build ks`, `kustomize build`, `helm template`, `talosctl logs/dmesg`, recursive greps over
-  `kubernetes/`, and long files go through context-mode (`ctx_batch_execute`, `ctx_execute`,
+  `kubernetes/`, and long files go through context-mode (`ctx_batch`, `ctx_execute`,
   `ctx_search`) and print only the answer. Narrow flux-operator MCP calls with `fields`, `grep`, `since`.
   A Bash hook (`.claude/hooks/ctx-guard.sh`) refuses the usual offenders. A refusal means switch to
   context-mode, never work around it (no wrapper scripts). A `CTX_OK=1` prefix asks the owner; it is

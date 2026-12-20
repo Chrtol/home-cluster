@@ -8,7 +8,7 @@ cmd=$(jq -r '.tool_input.command // ""')
 deny() {
   jq -n --arg r "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse",
     permissionDecision: "deny",
-    permissionDecisionReason: ($r + " Switch to context-mode, do not work around this. If the ctx tools are not loaded yet, load them first with ToolSearch query \"select:mcp__plugin_context-mode_context-mode__ctx_batch_execute,mcp__plugin_context-mode_context-mode__ctx_execute,mcp__plugin_context-mode_context-mode__ctx_execute_file,mcp__plugin_context-mode_context-mode__ctx_search\". Then run the command via ctx_execute (language: shell) or ctx_batch_execute and print only what you need.")}}'
+    permissionDecisionReason: ($r + " Switch to context-mode, do not work around this. If the ctx tools are not loaded yet, load them first with ToolSearch query \"select:mcp__plugin_context-mode_context-mode__ctx_batch,mcp__plugin_context-mode_context-mode__ctx_execute,mcp__plugin_context-mode_context-mode__ctx_search\". Then run the command via ctx_execute (language: shell) or ctx_batch and print only what you need.")}}'
   exit 0
 }
 
