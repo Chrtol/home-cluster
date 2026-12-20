@@ -26,7 +26,7 @@ spec:
         # KubeVirt uses this UUID as the NoCloud instance ID. Change it only when
         # cloud-init.yaml changes and must run again on the existing disk.
         firmware:
-          uuid: 3eb17c08-ad0c-4591-a362-0e3a0b8b907a
+          uuid: cb701396-779a-4251-9ea6-36215368c414
         cpu:
           cores: 2
         memory:

@@ -1,0 +1,10 @@
+[Unit]
+Description=ai NAS share
+
+[Mount]
+# NFS is refused here: cluster NAT moves the source port above 1023.
+What=//nas.${SECRET_DOMAIN}/ai
+Where=/mnt/z/ai
+Type=cifs
+Options=credentials=/etc/t3secret/smb,vers=3.1.1,uid=1000,gid=1000,file_mode=0664,dir_mode=0775,iocharset=utf8,noatime,nosuid,nodev,_netdev
+TimeoutSec=30

@@ -68,10 +68,10 @@ spec:
       ports:
         - protocol: TCP
           port: 10443
-    # TrueNAS, for the ai-vids share.
+    # TrueNAS SMB, for the ai share.
     - to:
         - ipBlock:
             cidr: 10.0.30.243/32
       ports:
         - protocol: TCP
-          port: 2049
+          port: 445

@@ -1,0 +1,5 @@
+[Unit]
+Description=Automount the ai NAS share
+
+[Automount]
+Where=/mnt/z/ai

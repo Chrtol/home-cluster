@@ -107,10 +107,13 @@ spec:
         existingClaim: t3-code-codex
         globalMounts:
           - path: /home/t3/.codex
-      ai-vids:
-        existingClaim: nas-ai-vids
+      ai:
+        existingClaim: nas-ai
         globalMounts:
+          - path: /mnt/z/ai
+          # The ai-vids project still uses the path from before the folder moved into ai.
           - path: /mnt/z/ai-vids
+            subPath: ai-vids
       config:
         type: configMap
         name: t3-code-codex

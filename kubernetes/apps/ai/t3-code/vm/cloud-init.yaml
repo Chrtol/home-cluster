@@ -12,10 +12,10 @@ users:
 package_update: true
 packages:
   - ca-certificates
+  - cifs-utils
   - curl
   - git
   - libstdc++6
-  - nfs-common
   - openssh-client
   - procps
   - python3
@@ -58,8 +58,5 @@ write_files:
       WantedBy=multi-user.target
 runcmd:
   - [systemctl, start, qemu-guest-agent.service]
-  # Remove the pilot's units from the existing disk.
-  - "systemctl disable --now t3-pilot.service || true"
-  - [rm, -f, /etc/systemd/system/t3-pilot.service, /usr/local/sbin/install-t3-pilot, /usr/local/bin/check-t3-sandbox]
   - [systemctl, daemon-reload]
   - [systemctl, enable, --now, t3-boot.service]

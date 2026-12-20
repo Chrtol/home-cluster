@@ -10,7 +10,8 @@ resources:
 configMapGenerator:
   - name: t3-code-vm-config
     files:
-      - ./config/ai-vids.service
+      - ./config/ai.automount
+      - ./config/ai.mount
       - ./config/boot.sh
       - ./config/check-sandbox.sh
       - ./config/codex.toml

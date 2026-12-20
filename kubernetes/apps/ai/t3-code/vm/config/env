@@ -7,4 +7,3 @@ GH_PROMPT_DISABLED=1
 GH_NO_UPDATE_NOTIFIER=1
 TZ=${SECRET_TIMEZONE}
 T3CODE_HOST_ID=home-cluster-ai-t3-code-vm-pilot
-NAS_AI_VIDS=nas.${SECRET_DOMAIN}:/mnt/truenas/cf-nas/ai-vids
