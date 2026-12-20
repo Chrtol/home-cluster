@@ -200,3 +200,50 @@ spec:
           for: 1h
           labels:
             severity: warning
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: client-certificates.rules
+spec:
+  groups:
+    - name: client-certificates.rules
+      rules:
+        # Replaces the built-in KubeClientCertificateExpiration, disabled in the
+        # HelmRelease. KubeVirt heartbeats make Talos update the nodes with a
+        # certificate it mints for 10 minutes, and the built-in paged on those. So
+        # certificates with under 30 minutes left are ignored; one that is really
+        # running out is seen during the hours before that. le="0" is already expired.
+        - alert: KubeClientCertificateNearExpiry
+          annotations:
+            summary: A Kubernetes API client certificate is close to expiring.
+            description: >-
+              A client authenticated to the API server on {{ $labels.instance }} in the
+              last hour with a certificate that expires within 7 days. The API server
+              audit log shows which client it is.
+          expr: |
+            (
+              sum by (job, instance) (increase(apiserver_client_certificate_expiration_seconds_bucket{job="apiserver", le=~"604800([.]0)?"}[1h]))
+                -
+              sum by (job, instance) (increase(apiserver_client_certificate_expiration_seconds_bucket{job="apiserver", le=~"1800([.]0)?"}[1h]))
+            ) > 0
+          labels:
+            severity: warning
+        - alert: KubeClientCertificateNearExpiry
+          annotations:
+            summary: A Kubernetes API client certificate is close to expiring.
+            description: >-
+              A client authenticated to the API server on {{ $labels.instance }} in the
+              last hour with a certificate that expires within 24 hours or already has. The API server
+              audit log shows which client it is.
+          expr: |
+            (
+              sum by (job, instance) (increase(apiserver_client_certificate_expiration_seconds_bucket{job="apiserver", le=~"86400([.]0)?"}[1h]))
+                -
+              sum by (job, instance) (increase(apiserver_client_certificate_expiration_seconds_bucket{job="apiserver", le=~"1800([.]0)?"}[1h]))
+                +
+              sum by (job, instance) (increase(apiserver_client_certificate_expiration_seconds_bucket{job="apiserver", le=~"0([.]0)?"}[1h]))
+            ) > 0
+          labels:
+            severity: critical
