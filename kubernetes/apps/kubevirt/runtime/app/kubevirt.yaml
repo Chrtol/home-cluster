@@ -11,7 +11,6 @@ spec:
     developerConfiguration:
       useEmulation: false
   infra:
-    # Automatic API sizing selects one replica when only lenovo2 runs guests.
     replicas: 2
     nodePlacement:
       affinity:
@@ -31,7 +30,3 @@ spec:
                   matchExpressions:
                     - key: pod-template-hash
                       operator: Exists
-  workloads:
-    nodePlacement:
-      nodeSelector:
-        kubernetes.io/hostname: lenovo2

@@ -4,6 +4,12 @@
 set -eu
 config=/etc/t3config
 
+# Debian keeps /tmp in memory, and agents put media files there.
+if [ "$(stat -f -c %T /tmp)" = tmpfs ]; then
+  install -d -m 1777 /var/lib/t3-tmp
+  mount --bind /var/lib/t3-tmp /tmp
+fi
+
 install -d -m 0755 /etc/mise /etc/codex
 install -m 0644 "$config/gitconfig" /etc/gitconfig
 install -m 0644 "$config/mise.toml" /etc/mise/config.toml

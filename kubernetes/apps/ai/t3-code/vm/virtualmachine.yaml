@@ -11,8 +11,16 @@ spec:
         app.kubernetes.io/instance: t3-code-vm
         app.kubernetes.io/name: t3-code-vm
     spec:
-      nodeSelector:
-        kubernetes.io/hostname: lenovo2
+      affinity:
+        nodeAffinity:
+          # Most free memory and CPU. The VM may start on another node.
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: [dell1]
       terminationGracePeriodSeconds: 60
       accessCredentials:
         - sshPublicKey:
@@ -30,11 +38,12 @@ spec:
         cpu:
           cores: 2
         memory:
-          guest: 3Gi
+          guest: 5Gi
         resources:
           requests:
             cpu: 500m
-            memory: 3Gi
+            # Below the guest size, or it does not fit on dell1.
+            memory: 4Gi
         devices:
           disks:
             - name: root
