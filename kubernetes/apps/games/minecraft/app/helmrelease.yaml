@@ -139,10 +139,10 @@ spec:
               # per player, so memory scales with concurrent players, not world size.
               # No CPU limit on purpose: throttling a game server's tick loop shows up
               # as rubber-banding, and the main tick is largely single-threaded.
-              # The 14-day peak was 452Mi. Keep capacity for more players.
+              # Highest 14-day peak seen is 452Mi. More players can burst up to the limit.
               requests:
                 cpu: 250m
-                memory: 768Mi
+                memory: 512Mi
               limits:
                 memory: 6Gi
           broadcast:

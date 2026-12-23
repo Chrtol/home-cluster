@@ -110,9 +110,8 @@ spec:
             resources:
               requests:
                 cpu: 225m
-                # Current release peaked at 1733Mi over the last week. Keep room
-                # for resident memory growth as the workers get busier.
-                memory: 2Gi
+                # 14d peak to 2026-12-23 was 1633Mi; an earlier week reached 1733Mi.
+                memory: 1792Mi
               limits:
                 # 14d peak working set was 2795Mi, only ~8% under the old 3Gi ceiling.
                 memory: 3584Mi

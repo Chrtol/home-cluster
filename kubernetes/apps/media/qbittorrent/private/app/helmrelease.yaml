@@ -165,7 +165,7 @@ spec:
               # page cache. Was 4Gi, which put the pod 113Mi over dell1's free memory.
               requests:
                 cpu: 200m
-                memory: 768Mi
+                memory: 448Mi
               limits:
                 memory: 6Gi
           # Watchdog for the gluetun PF stuck-at-0 bug (upstream #3178/#3257,
