@@ -26,6 +26,51 @@ spec:
     timeout: 10m
   #See https://github.com/ceph/ceph-csi/blob/devel/charts/ceph-csi-cephfs/values.yaml
   values:
+    nodeplugin:
+      # Also applied to the driver and liveness containers in the provisioner pods
+      plugin:
+        resources:
+          requests:
+            cpu: 5m
+            memory: 32Mi
+          limits:
+            memory: 512Mi
+      registrar:
+        resources:
+          requests:
+            cpu: 5m
+            memory: 16Mi
+          limits:
+            memory: 64Mi
+    provisioner:
+      provisioner:
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 256Mi
+      attacher:
+        resources:
+          requests:
+            cpu: 5m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+      resizer:
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+      snapshotter:
+        resources:
+          requests:
+            cpu: 5m
+            memory: 24Mi
+          limits:
+            memory: 128Mi
     csiConfig:
     - clusterID: "2ec73f92-a0c8-11eb-b84d-eb70282a4edf" #just a UUID
       monitors:

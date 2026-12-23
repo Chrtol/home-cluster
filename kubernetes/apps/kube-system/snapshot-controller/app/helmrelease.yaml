@@ -36,6 +36,12 @@ spec:
   values:
     controller:
       replicaCount: 2
+      resources:
+        requests:
+          cpu: 5m
+          memory: 32Mi
+        limits:
+          memory: 128Mi
       priorityClassName: control-plane-priority
       serviceMonitor:
         create: true

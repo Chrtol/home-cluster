@@ -32,7 +32,26 @@ spec:
     # repo reads the operator's own controller metrics; the instance exporter wins.
     metrics:
       enabled: false
+    resources:
+      requests:
+        cpu: 10m
+        memory: 256Mi
+      limits:
+        memory: 512Mi
+    certController:
+      resources:
+        requests:
+          cpu: 5m
+          memory: 192Mi
+        limits:
+          memory: 384Mi
     webhook:
+      resources:
+        requests:
+          cpu: 5m
+          memory: 32Mi
+        limits:
+          memory: 128Mi
       cert:
         certManager:
           enabled: false
