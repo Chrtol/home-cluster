@@ -33,7 +33,7 @@ spec:
               # Must match the cluster name in IPMaze exactly.
               IPMAZE_CLUSTER: Kubernetes
               # "true" logs the plan and writes nothing.
-              DRY_RUN: "true"
+              DRY_RUN: "false"
             envFrom:
               - secretRef:
                   name: ipmaze-sync-secret
