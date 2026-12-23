@@ -16,6 +16,8 @@ spec:
   values:
     crds:
       enabled: false
+    deployment:
+      priorityClassName: network-critical
     config:
       envoyGateway:
         provider:

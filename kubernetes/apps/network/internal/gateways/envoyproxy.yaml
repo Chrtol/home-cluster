@@ -24,6 +24,7 @@ spec:
               cpu: 50m
               memory: 128Mi
         pod:
+          priorityClassName: network-critical
           affinity:
             podAntiAffinity:
               preferredDuringSchedulingIgnoredDuringExecution:
