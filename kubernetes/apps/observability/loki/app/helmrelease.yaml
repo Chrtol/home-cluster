@@ -83,6 +83,7 @@ spec:
         searchNamespace: ALL
     singleBinary:
       replicas: 1
+      priorityClassName: control-plane-priority
       resources:
         requests:
           cpu: 25m

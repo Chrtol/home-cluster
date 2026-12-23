@@ -38,7 +38,9 @@ spec:
         memory: 256Mi
       limits:
         memory: 512Mi
+    priorityClassName: control-plane-priority
     certController:
+      priorityClassName: control-plane-priority
       resources:
         requests:
           cpu: 5m
@@ -46,6 +48,7 @@ spec:
         limits:
           memory: 384Mi
     webhook:
+      priorityClassName: control-plane-priority
       resources:
         requests:
           cpu: 5m

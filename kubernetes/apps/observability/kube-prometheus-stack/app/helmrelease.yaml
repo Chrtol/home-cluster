@@ -167,6 +167,7 @@ spec:
                   storage: 50Gi
     prometheus-node-exporter:
       fullnameOverride: node-exporter
+      priorityClassName: control-plane-priority
       resources:
         requests:
           cpu: 10m
@@ -184,6 +185,7 @@ spec:
               targetLabel: kubernetes_node
     kube-state-metrics:
       fullnameOverride: kube-state-metrics
+      priorityClassName: control-plane-priority
       resources:
         requests:
           cpu: 10m
