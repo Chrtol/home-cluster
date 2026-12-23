@@ -1,0 +1,41 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app radar
+  namespace: &namespace radar
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  interval: 1h
+  path: ./kubernetes/apps/radar/radar/app
+  dependsOn:
+    - name: authentik
+      namespace: security
+  components:
+    - ../../../../components/oidc-application
+  postBuild:
+    substitute:
+      APP: *app
+      GROUP: Infrastructure
+      SUBDOMAIN: *app
+      DISPLAY_NAME: Radar
+      DESCRIPTION: Kubernetes cluster manager
+      REDIRECT_PATH: /auth/callback
+      OIDC_SECRET_NAMESPACE: *namespace
+      # The chart takes the client ID only as a plain value, not from a Secret.
+      OIDC_CLIENT_ID: *app
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: *namespace
+  timeout: 5m
+  wait: false

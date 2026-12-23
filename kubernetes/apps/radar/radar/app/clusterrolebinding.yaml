@@ -1,0 +1,16 @@
+---
+# Radar acts as the signed-in user, so admins need Kubernetes rights of their own.
+# This is not what they get in Radar: every request must also pass the ceiling in
+# helmrelease.yaml (auth.impersonation), which the API server enforces.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: radar-authentik-admins
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: authentik Admins

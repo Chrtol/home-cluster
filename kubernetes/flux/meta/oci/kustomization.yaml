@@ -23,6 +23,7 @@ resources:
   - ./grafana-operator.yaml
   - ./intel-gpu-resource-driver.yaml
   - ./konflate.yaml
+  - ./radar.yaml
   - ./garage-operator.yaml
   - ./drm-exporter.yaml
   - ./gatus-sidecar.yaml

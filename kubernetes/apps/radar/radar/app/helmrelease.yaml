@@ -1,0 +1,80 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: radar
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: radar
+    namespace: flux-system
+  interval: 1h
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    auth:
+      mode: oidc
+      oidc:
+        issuerURL: https://sso.${SECRET_DOMAIN}/application/o/radar/
+        clientID: radar
+        existingSecret: radar-oidc-authentik-application
+        clientSecretKey: clientSecret
+        redirectURL: https://radar.${SECRET_DOMAIN}/auth/callback
+        # Radar refuses email usernames when the token says email_verified is false.
+        usernameClaim: preferred_username
+        # Authentik sends groups in the profile scope.
+        scopes: [openid, profile, email]
+        enablePKCE: true
+      impersonation:
+        mode: constrained
+        grants:
+          # Restart, scale, roll back, evict pods, trigger CronJobs, and reconcile or
+          # suspend Flux objects. Everywhere else is read-only. kube-system and
+          # flux-system are left out because changing a workload there amounts to
+          # cluster-admin.
+          apps:
+            allow: [operate]
+            namespaces:
+              - ai
+              - ai-jobs
+              - database
+              - default
+              - games
+              - media
+              - network
+              - observability
+              - security
+    rbac:
+      # With login on, Radar otherwise caches every Secret in the cluster.
+      secretAccess: none
+      traffic: false
+    disableExec: true
+    disableHelmWrite: true
+    mcp:
+      enabled: false
+    usageReporting:
+      enabled: false
+    hideCloudHints: true
+    traffic:
+      prometheusUrl: http://prometheus-operated.observability.svc.cluster.local:9090
+    httpRoute:
+      enabled: true
+      hostnames: ["radar.${SECRET_DOMAIN}"]
+      parentRefs:
+        - name: internal
+          namespace: network
+          sectionName: https
+    resources:
+      requests:
+        cpu: 200m
+        memory: 256Mi
+      limits:
+        cpu: null
+        memory: 1Gi
