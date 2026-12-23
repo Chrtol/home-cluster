@@ -15,6 +15,12 @@ spec:
   upgrade:
     crds: CreateReplace
   values:
+    resources:
+      requests:
+        cpu: 15m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
     dashboard:
       enabled: true
     serviceMonitor:

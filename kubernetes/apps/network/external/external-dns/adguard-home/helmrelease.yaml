@@ -49,6 +49,12 @@ spec:
             value: 0.0.0.0
         securityContext:
           readOnlyRootFilesystem: true
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
     interval: 1h
     triggerLoopOnEvent: true
     policy: sync
@@ -65,3 +71,9 @@ spec:
     podAnnotations:
       secret.reloader.stakater.com/reload: *secret
     logLevel: debug
+    resources:
+      requests:
+        cpu: 10m
+        memory: 80Mi
+      limits:
+        memory: 256Mi

@@ -32,6 +32,12 @@ spec:
     # reached the pod).
     podLabels:
       db.home.arpa/postgres: "true"
+    resources:
+      requests:
+        cpu: 50m
+        memory: 320Mi
+      limits:
+        memory: 1Gi
     admin:
       existingSecret: grafana-admin-secret
     # Grafana's SQLite DB lives on an emptyDir, so stars, playlists, annotations
@@ -277,6 +283,13 @@ spec:
           revision: 4
           datasource: Prometheus
     sidecar:
+      # Applied to each sidecar container.
+      resources:
+        requests:
+          cpu: 20m
+          memory: 96Mi
+        limits:
+          memory: 256Mi
       image:
         registry: ghcr.io
         repository: home-operations/k8s-sidecar

@@ -41,6 +41,13 @@ spec:
     priorityClassName: control-plane-priority
     reloader:
       readOnlyRootFileSystem: true
+      deployment:
+        resources:
+          requests:
+            cpu: 25m
+            memory: 224Mi
+          limits:
+            memory: 512Mi
       podMonitor:
         enabled: true
         namespace: "{{ .Release.Namespace }}"
