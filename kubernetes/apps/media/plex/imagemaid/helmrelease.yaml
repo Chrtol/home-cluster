@@ -45,6 +45,8 @@ spec:
             resources:
               requests:
                 cpu: 25m
+                # Without it the request equals the limit, which does not fit beside Plex.
+                memory: 80Mi
               limits:
                 memory: 400Mi
             securityContext:
