@@ -55,9 +55,7 @@ spec:
                 incoming="$$backup_dir/.incoming.xml"
                 trap 'rm -f "$$incoming"' EXIT
 
-                # --insecure matches the exporter and the firmware-check job: the
-                # firewall serves its own cert on the LAN address.
-                curl --fail --silent --show-error --location --insecure \
+                curl --fail --silent --show-error --location \
                   --max-time 120 --retry 3 --retry-delay 10 \
                   --request POST \
                   --header "Content-Type: application/json" \
