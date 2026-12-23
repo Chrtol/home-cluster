@@ -51,8 +51,15 @@ hubble:
       enabled: true
       annotations:
         grafana_folder: Cilium
+  # Radar reads live traffic from the relay.
   relay:
-    enabled: false
+    enabled: true
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
   ui:
     enabled: false
 ipam:
