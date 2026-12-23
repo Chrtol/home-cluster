@@ -32,7 +32,7 @@ spec:
               IPMAZE_URL: http://ipmaze.default.svc.cluster.local:8000
               OPNSENSE_URL: https://opnsense.${SECRET_DOMAIN}
               # "true" logs the plan and writes nothing.
-              DRY_RUN: "true"
+              DRY_RUN: "false"
             envFrom:
               - secretRef:
                   name: ipmaze-opnsense-secret
