@@ -7,3 +7,4 @@ resources:
   - ./persistentvolumeclaim.yaml
   - ./externalsecret.yaml
   - ./helmrelease.yaml
+  - ./dedup-cronjob.yaml

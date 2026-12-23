@@ -58,9 +58,18 @@ spec:
               # roughly 2000-2600 tokens.
               MEMINI_EMBED_MAX_ITEM_CHARS: "8000"
               MEMINI_EMBED_MAX_CONCURRENCY: "2"
-              # The periodic pass re-embeds the whole store at every start and
-              # every 24h, which saturates llama-embed. POST /v1/dedup still works.
+              # An embed request is abandoned and retried after 60s, while
+              # llama-embed keeps working on it. The 24000 default takes longer
+              # than that, so retries pile up.
+              MEMINI_EMBED_MAX_BATCH_CHARS: "8000"
+              # The longest memories need more than the default 30s at
+              # llama-embed's 2 threads.
+              MEMINI_BACKGROUND_EMBED_TIMEOUT: 60s
+              # The built-in pass also runs at every start, at any time of day.
+              # The memini-dedup CronJob runs it at night instead.
               MEMINI_DEDUP_INTERVAL: "0"
+              # Applies to every /v1 request; the nightly dedup needs it this long.
+              MEMINI_REQUEST_TIMEOUT: 2h
 
               # --- consolidation and reranking, both deliberately off -------
               # MEMINI_LLM_BASE_URL is left unset, which runs the server
