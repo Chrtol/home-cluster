@@ -5,10 +5,13 @@ kind: Kustomization
 resources:
   - ./externalsecret.yaml
   - ./helmrelease.yaml
+  - ./opnsense-externalsecret.yaml
+  - ./opnsense-helmrelease.yaml
   - ./rbac.yaml
 configMapGenerator:
   - name: ipmaze-sync-script
     files:
       - sync.py=./sync.py
+      - opnsense.py=./opnsense.py
 generatorOptions:
   disableNameSuffixHash: true
