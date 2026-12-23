@@ -58,9 +58,17 @@ This is a Kubernetes home cluster deployment based on the onedr0p/cluster-templa
 - PostgreSQL is the preferred database; use it for new apps when possible
 - Never use `kubectl apply` since I am using FluxCD
 - Never suggest using the task commands
-- Never run `git add` or `git commit`; always give me a one-line commit message based on the changed files in the format `verb(app): summary`, for example `fix(reptile-tracker): revert timezone changes in scheduler to fix notification crashes`
+- By default, never run `git add` or `git commit`; give me a one-line commit message based on the changed files in the format `verb(app): summary`, for example `fix(reptile-tracker): revert timezone changes in scheduler to fix notification crashes`
+- Commit or push only when I explicitly tell you to, including during an outage. Stage only the files you changed, and never include someone else's uncommitted work
 - Before using `kubectl` or `talosctl`, prefix the command with `export KUBECONFIG=/home/chrto/Homelab/github/chrtol/home-cluster/kubeconfig &&`
+- In the T3 Code VM (user `t3`), `KUBECONFIG` is already set to `/run/t3-kube/config`. Run `kubectl` and `flux` without the export prefix. There is no Talos access there
 - For reusable patterns (auth/OIDC, backup, gatus, PVC provisioning, etc.), create generalized components in `/kubernetes/components/`
 - Prefer OCI repositories over Helm repositories for HelmReleases
 - Place Markdown documents in `/ai-activity/`; create a topic subfolder when multiple documents are needed
 - Never mention a domain in a file; always use variable substitution
+
+## Outages
+
+- Check the cluster state first: nodes, Flux Kustomizations and HelmReleases, then the app's events and logs. Do this before changing anything.
+- Make the smallest fix that restores service. Put permanent fixes in Git and let Flux deploy them.
+- Suspend a Flux resource only when it would undo the fix. Say that you did, and resume it once the fix is in Git.
