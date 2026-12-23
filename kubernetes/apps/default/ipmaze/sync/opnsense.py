@@ -8,7 +8,6 @@ import base64
 import ipaddress
 import json
 import os
-import ssl
 import sys
 import urllib.error
 import urllib.request
@@ -16,7 +15,7 @@ import urllib.request
 SOURCE = "opnsense"
 
 
-def request(method, url, auth, body=None, context=None):
+def request(method, url, auth, body=None):
     req = urllib.request.Request(
         url,
         method=method,
@@ -27,21 +26,18 @@ def request(method, url, auth, body=None, context=None):
             "Accept": "application/json",
         },
     )
-    with urllib.request.urlopen(req, timeout=30, context=context) as resp:
+    with urllib.request.urlopen(req, timeout=30) as resp:
         return json.load(resp)
 
 
 def list_reservations():
     pair = f'{os.environ["OPNSENSE_API_KEY"]}:{os.environ["OPNSENSE_API_SECRET"]}'
     auth = "Basic " + base64.b64encode(pair.encode()).decode()
-    # The firewall serves its own certificate on the LAN address.
-    context = ssl._create_unverified_context()
     data = request(
         "POST",
         os.environ["OPNSENSE_URL"].rstrip("/") + "/api/dhcpv4/leases/searchLease",
         auth,
         {"current": 1, "rowCount": -1},
-        context=context,
     )
     # A partial list would look like removed reservations.
     if len(data["rows"]) != int(data["total"]):
