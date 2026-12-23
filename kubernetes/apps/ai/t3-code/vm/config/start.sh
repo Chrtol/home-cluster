@@ -6,7 +6,14 @@ umask 077
 (
   cd /
   unset GH_TOKEN
-  MISE_CONFIG_DIR=/tmp/mise-bootstrap mise install --jobs 2
+  export MISE_CONFIG_DIR=/tmp/mise-bootstrap
+  mise install --jobs 2
+  # Real binaries, ahead of the shims on PATH. Inside the home-cluster repo a shim
+  # refuses to run, or points KUBECONFIG at a file that is not there.
+  mkdir -p "$HOME/.local/share/t3-tools"
+  for tool in kubectl flux; do
+    ln -sfn "$(mise which "$tool")" "$HOME/.local/share/t3-tools/$tool"
+  done
 )
 
 cd "$HOME/projects"

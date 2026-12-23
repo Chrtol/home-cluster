@@ -3,3 +3,6 @@ python = "3.13.18"
 node = "24.24.0"
 go = "1.26.12"
 uv = "0.13.16"
+# Keep these two at the versions in the repo's .mise.toml.
+"aqua:fluxcd/flux2" = "2.10.1"
+"aqua:kubernetes/kubectl" = "1.36.3"

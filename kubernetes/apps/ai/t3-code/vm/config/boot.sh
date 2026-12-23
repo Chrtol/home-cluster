@@ -18,6 +18,7 @@ install -m 0644 "$config/codex.toml" /etc/codex/config.toml
 printf 'set -a\n. %s/env\nset +a\n' "$config" > /etc/profile.d/t3.sh
 
 install -d -m 0700 -o t3 -g t3 /home/t3 /home/t3/projects /home/t3/.codex
+/bin/sh "$config/kubeconfig.sh" || echo "No cluster access: could not write the kubeconfig" >&2
 /bin/sh "$config/install.sh"
 
 # The ai-vids project still uses the path from before the folder moved into ai.

@@ -7,6 +7,7 @@ resources:
   - ./service.yaml
   - ./httproute.yaml
   - ./networkpolicy.yaml
+  - ./rbac.yaml
 # The guest reads this as a disk at boot. Restart the VM to apply a change.
 configMapGenerator:
   - name: t3-code-vm-config
@@ -19,6 +20,7 @@ configMapGenerator:
       - ./config/env
       - ./config/gitconfig
       - ./config/install.sh
+      - ./config/kubeconfig.sh
       - ./config/mise.toml
       - ./config/start.sh
       - ./config/t3-code.service

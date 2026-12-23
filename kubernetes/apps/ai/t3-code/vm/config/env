@@ -1,7 +1,8 @@
 HOME=/home/t3
 CODEX_HOME=/home/t3/.codex
 SHELL=/bin/bash
-PATH=/opt/t3:/opt/codex/bin:/opt/codex/codex-resources:/home/t3/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin:/home/t3/.local/bin
+KUBECONFIG=/run/t3-kube/config
+PATH=/home/t3/.local/share/t3-tools:/opt/t3:/opt/codex/bin:/opt/codex/codex-resources:/home/t3/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin:/home/t3/.local/bin
 GIT_TERMINAL_PROMPT=0
 GH_PROMPT_DISABLED=1
 GH_NO_UPDATE_NOTIFIER=1

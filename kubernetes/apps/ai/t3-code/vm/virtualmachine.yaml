@@ -59,6 +59,9 @@ spec:
             - name: env
               disk:
                 bus: virtio
+            - name: kube
+              disk:
+                bus: virtio
           interfaces:
             - name: default
               masquerade: {}
@@ -99,3 +102,9 @@ spec:
           secret:
             secretName: t3-code-vm-env
             volumeLabel: t3secret
+        - name: kube
+          secret:
+            secretName: t3-code-vm-kube
+            volumeLabel: t3kube
+            # T3 still starts, without cluster access, if the token was revoked.
+            optional: true
