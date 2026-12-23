@@ -1,0 +1,112 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app ipmaze
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  # init-db initContainer + db.home.arpa/postgres pod label come from the cnpg component
+  valuesFrom:
+    - kind: ConfigMap
+      name: ${APP}-cnpg-values
+  values:
+    controllers:
+      ipmaze:
+        # Migrations run at startup, so two versions must not overlap.
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/amaze-labs/ipmaze
+              tag: 3.13.1@sha256:93aa344e3af99ae2cccb83c6bb622b9fa7c634cebbf14398c2ff93cdd8a6ad90
+            env:
+              TZ: ${SECRET_TIMEZONE}
+              COOKIE_SECURE: "true"
+              PUBLIC_BASE_URL: https://ipmaze.${SECRET_DOMAIN}
+              # Pod CIDR: the Envoy pods have no fixed addresses.
+              FORWARDED_ALLOW_IPS: 10.42.0.0/16
+              AUTH_MODE: oidc
+              # No trailing slash: IPMaze appends /.well-known/... itself.
+              OIDC_ISSUER: https://sso.${SECRET_DOMAIN}/application/o/ipmaze
+              OIDC_REDIRECT_URI: https://ipmaze.${SECRET_DOMAIN}/api/auth/oidc/callback
+              OIDC_BUTTON_LABEL: Sign in with Authentik
+              OIDC_CLIENT_ID:
+                valueFrom:
+                  secretKeyRef:
+                    name: ipmaze-oidc-authentik-application
+                    key: clientID
+              OIDC_CLIENT_SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: ipmaze-oidc-authentik-application
+                    key: clientSecret
+            envFrom:
+              - secretRef:
+                  name: ipmaze-secret
+            probes:
+              # /health queries Postgres, so it gates readiness only. Liveness stays
+              # on the chart's TCP default: a database outage must not restart the pod.
+              liveness:
+                enabled: true
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: &port 8000
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              startup:
+                enabled: true
+                spec:
+                  periodSeconds: 5
+                  failureThreshold: 60
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 15m
+                memory: 256Mi
+              limits:
+                memory: 512Mi
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+    service:
+      app:
+        controller: *app
+        ports:
+          http:
+            port: *port
+    route:
+      internal:
+        hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
+        parentRefs:
+          - name: internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
+    persistence:
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

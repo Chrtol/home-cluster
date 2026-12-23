@@ -1,0 +1,45 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app ipmaze
+  namespace: &namespace default
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  interval: 1h
+  components:
+    - ../../../../components/cnpg
+    # Keep the default RS256 signing key: IPMaze verifies ID tokens against the
+    # JWKS only, so hs256 would break login.
+    - ../../../../components/oidc-application
+  dependsOn:
+    - name: cloudnative-pg-cluster-v17
+      namespace: database
+    - name: authentik
+      namespace: security
+  path: "./kubernetes/apps/default/ipmaze/app"
+  postBuild:
+    substitute:
+      APP: *app
+      DB_OP_ITEM: *app
+      DB_PASS_FIELD: IPMAZE_POSTGRES_PASS
+      SUBDOMAIN: ipmaze
+      GROUP: Infrastructure
+      DISPLAY_NAME: IPMaze
+      DESCRIPTION: "IP address management and network drawings"
+      REDIRECT_PATH: /api/auth/oidc/callback
+      OIDC_SECRET_NAMESPACE: default
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: *namespace
+  timeout: 10m
