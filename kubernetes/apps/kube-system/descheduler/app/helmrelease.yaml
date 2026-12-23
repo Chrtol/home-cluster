@@ -92,6 +92,9 @@ spec:
               args:
                 evictLocalStoragePods: true
                 nodeFit: true
+                # Pods without requests are picked first and free nothing. Without this,
+                # one that lands back on the full node uses up every cycle's eviction.
+                minPodAge: 24h
                 labelSelector:
                   matchExpressions:
                     # Opt-out for pods that lose work when evicted, or that prefer a node:
