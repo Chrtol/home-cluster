@@ -58,6 +58,9 @@ spec:
               # roughly 2000-2600 tokens.
               MEMINI_EMBED_MAX_ITEM_CHARS: "8000"
               MEMINI_EMBED_MAX_CONCURRENCY: "2"
+              # The periodic pass re-embeds the whole store at every start and
+              # every 24h, which saturates llama-embed. POST /v1/dedup still works.
+              MEMINI_DEDUP_INTERVAL: "0"
 
               # --- consolidation and reranking, both deliberately off -------
               # MEMINI_LLM_BASE_URL is left unset, which runs the server

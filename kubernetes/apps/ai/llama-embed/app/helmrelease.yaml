@@ -94,7 +94,7 @@ spec:
               - --ubatch-size
               - "4096"
               - --threads
-              - "4"
+              - "2"
               # --ctx-size is shared across slots, so each request gets
               # ctx-size / parallel tokens. At 2 slots that was 2048, below the
               # 4096 memini's MEMINI_EMBED_MAX_ITEM_CHARS is sized for, and long
