@@ -25,14 +25,6 @@ spec:
     kind: Deployment
     deschedulerPolicyAPIVersion: descheduler/v1alpha2
     deschedulerPolicy:
-      # LowNodeUtilization is deliberately absent. It made 516 evictions in the 7 days
-      # to 2026-09-21 and balanced nothing: it evicts on real usage, the scheduler
-      # places on requests, and dell1 (16 CPU) always has the most unrequested room
-      # next to two 6-CPU nodes, so evictees landed straight back -- loki-0 ran on
-      # dell1 for 17 of its 18 lives that week. The victims were stateful singletons
-      # (loki-0 16x, garage 13x, tempo-memcached 10x); the garage evictions also
-      # killed two nightly CNPG base backups mid-upload. Pods still carrying the
-      # descheduler.home.arpa/no-rebalance label predate this; nothing reads it now.
       profiles:
         - name: Default
           pluginConfig:
@@ -93,6 +85,47 @@ spec:
                 - RemovePodsViolatingInterPodAntiAffinity
                 - RemovePodsViolatingNodeAffinity
                 - RemovePodsViolatingNodeTaints
+        # Separate profile so its evictor can skip pods the other plugins may still move.
+        - name: Utilization
+          pluginConfig:
+            - name: DefaultEvictor
+              args:
+                evictLocalStoragePods: true
+                nodeFit: true
+                labelSelector:
+                  matchExpressions:
+                    # Opt-out for pods that lose work when evicted, or that prefer a node:
+                    # RemovePodsViolatingNodeAffinity would pull those straight back.
+                    - key: descheduler.home.arpa/no-rebalance
+                      operator: DoesNotExist
+                    # Evicting a VM that cannot live-migrate shuts it down.
+                    - key: kubevirt.io
+                      operator: NotIn
+                      values: ["virt-launcher"]
+                    - key: cnpg.io/cluster
+                      operator: DoesNotExist
+                    - key: batch.kubernetes.io/job-name
+                      operator: DoesNotExist
+            - name: LowNodeUtilization
+              args:
+                # Scores requests, like the scheduler. Do not add metricsUtilization: scoring
+                # real usage made 516 evictions in a week and balanced nothing, because the
+                # scheduler put the pods straight back (2026-09-21).
+                #
+                # Memory requests average ~82% across the cluster, so a memory target near
+                # that would evict forever.
+                thresholds:
+                  cpu: 60
+                  memory: 75
+                targetThresholds:
+                  cpu: 80
+                  memory: 90
+                evictionLimits:
+                  node: 1
+          plugins:
+            balance:
+              enabled:
+                - LowNodeUtilization
     service:
       enabled: true
     serviceMonitor:

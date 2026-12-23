@@ -48,6 +48,10 @@ spec:
       name: actions-runner-controller
       namespace: actions-runner-system
     template:
+      metadata:
+        labels:
+          # Evicting a runner kills its job.
+          descheduler.home.arpa/no-rebalance: "true"
       spec:
         securityContext:
           runAsUser: 1001

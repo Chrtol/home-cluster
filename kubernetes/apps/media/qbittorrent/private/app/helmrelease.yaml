@@ -247,6 +247,8 @@ spec:
               limits:
                 memory: 32Mi
     defaultPodOptions:
+      labels:
+        descheduler.home.arpa/no-rebalance: "true"
       # Plex anti-affinity dropped 2026-09-12: nconnect=16 retired the NFS head-of-line
       # blocking it guarded, and this instance seeds rather than writes. sabnzbd, the
       # actual bulk writer, keeps its separation.

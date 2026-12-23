@@ -111,6 +111,7 @@ spec:
       enableServiceLinks: false
       labels:
         gpu.home.arpa/consumer: "true"
+        descheduler.home.arpa/no-rebalance: "true"
       # Soft, like Plex: dell1's UHD 770 adds AV1 and 10-bit HEVC decode
       affinity:
         nodeAffinity:
