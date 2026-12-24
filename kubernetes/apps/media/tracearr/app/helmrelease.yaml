@@ -34,7 +34,7 @@ spec:
           app:
             image:
               repository: ghcr.io/connorgallopo/tracearr
-              tag: 3.3.0@sha256:37ddcc5b27d7be361148f9968d67f032d09d98fab7f6553a723c9889f6c69194
+              tag: 3.4.0@sha256:e40dd4576ff3278f8b2d134a7587745ecabce5d934780b5edb507da2dc47acea
             env:
               TZ: ${SECRET_TIMEZONE}
               CORS_ORIGIN: "https://tracearr.${SECRET_DOMAIN}"
