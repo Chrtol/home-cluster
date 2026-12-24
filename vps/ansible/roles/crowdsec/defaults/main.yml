@@ -1,7 +1,7 @@
 ---
 # Not older than the database it opens: the schema does not migrate downwards
 # renovate: datasource=docker depName=crowdsecurity/crowdsec
-crowdsec_image_tag: v1.8.2
+crowdsec_image_tag: v1.8.3
 crowdsec_dir: /opt/crowdsec
 crowdsec_container_name: crowdsec
 crowdsec_cscli: ["docker", "exec", "{{ crowdsec_container_name }}", "cscli"]
