@@ -201,7 +201,7 @@ def main():
                 "PUT", f'/api/hosts/{host["id"]}', changes, count="update",
             )
         nic = nic_of(host, want["mac"])
-        address = {"ip": want["ip"], "network_id": network_id, "addressing": "static"}
+        address = {"ip": want["ip"], "network_id": network_id, "addressing": "reserved"}
         if nic is None:
             apply(
                 f'UPDATE {want["ip"]} {want["hostname"]} (add interface)', "POST", "/api/interfaces",
@@ -231,7 +231,7 @@ def main():
                 f"  interface {text}", "POST", "/api/interfaces",
                 {
                     "host_id": host["id"], "network_id": network_id, "ip": want["ip"],
-                    "mac": want["mac"], "addressing": "static",
+                    "mac": want["mac"], "addressing": "reserved",
                 },
             )
 
