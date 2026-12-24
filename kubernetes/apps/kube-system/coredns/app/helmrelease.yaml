@@ -16,8 +16,8 @@ spec:
       - issuer: ^https://token\.actions\.githubusercontent\.com$
         subject: ^https://github\.com/coredns/helm/\.github/workflows/.+$
   ref:
-    tag: 1.50.8
-    digest: sha256:4ca4f8d7104a3bc1441d23c63da44de4e40e66c8db4c2b591b53bfe20dafdc19
+    tag: 1.50.10
+    digest: sha256:be0da9d849d787e7e2f7760b9d3f547d71f011e2722051551bb7c7fe62d58a52
 ---
 # yaml-language-server: $schema=https://chrtol-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
