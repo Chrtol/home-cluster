@@ -35,7 +35,7 @@ spec:
           app:
             image:
               repository: ghcr.io/gitroomhq/postiz-app
-              tag: v2.26.2@sha256:0f9082b0f6f2d64baa779b625b844b35a3a7bd31b3453f1a30db41284f091087
+              tag: v2.31.0@sha256:60ea50479116d319b1feda4a74398492c251a5cae0cc1b9a1889ca64aa017397
             env:
               TZ: ${SECRET_TIMEZONE}
               # Public URLs (same host internal + external)
