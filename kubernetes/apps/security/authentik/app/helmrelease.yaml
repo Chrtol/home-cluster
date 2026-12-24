@@ -197,7 +197,7 @@ spec:
         create: true
       extraContainers:
         - name: sidecar-blueprints
-          image: "ghcr.io/home-operations/k8s-sidecar:2.14.3@sha256:cc81b13164b15474260b8721bb6a63da2212a704fb92b5496091aabae3038487"
+          image: "ghcr.io/home-operations/k8s-sidecar:2.19.0@sha256:a348a339cb732384952f56a464fde60b22fc623a55ba4cafd7bf781bcb292296"
           imagePullPolicy: IfNotPresent
           env:
             - name: FOLDER
