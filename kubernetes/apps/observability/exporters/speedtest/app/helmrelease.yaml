@@ -21,7 +21,7 @@ spec:
           fetch-speedtest-go:
             image:
               repository: docker.io/alpine/curl
-              tag: 8.23.0@sha256:575221cab3b1e4d302ea9babca0424d9f4eefd5a72744e578c51eddc0a9a1f8f
+              tag: 8.24.0@sha256:4ad24d80f9df9753fcb9fc88242bb74b9144b42cfd06ef5d564a3a6a00095d66
             env:
               # renovate: datasource=github-releases depName=showwin/speedtest-go
               SPEEDTEST_GO_VERSION: v1.8.3
