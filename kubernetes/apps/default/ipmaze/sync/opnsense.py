@@ -207,9 +207,9 @@ def main():
                 f'UPDATE {want["ip"]} {want["hostname"]} (add interface)', "POST", "/api/interfaces",
                 {**address, "host_id": host["id"], "mac": want["mac"]}, count="update",
             )
-        elif any(nic.get(k) != v for k, v in address.items()):
+        elif changed := [f"{k} was {nic.get(k)}" for k, v in address.items() if nic.get(k) != v]:
             apply(
-                f'UPDATE {want["ip"]} {want["hostname"]} (address was {nic.get("ip")})',
+                f'UPDATE {want["ip"]} {want["hostname"]} ({", ".join(changed)})',
                 "PUT", f'/api/interfaces/{nic["id"]}', address, count="update",
             )
 
