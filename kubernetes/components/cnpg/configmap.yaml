@@ -12,7 +12,7 @@
 #                                     override when the main controller is named differently,
 #                                     e.g. immich's is "server")
 #
-# The db.home.arpa/postgres pod label is what the CNPG NetworkPolicy selects on:
+# The db.home.arpa/postgres pod label is what the postgres17 CiliumNetworkPolicy selects on:
 # pulling in this component grants 5432 access by construction.
 apiVersion: v1
 kind: ConfigMap

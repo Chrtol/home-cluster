@@ -1,0 +1,76 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/cilium.io/ciliumnetworkpolicy_v2.json
+# Cilium rather than a plain NetworkPolicy because Home Assistant runs on the host
+# network, and only Cilium can select nodes as a source.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: postgres17
+spec:
+  endpointSelector:
+    matchLabels:
+      cnpg.io/cluster: postgres17
+  ingress:
+    # Apps get the label from the cnpg component.
+    - fromEndpoints:
+        - matchLabels:
+            db.home.arpa/postgres: "true"
+          matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: Exists
+        # These don't carry the label: authentik and temporal are not on app-template,
+        # immich-server sets its own pod labels, pgadmin has no database of its own.
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: security
+            app.kubernetes.io/name: authentik
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+            app.kubernetes.io/name: immich
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: database
+            app.kubernetes.io/name: pgadmin
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: temporal
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    # Replication and the instance manager
+    - fromEndpoints:
+        - matchLabels:
+            cnpg.io/cluster: postgres17
+        - matchLabels:
+            app.kubernetes.io/name: cloudnative-pg
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+            - port: "8000"
+              protocol: TCP
+    # Home Assistant (host network), kubelet probes and the API server's pod proxy
+    - fromEntities:
+        - host
+        - remote-node
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+            - port: "8000"
+              protocol: TCP
+    # LAN and VPN clients of the postgres17-lb address. CIDR rules never match pods.
+    - fromCIDR:
+        - 10.0.0.0/8
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9187"
+              protocol: TCP

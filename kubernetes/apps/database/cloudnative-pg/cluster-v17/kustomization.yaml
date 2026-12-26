@@ -5,6 +5,7 @@ kind: Kustomization
 namespace: database
 resources:
   - ./priority-class.yaml
+  - ./ciliumnetworkpolicy.yaml
   - ./cluster.yaml
   - ./objectstore.yaml
   - ./prometheusrule.yaml
