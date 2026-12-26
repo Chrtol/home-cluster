@@ -98,7 +98,7 @@ Most external applications use **Authentik** for authentication:
 - **NFS**: Media files and large data sets
 
 ### Backup Coverage
-Applications with automated backups via VolSync:
+Applications with automated backups via Kopiur:
 - Home Assistant, Plex, Sonarr, Radarr
 - Affine, Audiobookshelf, Jellyseerr
 - PostgreSQL databases via CloudNative-PG
@@ -153,7 +153,7 @@ Applications with automated backups via VolSync:
 1. Check **Flux** status for deployment health
 2. Monitor via **Prometheus/Grafana** stack
 3. Manage users via **Authentik/LLDAP**
-4. Review backups via **VolSync** status
+4. Review backups via **Kopiur** status
 
 ## Application Documentation
 

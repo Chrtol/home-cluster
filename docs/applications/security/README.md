@@ -150,7 +150,7 @@ dc=example,dc=com
 ### Data Protection
 **Database Backup**:
 - **PostgreSQL**: Automated backups via CloudNative-PG
-- **VolSync**: Configuration and user data backups
+- **Kopiur**: Configuration and user data backups
 - **LDAP Export**: Regular LDIF exports
 - **Encryption**: Backup encryption at rest
 

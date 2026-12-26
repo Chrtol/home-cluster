@@ -2,8 +2,7 @@
 # for the nconnect-per-node reasoning.
 #
 # kopiur mounts the claim's ROOT at the repository path (there is no subPath), so the
-# share is rooted at backup/kopia rather than reusing nas-backup, which is rooted at
-# backup/ alongside the restic repos. The repository's bootstrap and maintenance Jobs
+# share is rooted at backup/kopia, not backup/, which also holds the old restic repos. The repository's bootstrap and maintenance Jobs
 # run in this namespace; backup movers mount the same-named claim in their own.
 ---
 apiVersion: v1

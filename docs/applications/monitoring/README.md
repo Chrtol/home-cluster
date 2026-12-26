@@ -20,7 +20,7 @@ Complete observability stack for cluster monitoring, alerting, and performance a
 - **Storage**: 50Gi persistent volume on Ceph
 - **Retention Period**: 14 days of metrics data
 - **Compression**: Efficient time-series compression
-- **Backup**: VolSync backups to NAS
+- **Backup**: Kopiur backups to NAS
 
 **Scrape Targets**:
 - **Kubernetes Metrics**: kubelet, kube-state-metrics, node-exporter
@@ -269,7 +269,7 @@ through Pushover if the heartbeat stops.
 - **Dashboard as Code**: Grafana dashboards in Git
 - **Alert Rules**: Prometheus rules version controlled
 - **Service Discovery**: Automatic target configuration
-- **Backup Automation**: Configuration backup via VolSync
+- **Backup Automation**: Configuration backup via Kopiur
 
 **Deployment Pipeline**:
 - **Monitoring Deployment**: Application monitoring setup

@@ -4,7 +4,7 @@
 # block because bjw-s common only appends the volume identifier to the PVC name
 # once a second volume of the same kind is enabled -- adding one later would
 # rename this claim and silently provision an empty one, re-downloading 640 MB.
-# No VolSync: nothing here is worth backing up.
+# No backup: nothing here is worth backing up.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

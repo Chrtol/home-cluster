@@ -9,8 +9,7 @@ spec:
   commonMetadata:
     labels:
       app.kubernetes.io/name: *app
-  # nas-backup claim that VolSync's MutatingAdmissionPolicy injects into every mover
-  # pod in this namespace as /backup. Must exist before any ReplicationSource runs.
+  # Static NFS volumes, including the nas-kopia claim that Kopiur backups mount.
   dependsOn:
     - name: csi-driver-nfs
       namespace: kube-system

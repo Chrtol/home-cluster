@@ -88,7 +88,7 @@ The home cluster is built on a foundation of modern Kubernetes technologies desi
 1. **Application Request**: Pod requests persistent storage
 2. **CSI Driver**: Ceph CSI driver provisions storage
 3. **Ceph Cluster**: Distributed storage across multiple nodes
-4. **Backup**: VolSync creates scheduled backups to NAS
+4. **Backup**: Kopiur creates scheduled backups to NAS
 
 ## Component Relationships
 

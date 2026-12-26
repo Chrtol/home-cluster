@@ -9,7 +9,6 @@ resources:
   - ./onepassword-connect.yaml
   - ./grafana.yaml
   - ./dragonfly-operator.yaml
-  - ./volsync.yaml
   - ./kopiur.yaml
   - ./loki.yaml
   - ./alloy.yaml

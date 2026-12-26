@@ -1,8 +1,8 @@
 # Its own folder at applications/opnsense/backup, deliberately NOT cf-nas/backup.
 # config.xml is stored as plaintext XML (that is the point -- it restores with no
 # tooling), and it carries WireGuard private keys, certificate private keys and
-# hashed user passwords. cf-nas/backup is mounted by every namespace that runs a
-# volsync mover, so cleartext firewall secrets there would be readable by a much
+# hashed user passwords. cf-nas/backup/kopia is mounted by every namespace that
+# runs a Kopiur mover, so cleartext firewall secrets there would be readable by a much
 # wider set of pods than needs them.
 #
 # The separation is at the NFS-export layer, not the ZFS one: everything here lives

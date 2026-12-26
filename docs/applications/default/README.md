@@ -24,7 +24,7 @@ Personal productivity, home automation, and utility applications for daily use.
 **Storage**:
 - **Config**: Ceph RBD persistent volume
 - **Database**: SQLite for historical data
-- **Backups**: VolSync to NAS
+- **Backups**: Kopiur to NAS
 
 ### 🦟 Mosquitto MQTT Broker
 - **Purpose**: IoT message broker for Home Assistant
@@ -94,7 +94,7 @@ Personal productivity, home automation, and utility applications for daily use.
 **Storage**:
 - **Database**: PostgreSQL
 - **Media**: Recipe images and attachments
-- **Backups**: VolSync integration
+- **Backups**: Kopiur integration
 
 ### 💰 Actual Budget
 - **Purpose**: Personal finance and budgeting
@@ -262,7 +262,7 @@ Applications accessible from internet via Cloudflare tunnel:
 - **File Storage**: Ceph CephFS for shared data
 
 ### Backup Strategy
-- **VolSync**: Automated application backups
+- **Kopiur**: Automated application backups
 - **Database**: PostgreSQL automated backups
 - **Schedule**: Daily incremental backups
 - **Retention**: 30-day backup retention

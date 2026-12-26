@@ -239,11 +239,6 @@ rules:
       - kubernetesupgrades
       - talosupgrades
     verbs: [get, list, watch]
-  - apiGroups: ["volsync.backube"]
-    resources:
-      - replicationdestinations
-      - replicationsources
-    verbs: [get, list, watch]
   - apiGroups: [metrics.k8s.io]
     resources: [nodes, pods]
     verbs: [get, list]

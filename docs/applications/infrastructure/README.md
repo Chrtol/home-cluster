@@ -152,17 +152,10 @@ Core cluster services and operators that provide the foundation for all other ap
 
 ## Backup & Synchronization
 
-### 🔄 VolSync
-- **Namespace**: volsync-system
-- **Purpose**: Volume synchronization and backup
-- **Method**: Rsync-based replication to NAS
-
-**Backup Strategy**:
-- **Source**: Ceph RBD persistent volumes
-- **Destination**: NFS shares on TrueNAS
-- **Schedule**: Daily incremental backups
-- **Retention**: 30-day backup retention
-- **Verification**: Automated backup verification
+### 🔄 Kopiur
+- **Namespace**: kopiur-system
+- **Purpose**: Daily backups of app volumes to TrueNAS, copied to Hetzner the next day
+- **Details**: [Backup and Restore](../../operations/backup-restore.md)
 
 **Supported Applications**:
 - **Media Services**: Plex, Sonarr, Radarr configurations
@@ -346,7 +339,7 @@ Core cluster services and operators that provide the foundation for all other ap
 - **Flux CD**: GitOps operation metrics
 - **cert-manager**: Certificate status and renewal
 - **External Secrets**: Secret synchronization status
-- **VolSync**: Backup success and performance
+- **Kopiur**: Backup success and performance
 - **Cilium**: Network performance and security
 
 **Database Metrics**:
@@ -363,7 +356,7 @@ Core cluster services and operators that provide the foundation for all other ap
 
 **Storage Monitoring**:
 - **Volume Usage**: PVC utilization across namespaces
-- **Backup Status**: VolSync backup success and timing
+- **Backup Status**: Kopiur backup success and timing
 - **Snapshot Health**: Volume snapshot creation and cleanup
 - **Performance**: Storage I/O and latency metrics
 
@@ -400,7 +393,7 @@ Core cluster services and operators that provide the foundation for all other ap
 
 **Data Backup**:
 - **Database Backups**: Automated PostgreSQL backups
-- **Volume Backups**: VolSync application data backups
+- **Volume Backups**: Kopiur application data backups
 - **Secret Backup**: External Secrets operator redundancy
 - **Certificate Backup**: Certificate authority backup
 
@@ -423,7 +416,7 @@ Core cluster services and operators that provide the foundation for all other ap
 
 **Storage Issues**:
 - **Volume Provisioning**: Check CSI driver status
-- **Backup Failures**: Verify VolSync configuration and NAS connectivity
+- **Backup Failures**: Verify Kopiur configuration and NAS connectivity
 - **Snapshot Problems**: Check volume snapshot controller
 - **Performance**: Monitor Ceph cluster health
 

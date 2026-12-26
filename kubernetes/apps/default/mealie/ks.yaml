@@ -75,7 +75,7 @@ spec:
   components:
     # The generated clientID is a hard start dependency: it becomes
     # AUTHENTIK_AUDIENCE by secretKeyRef, and the server refuses to start without
-    # it. No volsync/ceph-rbd -- this app has no PVC, its only state is an
+    # it. No kopiur/ceph-rbd -- this app has no PVC, its only state is an
     # in-memory JWKS cache.
     - ../../../../components/oidc-application
   dependsOn:

@@ -287,7 +287,7 @@ Complete media automation stack providing content acquisition, management, and s
 ## Backup Strategy
 
 ### Application Configurations
-- **VolSync**: Automated backups to NAS
+- **Kopiur**: Automated backups to NAS
 - **Schedule**: Daily incremental backups
 - **Retention**: 30-day retention policy
 

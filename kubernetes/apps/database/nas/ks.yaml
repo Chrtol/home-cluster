@@ -9,8 +9,7 @@ spec:
   commonMetadata:
     labels:
       app.kubernetes.io/name: *app
-  # Static RWX PV/PVC onto the TrueNAS backup export, so volsync movers in this
-  # namespace can reach the restic repository. Mirrors the media/default pairs.
+  # Static NFS volumes, including the nas-kopia claim that Kopiur backups mount.
   dependsOn:
     - name: csi-driver-nfs
       namespace: kube-system

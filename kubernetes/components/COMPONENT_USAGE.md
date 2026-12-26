@@ -33,7 +33,6 @@ Conventions that apply to every component:
 | `dragonfly` | Dragonfly client label | `valuesFrom` in HelmRelease |
 | `cnpg-tls` | Mirror CNPG CA for TLS verification (dormant) | mount `cnpg-ca` secret |
 | `kopiur` | Kopia backup of the app PVC to the `nas` ClusterRepository | namespace needs a `nas-kopia` PVC and must be in the repository's `allowedNamespaces` |
-| `volsync` | Restic backup of the app PVC (being replaced by `kopiur`) | none |
 | `ceph-rbd` | RWO PVC on Ceph RBD | reference the PVC |
 | `cephfs` | PVC on CephFS | reference the PVC |
 | `gatus/external` | HTTP uptime check | none |
@@ -192,18 +191,6 @@ and the namespace listed in the ClusterRepository's `allowedNamespaces`.
 To exclude paths, patch `spec.files.ignoreRules` on the SnapshotPolicy from the
 app's ks. An explicit list replaces kopiur's five default OS-artifact excludes, so
 restate them.
-
-## `volsync`
-
-Being replaced by `kopiur`. Restic backup for the app's PVC. Creates ExternalSecret `${APP}-volsync`
-(restic repo + password from the `restic` 1Password item) and a
-ReplicationSource (daily 03:00 snapshot, 7d/4w/3m retention).
-
-| Variable | Default |
-|---|---|
-| `VOLSYNC_PVC` | `${APP}` |
-| `VOLSYNC_STORAGECLASS` | `csi-rbd-sc` |
-| `VOLSYNC_CACHE_CAPACITY` | `1Gi` |
 
 ## `ceph-rbd` / `cephfs`
 

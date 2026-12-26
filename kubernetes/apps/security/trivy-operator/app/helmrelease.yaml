@@ -22,7 +22,7 @@ spec:
     remediation:
       retries: 3
   values:
-    excludeNamespaces: "kube-system,flux-system,cert-manager,volsync-system"
+    excludeNamespaces: "kube-system,flux-system,cert-manager"
     operator:
       replicas: 1
       scanJobsConcurrentLimit: 3
@@ -70,9 +70,6 @@ spec:
           # 256Mi (chart default) OOMKills scan jobs on large images; raise ceiling.
           # request stays low since scan jobs are short-lived and bursty.
           memory: 512Mi
-    trivyOperator:
-      excludeImages: "quay.io/backube/*"
-      skipResourceByLabels: "app.kubernetes.io/created-by=volsync"
     # The operator Deployment reads resources from the root of the chart.
     resources:
       requests:
