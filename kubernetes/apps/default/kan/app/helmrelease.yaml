@@ -71,6 +71,32 @@ spec:
             envFrom:
               - secretRef:
                   name: kan-secret
+            probes:
+              # The HTTP check can fail with the database, so it only gates traffic, not restarts.
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /api/health, port: 3000 }
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 60
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /api/health, port: 3000 }
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket: { port: 3000 }
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+                  failureThreshold: 5
             resources:
               requests:
                 cpu: 15m

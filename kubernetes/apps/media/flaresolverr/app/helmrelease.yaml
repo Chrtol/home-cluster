@@ -29,6 +29,31 @@ spec:
             image:
               repository: ghcr.io/flaresolverr/flaresolverr
               tag: v3.5.2@sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /health, port: 8191 }
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 60
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /health, port: 8191 }
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /health, port: 8191 }
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+                  failureThreshold: 5
             resources:
               requests:
                 cpu: 15m

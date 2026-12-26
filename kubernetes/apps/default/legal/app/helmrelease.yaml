@@ -19,6 +19,31 @@ spec:
             image:
               repository: docker.io/nginxinc/nginx-unprivileged
               tag: 1.31-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /, port: 8080 }
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 60
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /, port: 8080 }
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /, port: 8080 }
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+                  failureThreshold: 5
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: false

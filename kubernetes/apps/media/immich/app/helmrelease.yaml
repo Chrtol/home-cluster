@@ -156,6 +156,31 @@ spec:
               - secretRef:
                   name: immich-secret
 
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /api/server/ping, port: 2283 }
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 60
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /api/server/ping, port: 2283 }
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /api/server/ping, port: 2283 }
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+                  failureThreshold: 5
             resources:
               requests:
                 cpu: 100m
@@ -183,6 +208,31 @@ spec:
               MPLCONFIGDIR: "/cache/matplotlib"
               IMMICH_MEDIA_LOCATION: *mediaLocation
               THUMB_LOCATION: *thumbLocation
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /ping, port: 3003 }
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 60
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /ping, port: 3003 }
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /ping, port: 3003 }
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+                  failureThreshold: 5
               # ENCODED_VIDEO_LOCATION: *evLocation
             resources:
               requests:

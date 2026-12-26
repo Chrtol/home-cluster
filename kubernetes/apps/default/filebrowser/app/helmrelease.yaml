@@ -37,6 +37,31 @@ spec:
                   secretKeyRef:
                     name: filebrowser-oidc-authentik-application
                     key: clientSecret
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /health, port: 80 }
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 60
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /health, port: 80 }
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet: { path: /health, port: 80 }
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+                  failureThreshold: 5
             # No FILEBROWSER_JWT_TOKEN_SECRET: v2 persists its signing key in the
             # SQLite DB (backed up with the PVC) and refuses to start when an
             # env-supplied key differs from it.
