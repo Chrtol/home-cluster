@@ -23,6 +23,7 @@ resources:
   - ./tautulli/ks.yaml
   - ./immich/ks.yaml
   - ./audiobookshelf/ks.yaml
+  - ./audiobookshelf-theme/ks.yaml
   - ./sabnzbd/ks.yaml
   - ./autobrr/ks.yaml
   - ./cross-seed/ks.yaml

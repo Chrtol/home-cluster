@@ -1,0 +1,79 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app audiobookshelf-theme
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    controllers:
+      audiobookshelf-theme:
+        containers:
+          app:
+            image:
+              repository: ghcr.io/rodzalendo/nanohive-abs-theme
+              tag: 3.0.3@sha256:87e1ee56770af450372ffeb2c9625f8f7ad8dbd3df48b48bcfe9d15ca0e0a514
+            env:
+              ABS_UPSTREAM: http://audiobookshelf.media.svc.cluster.local
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  # Served by the proxy itself, so an Audiobookshelf outage does not restart it
+                  httpGet:
+                    path: /_nh/core.js
+                    port: &port 80
+                  initialDelaySeconds: 5
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness: *probes
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              # The entrypoint runs as root to chown /data/nh, then nginx workers drop to uid 101
+              capabilities:
+                drop: ["ALL"]
+                add: ["CHOWN", "DAC_OVERRIDE", "SETGID", "SETUID"]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+    service:
+      app:
+        controller: audiobookshelf-theme
+        ports:
+          http:
+            port: *port
+    persistence:
+      data:
+        existingClaim: *app
+        globalMounts:
+          - path: /data/nh
+      tmpfs:
+        type: emptyDir
+        globalMounts:
+          - path: /etc/nginx/conf.d
+            subPath: conf
+          - path: /run
+            subPath: run
+          - path: /tmp
+            subPath: tmp
+          - path: /var/cache/nginx
+            subPath: cache

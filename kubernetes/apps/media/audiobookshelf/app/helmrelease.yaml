@@ -33,6 +33,16 @@ spec:
               METADATA_PATH: /config/metadata
               TZ: ${SECRET_TIMEZONE}
             probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthcheck
+                    port: 80
+                  periodSeconds: 5
+                  timeoutSeconds: 5
+                  failureThreshold: 60
               liveness: &probes
                 enabled: true
                 custom: true
@@ -87,7 +97,7 @@ spec:
             sectionName: https
         rules:
           - backendRefs:
-              - name: *app
+              - name: audiobookshelf-theme
                 port: *port
       external:
         annotations:
