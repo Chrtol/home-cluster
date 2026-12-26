@@ -24,6 +24,7 @@ templates:
     {{- $budget := 3500 }}{{ $titleMax := 250 -}}
     {{- if gt $n 5 }}{{ $budget = 250 }}{{ $titleMax = 150 }}{{ else if gt $n 2 }}{{ $budget = 800 }}{{ else if gt $n 1 }}{{ $budget = 2500 }}{{ end -}}
     {{- $names := dict "node" "Node" "tracker" "Tracker" "torrent" "Torrent" "image_repository" "Image" "device" "Device" "namespace" "Namespace" "pod" "Pod" "instance" "Instance" -}}
+    {{- $decimals := `(^|[\s(=<>~])([1-9][0-9]*[.][0-9]{2}|0[.](?:[1-9][0-9]|0[1-9]))[0-9]+([.]?(?:[^0-9.]|$))` -}}
     {{- $embeds := list -}}
     {{- range $i, $a := $p.alerts -}}
     {{- if lt $i 10 -}}
@@ -39,6 +40,9 @@ templates:
     {{- $desc := $a.annotations.description | default $a.annotations.message | default "" | trim -}}
     {{- /* Flux events carry no summary: only kind/name/reason labels and a `message` annotation. */ -}}
     {{- if and (not $summary) $l.kind $l.name $l.reason }}{{ $summary = printf "%s/%s: %s" $l.kind $l.name $l.reason }}{{ end -}}
+    {{- /* Cap raw $value floats at 2 decimals; leaves IPs, versions and values under 0.01 alone. */ -}}
+    {{- $summary = $summary | regexReplaceAll $decimals "$1$2$3" -}}
+    {{- $desc = $desc | regexReplaceAll $decimals "$1$2$3" -}}
     {{- if eq $desc $summary }}{{ $desc = "" }}{{ end -}}
     {{- $fields := list -}}
     {{- with $sev }}{{ $fields = append (dict "name" "Severity" "value" (toTitleCase .) "inline" true) $fields }}{{ end -}}
@@ -82,8 +86,9 @@ templates:
     {{ if eq .payload.status "resolved" }}[RESOLVED]{{ else }}[{{ .payload.commonLabels.severity | default "firing" | toUpper }}]{{ end }}
     {{ .payload.commonLabels.alertname }}{{ with .payload.commonLabels.namespace }} ({{ . }}){{ end }}
   am-message: |-
-    {{ range .payload.alerts }}• {{ if eq .status "resolved" }}resolved: {{ end }}{{ .annotations.summary | default .labels.alertname }}
-    {{ with .annotations.description }}{{ . | trunc 400 }}
+    {{ $decimals := `(^|[\s(=<>~])([1-9][0-9]*[.][0-9]{2}|0[.](?:[1-9][0-9]|0[1-9]))[0-9]+([.]?(?:[^0-9.]|$))` -}}
+    {{ range .payload.alerts }}• {{ if eq .status "resolved" }}resolved: {{ end }}{{ .annotations.summary | default .labels.alertname | regexReplaceAll $decimals "$1$2$3" }}
+    {{ with .annotations.description }}{{ . | regexReplaceAll $decimals "$1$2$3" | trunc 400 }}
     {{ end }}{{ end }}
 
 routes:
