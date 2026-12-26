@@ -159,13 +159,11 @@ jobs:
           enable-cache: false
 
       # The runner image has python3 but no pip.
+      # The full package bundles the collections, so nothing depends on Ansible Galaxy.
+      # ansible 15 needs Python 3.13, so raise --python with it.
       - name: Install Ansible
-        run: uv tool install ansible-core
-
-      - name: Install Ansible collections
-        working-directory: ./vps/ansible
-        run: |
-          ansible-galaxy collection install -r requirements.yml
+        # renovate: datasource=pypi depName=ansible
+        run: uv tool install --python 3.12 --with-executables-from ansible-core ansible==14.7.0
 
       - name: Ansible syntax check
         working-directory: ./vps/ansible
