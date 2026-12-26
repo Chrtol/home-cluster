@@ -29,6 +29,9 @@ spec:
           requests:
             memory: 128Mi
     controller:
+      flags:
+        # One-off Jobs (backup runs) each left a stale VPA behind; CronJobs stay covered.
+        ignore-controller-kind: Job
       resources:
         requests:
           cpu: 100m
