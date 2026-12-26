@@ -21,6 +21,23 @@ spec:
     cleanupOnFail: true
     remediation:
       retries: 3
+  postRenderers:
+    - kustomize:
+        patches:
+          # The chart has no knob for this. SABnzbd's bulk transfers slow etcd, and so
+          # lease renewals, for up to ~40 min without harm; 45m matches
+          # EtcdMemberCommunicationSlowSustained. The test op fails the upgrade if a
+          # chart bump reorders the rules, instead of patching the wrong alert.
+          - target:
+              kind: PrometheusRule
+              name: kopiur-controller
+            patch: |-
+              - op: test
+                path: /spec/groups/0/rules/8/alert
+                value: KopiurLeaderRenewSlow
+              - op: replace
+                path: /spec/groups/0/rules/8/for
+                value: 45m
   values:
     # Cluster-wide backstop beneath the ClusterRepository's own concurrency cap.
     maxConcurrentJobs: 2
