@@ -16,14 +16,14 @@ spec:
   privateKey:
     rotationPolicy: Always
 ---
-# GRPCRoute for Tempo OTLP gRPC endpoint
+# Trace intake for the VPS's Traefik, which reaches this gateway over the WireGuard
+# tunnel. There is no login, so keep the name out of public DNS and leave Traefik's
+# block-trace-ingest router in place.
 apiVersion: gateway.networking.k8s.io/v1
 kind: GRPCRoute
 metadata:
   name: tempo-otlp-grpc
   namespace: observability
-  annotations:
-    external-dns.alpha.kubernetes.io/target: external.${SECRET_DOMAIN}
 spec:
   parentRefs:
     - name: external

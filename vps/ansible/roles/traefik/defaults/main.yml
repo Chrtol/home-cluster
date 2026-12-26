@@ -13,6 +13,7 @@ traefik_domain: ""
 # Using gRPC endpoint (port 4317) - Traefik uses gRPC for OTLP
 traefik_otel_endpoint: "tempo-otlp.{{ traefik_domain }}:443"
 traefik_otel_insecure: "false"  # Using TLS
+traefik_otel_host: "{{ traefik_otel_endpoint | regex_replace(':[0-9]+$', '') }}"
 traefik_service_name: "vps-traefik"
 traefik_sample_rate: "1.0"  # Always propagate trace context; downstream services handle sampling
 

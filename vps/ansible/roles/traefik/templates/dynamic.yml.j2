@@ -32,6 +32,18 @@ http:
         - rate-limit
         - security-headers
 
+    # Tempo accepts traces without a login, and the wildcard router would forward
+    # them for anyone who sends this Host header. This VPS's own traces skip Traefik.
+    block-trace-ingest:
+      entryPoints:
+        - websecure
+      rule: "Host(`{{ traefik_otel_host }}`)"
+      priority: 100
+      service: envoy-gateway
+      tls: {}
+      middlewares:
+        - local-only
+
     # Health check endpoint
     health:
       entryPoints:
@@ -109,6 +121,11 @@ http:
             - 172.16.0.0/12
             - 192.168.0.0/16
 {% endif %}
+
+    local-only:
+      ipAllowList:
+        sourceRange:
+          - 127.0.0.1/32
 
     security-headers:
       headers:

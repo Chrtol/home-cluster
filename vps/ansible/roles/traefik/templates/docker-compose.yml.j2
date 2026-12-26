@@ -10,6 +10,10 @@ services:
         max-size: 10m
         max-file: "3"
     network_mode: host  # Use host network for ports 80/443
+    extra_hosts:
+      # Traces go straight through the tunnel. The name is deliberately not in
+      # public DNS, because Tempo accepts traces without a login.
+      - "{{ traefik_otel_host }}:{{ traefik_envoy_gateway_ip }}"
     volumes:
       # The directory, not single files: replaced files (template writes, the
       # cert sync's rename) are only visible to the running Traefik this way.

@@ -56,7 +56,9 @@ When you're ready to enable Authentik forward auth:
 ## Monitoring
 
 ### Traces
-- Traces are sent to Tempo via OTLP/gRPC
+- Traces are sent to Tempo via OTLP/gRPC, straight through the WireGuard tunnel.
+  The hostname is not in public DNS; `extra_hosts` in the compose file resolves it
+- Traefik refuses public requests for that hostname
 - Service name: `vps-traefik`
 - Both CLIENT and SERVER spans are properly created
 
