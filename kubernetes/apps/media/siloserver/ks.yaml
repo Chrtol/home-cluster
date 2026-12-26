@@ -45,13 +45,33 @@ spec:
       namespace: ceph-csi-rbd
     - name: intel-device-plugins-gpu
       namespace: kube-system
+    - name: kopiur-repository
+      namespace: kopiur-system
   interval: 1h
   path: ./kubernetes/apps/media/siloserver/app
   components:
     - ../../../../components/cnpg
     - ../../../../components/dragonfly
     - ../../../../components/ceph-rbd
+    - ../../../../components/kopiur
     - ../../../../components/oidc-application
+  # TMDB/TVDB artwork (most of the volume) and prepared downloads can be recreated.
+  # artwork/backups must stay in: Silo writes its own nightly restore sets there.
+  # An explicit list replaces kopiur's defaults, hence /lost+found. Targeted by kind
+  # because patches run before APP is substituted.
+  patches:
+    - target:
+        group: kopiur.home-operations.com
+        kind: SnapshotPolicy
+      patch: |-
+        - op: add
+          path: /spec/files
+          value:
+            ignoreRules:
+              - /lost+found
+              - /download-artifacts/
+              - /artwork/tmdb/
+              - /artwork/tvdb/
   postBuild:
     substitute:
       APP: *app
