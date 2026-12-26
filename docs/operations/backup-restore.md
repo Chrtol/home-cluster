@@ -1,214 +1,130 @@
-# Backup and Restore Operations
+# Backup and Restore
 
-## Overview
+## What is backed up
 
-The cluster implements a comprehensive backup strategy using VolSync for application data and CloudNative-PG for database backups. All backups are centralized on TrueNAS for easy management and disaster recovery.
+| Data | Tool | Schedule | Kept | Where |
+|---|---|---|---|---|
+| App volumes | Kopiur (Kopia) | Daily, during the 06:00 UTC hour | 7 daily, 4 weekly, 3 monthly | TrueNAS, `backup/kopia` |
+| PostgreSQL (`postgres17`) | CloudNativePG with the Barman Cloud plugin | Daily base backup plus continuous WAL | 7 days | Garage, on TrueNAS |
 
-## Backup Architecture
+**Off-site:** everything backed up to TrueNAS is copied to a Hetzner Storage Box the next day.
 
-### Technologies Used
-- **VolSync v0.13.0-rc.2**: Application PVC backup using restic
-- **CloudNative-PG**: PostgreSQL database backup with barman-cloud
-- **Garage**: S3-compatible storage for database backups
-- **TrueNAS**: Central backup repository via NFS
+**Not backed up on purpose:**
+- etcd. Git and 1Password recreate the cluster's objects, and the backups above hold the data.
+- Volumes that an app can rebuild, such as caches. An app is backed up only if its `ks.yaml` uses the `kopiur` component.
 
-### Backup Schedule
-- **Applications**: Daily at 3:00 AM UTC
-- **Databases**: Daily at 12:00 AM UTC
-- **Retention**: 7 daily, 4 weekly, 3 monthly (apps), 7 days (databases)
+## Check the backups
 
-## Application Backups (VolSync)
+```bash
+kubectl get snapshots.kopiur.home-operations.com -A
+kubectl get snapshotpolicies.kopiur.home-operations.com -A
+kubectl get backups.postgresql.cnpg.io -n database
+```
 
-### Backup Process
-1. **Snapshot Creation**: VolumeSnapshot taken for point-in-time consistency
-2. **Restic Backup**: Data backed up to restic repository
-3. **NFS Storage**: Backup stored on TrueNAS via NFS mount
-4. **Verification**: Backup integrity verified
+## Test a restore
 
-### Backup Configuration
+This restores into a new volume and leaves the app alone. The example uses `actual` in `default`.
+
 ```yaml
-# Standard VolSync ReplicationSource
-apiVersion: volsync.backube/v1alpha1
-kind: ReplicationSource
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: Restore
 metadata:
-  name: ${APP}
-  namespace: ${NAMESPACE}
+  name: actual-restore-test
+  namespace: default
 spec:
-  sourcePVC: ${APP}
-  trigger:
-    schedule: "0 3 * * *"
-  restic:
-    copyMethod: Snapshot
-    storageClassName: csi-rbd-sc
-    volumeSnapshotClassName: csi-rbd-sc
-    repository: ${APP}-volsync-secret
-    retain:
-      daily: 7
-      weekly: 4
-      monthly: 3
-    moverSecurityContext:
-      runAsUser: 1000
-      runAsGroup: 1000
-      fsGroup: 1000
+  credentialProjection:
+    enabled: true
+  source:
+    fromPolicy:
+      name: actual
+  target:
+    pvc:
+      name: actual-restore-test
+      storageClassName: csi-rbd-sc
+      accessModes: ["ReadWriteOnce"]
+      # At least the size of the original volume
+      capacity: 5Gi
 ```
 
-### Backed Up Applications
+Save it as `restore-test.yaml`, then:
 
-#### Critical Applications (High Priority)
-- **Home Assistant**: Smart home configuration and history
-- **Affine**: Document workspace and files
-- **Plex**: Media server metadata and configuration
-- **Authentik**: Identity provider configuration
-- **Zigbee**: IoT device network configuration
-
-#### Media Applications (Medium Priority)
-- **Sonarr**: TV show monitoring and metadata
-- **Radarr**: Movie management and metadata
-- **Prowlarr**: Indexer configuration
-- **Jellyseerr**: Request management
-- **Tautulli**: Plex analytics and statistics
-- **Bazarr**: Subtitle management
-- **Sabnzbd**: Usenet download configuration
-- **QBittorrent**: Torrent client state
-- **Wizarr**: User invitation system
-- **Audiobookshelf**: Listening progress and metadata
-
-### Backup Status Monitoring
 ```bash
-# Check backup status
-kubectl get replicationsource -A
-
-# View backup logs
-kubectl logs -n ${NAMESPACE} -l app.kubernetes.io/name=volsync-src-${APP}
-
-# Check backup secret
-kubectl get secret ${APP}-volsync-secret -n ${NAMESPACE}
+kubectl create -f restore-test.yaml
+kubectl get restores.kopiur.home-operations.com -n default -w
 ```
 
-## Database Backups (CloudNative-PG)
+Mount the new volume in a temporary pod and check the files. Then delete the `Restore` and the
+`actual-restore-test` volume.
 
-### PostgreSQL Cluster Backup
-postgres17 archives WAL and takes a daily base backup through the Barman Cloud plugin, with
-7 days of retention. The configuration is in `kubernetes/apps/database/cloudnative-pg/cluster-v17/`:
+## Restore an app
 
-- `objectstore.yaml`: bucket, credentials and retention
-- `cluster.yaml`: `plugins` turns on WAL archiving and sets the folder in the bucket (`serverName`)
-- `scheduledbackup.yaml`: the daily base backup
+**This overwrites the app's current data.** If any of it might still be useful, run the test
+restore above first and compare.
 
-### Database Applications
-- **Authentik**: Identity provider data
-- **Authelia**: Authentication middleware
-- **LLDAP**: LDAP directory
-- **Affine**: Document management
-- **Mealie**: Recipe database
-- **Additional apps**: Various application databases
+1. Stop Flux from starting the app again, then stop the app:
 
-## Backup Storage
+   ```bash
+   flux suspend kustomization actual -n default
+   flux suspend helmrelease actual -n default
+   kubectl scale deployment actual -n default --replicas=0
+   ```
 
-### NFS Backup Repository
-```
-/mnt/truenas/cf-nas/backup/
-├── affine/                    # Application-specific backups
-├── audiobookshelf/
-├── bazarr/
-├── home-assistant/
-├── jellyseerr/
-├── plex/
-├── postgres17/                # Database backups
-│   ├── buckets/              # SeaweedFS metadata
-│   └── postgres17/           # Database files
-├── prowlarr/
-├── qbittorrent/
-├── radarr/
-├── sabnzbd/
-├── sonarr/
-├── tautulli/
-├── wizarr/
-└── zigbee/
-```
+2. Choose a snapshot. Leave out `offset` and `asOf` for the newest one. `offset: 1` is the one
+   before it, and `asOf` takes a timestamp.
 
-### Backup Sizes and Characteristics
-- **Plex**: ~3.3GB (25K files) - Largest backup
-- **Home Assistant**: ~500MB - Configuration and history
-- **Radarr**: ~329MB (1.3K files) - Movie metadata
-- **Sonarr**: ~71MB (22 files) - TV show configuration
-- **QBittorrent**: ~24MB (22 files) - Torrent state
-- **Others**: Various sizes based on application data
+   ```bash
+   kubectl get snapshots.kopiur.home-operations.com -n default
+   ```
 
-## Restore Procedures
+3. Create the restore with `kubectl create -f`:
 
-### Application Restore Process
+   ```yaml
+   apiVersion: kopiur.home-operations.com/v1alpha1
+   kind: Restore
+   metadata:
+     name: actual-restore
+     namespace: default
+   spec:
+     credentialProjection:
+       enabled: true
+     source:
+       fromPolicy:
+         name: actual
+         # offset: 1
+     target:
+       pvcRef:
+         name: actual
+     options:
+       # Also removes files that are not in the snapshot
+       enableFileDeletion: true
+   ```
 
-#### 1. Identify Backup
-```bash
-# List available backups
-kubectl get replicationsource ${APP} -n ${NAMESPACE} -o yaml
+4. When the `Restore` shows `Completed`, start the app and hand it back to Flux:
 
-# Check backup repository
-restic -r /mnt/truenas/cf-nas/backup/${APP} snapshots
-```
+   ```bash
+   kubectl scale deployment actual -n default --replicas=1
+   flux resume helmrelease actual -n default
+   flux resume kustomization actual -n default
+   ```
 
-#### 2. Stop Application
-```bash
-# Scale deployment to 0
-kubectl scale deployment ${APP} --replicas=0 -n ${NAMESPACE}
+5. Check the app, then delete the `Restore`.
 
-# Verify pods are stopped
-kubectl get pods -n ${NAMESPACE} -l app.kubernetes.io/name=${APP}
-```
+The policy has the app's name. The volume usually does too; if not, `KOPIUR_PVC` in the app's
+`ks.yaml` names it.
 
-#### 3. Create ReplicationDestination
-```yaml
-# Restore configuration
-apiVersion: volsync.backube/v1alpha1
-kind: ReplicationDestination
-metadata:
-  name: ${APP}-restore
-  namespace: ${NAMESPACE}
-spec:
-  trigger:
-    manual: restore-$(date +%Y%m%d-%H%M%S)
-  restic:
-    repository: ${APP}-volsync-secret
-    destinationPVC: ${APP}
-    storageClassName: csi-rbd-sc
-    accessModes:
-      - ReadWriteOnce
-    capacity: ${ORIGINAL_SIZE}
-    moverSecurityContext:
-      runAsUser: 1000
-      runAsGroup: 1000
-      fsGroup: 1000
-```
+## Restore PostgreSQL
 
-#### 4. Monitor Restore
-```bash
-# Check restore status
-kubectl get replicationdestination ${APP}-restore -n ${NAMESPACE}
+This creates a second cluster next to the live one, so you can check the data or copy one database
+back.
 
-# View restore logs
-kubectl logs -n ${NAMESPACE} -l app.kubernetes.io/name=volsync-dst-${APP}-restore
-```
-
-#### 5. Restart Application
-```bash
-# Scale deployment back up
-kubectl scale deployment ${APP} --replicas=1 -n ${NAMESPACE}
-
-# Verify application is running
-kubectl get pods -n ${NAMESPACE} -l app.kubernetes.io/name=${APP}
-```
-
-### Database Restore Process
-
-#### 1. Identify Database Backup
+### 1. Identify Database Backup
 ```bash
 # List available backups, and the window you can restore to
 kubectl get backups.postgresql.cnpg.io -n database
 kubectl get objectstores.barmancloud.cnpg.io postgres17 -n database -o jsonpath='{.status.serverRecoveryWindow}'
 ```
 
-#### 2. Create Recovery Cluster
+### 2. Create Recovery Cluster
 ```yaml
 # Recovery cluster configuration
 apiVersion: postgresql.cnpg.io/v1
@@ -243,7 +159,7 @@ spec:
           serverName: postgres18-v1
 ```
 
-#### 3. Verify Recovery
+### 3. Verify Recovery
 ```bash
 # Check cluster status
 kubectl get cluster postgres17-recovery -n database
@@ -252,119 +168,27 @@ kubectl get cluster postgres17-recovery -n database
 kubectl exec -it postgres17-recovery-1 -n database -- psql -U postgres -c "\l"
 ```
 
-## Disaster Recovery
+The network policy covers only `postgres17`, so apps can reach the recovery cluster without changes.
 
-### Complete Cluster Recovery
+## Rebuild the whole cluster
 
-#### 1. Infrastructure Recovery
-```bash
-# Rebuild Talos cluster
-task bootstrap:talos
+1. Generate the Talos configuration with `talos/genconfig.sh`, apply it to the nodes and bootstrap
+   etcd.
+2. Run `scripts/bootstrap-apps.sh`. Flux then deploys everything else from Git.
+3. If TrueNAS was lost too, copy the backups back from Hetzner before Flux deploys the apps.
+4. Restore PostgreSQL before the apps that use it. In `cluster-v17/cluster.yaml`, replace
+   `bootstrap.initdb` with the `bootstrap.recovery` and `externalClusters` blocks above, and give
+   the `serverName` under `plugins` a new value. Barman refuses to archive into a folder that
+   already holds another cluster's backups.
+5. Restore each app volume as described above.
 
-# Bootstrap applications
-task bootstrap:apps
-```
+**Watch out:** each app takes a snapshot as soon as its schedule is created. On a rebuilt cluster
+that snapshot is of an empty volume, and it becomes the newest one. Use `asOf` with a time from
+before the rebuild.
 
-#### 2. Application Data Recovery
-```bash
-# Restore all applications (automated via GitOps)
-task reconcile
+## Alerts
 
-# Verify backup systems are operational
-kubectl get replicationsource -A
-```
-
-#### 3. Database Recovery
-```bash
-# Restore PostgreSQL cluster
-kubectl apply -f postgres17-recovery.yaml
-
-# Verify database applications
-kubectl get pods -n database
-```
-
-### Recovery Testing
-
-#### Monthly Recovery Test
-1. **Test Environment**: Create isolated test namespace
-2. **Sample Restore**: Restore one application from backup
-3. **Verification**: Confirm data integrity and application functionality
-4. **Documentation**: Record test results and any issues
-5. **Cleanup**: Remove test resources
-
-#### Quarterly Full Test
-1. **Complete Restore**: Full cluster recovery simulation
-2. **Application Testing**: Verify all applications are functional
-3. **Database Testing**: Confirm database integrity and connectivity
-4. **Performance Testing**: Verify system performance post-recovery
-5. **Documentation**: Update recovery procedures based on findings
-
-## Monitoring and Alerting
-
-### Backup Health Monitoring
-```yaml
-# Prometheus rule for backup monitoring
-groups:
-  - name: backup.rules
-    rules:
-      - alert: VolSyncBackupFailed
-        expr: volsync_replication_source_last_sync_time{job="volsync-metrics"} < (time() - 86400)
-        for: 1h
-        labels:
-          severity: warning
-        annotations:
-          summary: "VolSync backup failed for {{ $labels.obj_name }}"
-          description: "Backup for {{ $labels.obj_name }} has not succeeded in 24 hours"
-```
-
-### Key Metrics
-- **Backup Success Rate**: Percentage of successful backups
-- **Backup Duration**: Time taken for backup completion
-- **Storage Usage**: Backup repository size and growth
-- **Recovery Time**: Time to restore from backup
-
-## Backup Security
-
-### Encryption
-- **Repository Encryption**: All restic repositories encrypted
-- **Transport Security**: TLS encryption for all backup transfers
-- **Key Management**: Backup encryption keys stored in OnePassword
-- **Access Control**: RBAC restricts backup resource access
-
-### Access Control
-```yaml
-# Backup operator RBAC
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
-metadata:
-  name: backup-operator
-rules:
-  - apiGroups: ["volsync.backube"]
-    resources: ["replicationsources", "replicationdestinations"]
-    verbs: ["get", "list", "create", "update", "patch", "delete"]
-  - apiGroups: ["snapshot.storage.k8s.io"]
-    resources: ["volumesnapshots"]
-    verbs: ["get", "list", "create", "delete"]
-```
-
-## Best Practices
-
-### Backup Operations
-1. **Regular Testing**: Monthly restore testing for critical applications
-2. **Monitoring**: Continuous monitoring of backup health and status
-3. **Documentation**: Keep recovery procedures up-to-date
-4. **Automation**: Automated backup verification and alerting
-5. **Retention**: Regular cleanup of old backups per retention policy
-
-### Security
-1. **Encryption**: All backups encrypted at rest and in transit
-2. **Access Control**: Principle of least privilege for backup access
-3. **Key Rotation**: Regular rotation of backup encryption keys
-4. **Audit**: Regular audit of backup access and operations
-
----
-
-**Last Updated**: 2025-07-16  
-**Backup Coverage**: 13+ applications + PostgreSQL databases  
-**Recovery Objective**: 24-hour RPO, 2-hour RTO  
-**Next Review**: 2025-10-16
+- PostgreSQL: `PostgresBackupFailed`, `PostgresBackupStale`, `PostgresBackupMetricsAbsent` and
+  `PostgresWALArchivingFailing`
+- App volumes: the rules that ship with the Kopiur chart
+- Off-site: the `HetznerStorageBox*` alerts

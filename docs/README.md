@@ -4,9 +4,8 @@ Welcome to the comprehensive documentation for the Kubernetes home cluster. This
 
 ## Quick Start
 
-- **New to the cluster?** Start with the [Getting Started Guide](guides/getting-started.md)
-- **Need to access a service?** Check [Accessing Services](guides/accessing-services.md)
-- **Having issues?** See [Troubleshooting](operations/troubleshooting.md)
+- **New to the cluster?** Start with the [Overview](architecture/overview.md)
+- **Need to restore something?** See [Backup & Restore](operations/backup-restore.md)
 
 ## Documentation Structure
 
@@ -24,19 +23,10 @@ Welcome to the comprehensive documentation for the Kubernetes home cluster. This
 - [**Default Namespace**](applications/default/) - Productivity and utility applications
 
 ### ⚙️ Operations
-- [**Deployment**](operations/deployment.md) - How to deploy changes and new applications
-- [**Troubleshooting**](operations/troubleshooting.md) - Common issues and solutions
-- [**Maintenance**](operations/maintenance.md) - Routine maintenance procedures
 - [**Backup & Restore**](operations/backup-restore.md) - Backup strategies and recovery procedures
 
 ### 🖥️ Hardware
 - [**Inventory**](hardware/inventory.md) - Physical hardware specifications
-- [**Networking**](hardware/networking.md) - Physical network setup and configuration
-
-### 📖 Guides
-- [**Getting Started**](guides/getting-started.md) - New user onboarding
-- [**Accessing Services**](guides/accessing-services.md) - How to access cluster applications
-- [**Development**](guides/development.md) - Development workflow and best practices
 
 ## Cluster Overview
 
@@ -52,22 +42,21 @@ This is a production-ready Kubernetes home cluster running on **Talos Linux** wi
 - **GitOps**: All configuration managed via Git with Flux CD
 - **High Availability**: Multi-node control plane with automatic failover
 - **Alerting** uses Alertmanager and Chaski to deliver Discord and Pushover notifications.
-- **Automated Backups**: VolSync + CloudNative-PG for comprehensive backup strategy
-- **External Access**: Cloudflare tunnels for secure external access
+- **Automated Backups**: Kopiur for app volumes and CloudNativePG for databases, copied off-site daily
+- **External Access**: VPS with Traefik, over a WireGuard tunnel
 - **Monitoring**: Complete observability stack with Prometheus, Grafana, and Gatus
 - **Security**: SSO via Authentik, LLDAP directory, and comprehensive RBAC
 
 ## Getting Help
 
 - **Documentation Issues**: Create an issue in this repository
-- **Cluster Issues**: Check [Troubleshooting](operations/troubleshooting.md) first
 - **Application Issues**: See specific application documentation in [Applications](applications/)
 
 ## Recent Changes
 
 - Moved notification delivery to Chaski and configured a separate VPS watchdog for monitoring outages.
 - **Storage Migration**: Migrated to TrueNAS RAIDZ1 with 36TB capacity and NVMe L2ARC cache
-- **Backup Implementation**: Deployed VolSync for application backups and CloudNative-PG for database backups
+- **Backup Implementation**: Deployed Kopiur for application backups and CloudNative-PG for database backups
 - **Monitoring Enhancement**: Complete observability with multi-source alert routing and daily analytics
 
 ---

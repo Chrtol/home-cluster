@@ -154,45 +154,8 @@ volumeBindingMode: Immediate
 
 ## Backup Strategy
 
-### Application Backups (VolSync)
-- **Technology**: VolSync with Restic repositories
-- **Method**: Snapshot-based backups for consistency
-- **Schedule**: Daily at 3 AM
-- **Retention**: 7 daily, 4 weekly, 3 monthly
-- **Destination**: TrueNAS NFS mount
-
-### Database Backups (CloudNative-PG)
-- **Technology**: Barman-cloud with S3 backend
-- **Storage**: SeaweedFS S3-compatible storage
-- **Schedule**: Daily at midnight
-- **Retention**: 7 days
-- **Destination**: SeaweedFS → TrueNAS backup directory
-
-### Backup Configuration
-```yaml
-# VolSync ReplicationSource Template
-apiVersion: volsync.backube/v1alpha1
-kind: ReplicationSource
-metadata:
-  name: ${APP}
-spec:
-  sourcePVC: ${APP}
-  trigger:
-    schedule: "0 3 * * *"
-  restic:
-    copyMethod: Snapshot
-    storageClassName: csi-rbd-sc
-    volumeSnapshotClassName: csi-rbd-sc
-    repository: ${APP}-volsync-secret
-    retain:
-      daily: 7
-      weekly: 4
-      monthly: 3
-    moverSecurityContext:
-      runAsUser: 1000
-      runAsGroup: 1000
-      fsGroup: 1000
-```
+App volumes are backed up with Kopiur and PostgreSQL with CloudNativePG, both to TrueNAS. TrueNAS
+backups are copied to Hetzner the next day. See [Backup and Restore](../operations/backup-restore.md).
 
 ## Volume Snapshots
 
@@ -252,14 +215,14 @@ deletionPolicy: Delete
 #### Application Data Recovery
 1. **Identify Backup**: List available restore points
 2. **Stop Application**: Scale deployment to 0 replicas
-3. **Restore Volume**: VolSync restores from backup repository
+3. **Restore Volume**: Kopiur restores from backup repository
 4. **Verify Data**: Confirm data integrity post-restore
 5. **Restart Application**: Scale deployment back to normal
 
 #### Complete Cluster Recovery
 1. **Infrastructure**: Rebuild Talos cluster from configuration
 2. **Applications**: Flux recreates all applications
-3. **Data Restore**: VolSync restores all application data
+3. **Data Restore**: Kopiur restores all application data
 4. **Database Restore**: CloudNative-PG restores databases
 5. **Verification**: Comprehensive testing of restored services
 
