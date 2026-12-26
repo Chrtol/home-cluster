@@ -265,9 +265,11 @@ def feed_resource(timezones, vevents):
 
 def marked(text):
     """The resource with a hash of its content in each VEVENT, so the next
-    run can tell what changed without keeping state of its own."""
+    run can tell what changed without keeping state of its own. DTSTAMP is left
+    out: subscribed links set it to the download time on every event."""
     lines = physical_lines(text)
-    digest = hashlib.sha256("\n".join(lines).encode()).hexdigest()[:32]
+    hashed = [l for l in lines if not l.upper().startswith(("DTSTAMP:", "DTSTAMP;"))]
+    digest = hashlib.sha256("\n".join(hashed).encode()).hexdigest()[:32]
     out = []
     for line in lines:
         if line.upper() == "END:VEVENT":
