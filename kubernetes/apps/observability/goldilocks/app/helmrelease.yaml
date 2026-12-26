@@ -17,6 +17,10 @@ spec:
     vpa:
       enabled: true
       recommender:
+        extraArgs:
+          # Default 1m rewrites every VPA and checkpoint each minute, which loads etcd.
+          # This is also the usage sampling rate, so don't stretch it to hours.
+          recommender-interval: 10m
         resources:
           requests:
             memory: 256Mi
