@@ -247,3 +247,34 @@ spec:
             ) > 0
           labels:
             severity: critical
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: restart-burst.rules
+spec:
+  groups:
+    - name: restart-burst.rules
+      rules:
+        # Controllers that lose their leader lease exit and come back within seconds, so
+        # the built-in crash-loop alerts miss it. In the 14 days to 2026-12-26 this
+        # matched 15 bursts of 5 to 9 pods. A burst stays visible for about 8 minutes, so
+        # a for: could miss it; keep_firing_for joins bursts that follow each other.
+        - alert: PodRestartBurst
+          annotations:
+            summary: Several pods restarted within 10 minutes.
+            description: >-
+              {{ $value }} pods restarted within 10 minutes. If they are mostly
+              controllers, they probably lost their leader lease because etcd or the API
+              server was slow: check etcd compaction and fsync times. A node reboot also
+              triggers this.
+          expr: |
+            count(
+              sum by (namespace, pod) (
+                increase(kube_pod_container_status_restarts_total[10m])
+              ) > 0.5
+            ) >= 5
+          keep_firing_for: 2h
+          labels:
+            severity: warning
