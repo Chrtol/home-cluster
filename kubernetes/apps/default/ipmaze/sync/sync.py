@@ -1,8 +1,8 @@
 """Mirror LoadBalancer Service IPs into IPMaze as VIPs (one-way).
 
-VIPs have no ownership field in IPMaze, so the ones this job manages are
-recognised by MARKER at the start of their description. Anything else is
-manual and never changed: a clash is logged and skipped.
+Managed VIPs carry external_source=SOURCE and external_id=<service>.<namespace>.
+Any other VIP is manual and never changed: a clash is logged and skipped.
+The description is only set on creation, so notes written in IPMaze stay.
 """
 
 import ipaddress
@@ -13,7 +13,9 @@ import sys
 import urllib.error
 import urllib.request
 
-MARKER = "[cilium]"
+SOURCE = "cilium"
+# Marked the managed VIPs before IPMaze had external_source on them.
+LEGACY_MARKER = "[cilium]"
 SA_DIR = "/var/run/secrets/kubernetes.io/serviceaccount"
 
 
@@ -67,13 +69,19 @@ def desired_vips(services):
         if hostname in used:
             hostname = f"{hostname}-{ip}"
         used.add(hostname)
-        wanted[ip] = (hostname, f"{MARKER} {', '.join(names)}"[:500])
+        shared = f"Shared by {', '.join(names)}"[:500] if len(names) > 1 else None
+        wanted[ip] = (hostname, shared)
     return wanted, pending
 
 
 def make_plan(wanted, pending, vips, networks, cluster_id):
     """Return (deletes, updates, creates, problems)."""
-    owned = [v for v in vips if (v.get("description") or "").startswith(MARKER)]
+    def is_legacy(vip):
+        return not vip.get("external_source") and (
+            vip.get("description") or ""
+        ).startswith(LEGACY_MARKER)
+
+    owned = [v for v in vips if v.get("external_source") == SOURCE or is_legacy(v)]
     manual = [v for v in vips if v not in owned]
     manual_ips = {v["ip"] for v in manual}
     manual_names = {v["hostname"] for v in manual}
@@ -82,17 +90,22 @@ def make_plan(wanted, pending, vips, networks, cluster_id):
     kept = set()
     for vip in owned:
         hostname, description = wanted.get(vip["ip"], (None, None))
-        if hostname == vip["hostname"]:
+        service = vip["hostname"] if is_legacy(vip) else vip.get("external_id")
+        if hostname is not None and hostname == service:
             kept.add(vip["ip"])
             changes = {}
-            if description != vip["description"]:
+            if is_legacy(vip):
+                changes["external_source"] = SOURCE
+                changes["external_id"] = hostname
                 changes["description"] = description
+            if vip["hostname"] != hostname:
+                changes["hostname"] = hostname
             # Only fill an empty link: another cluster is the user's choice.
             if cluster_id and not vip.get("cluster_id"):
                 changes["cluster_id"] = cluster_id
             if changes:
                 updates.append((vip, changes))
-        elif hostname is None and vip["hostname"] in pending:
+        elif hostname is None and service in pending:
             print(f'KEEP {vip["ip"]} {vip["hostname"]}: Service has no IP right now')
         else:
             deletes.append(vip)
@@ -117,6 +130,8 @@ def make_plan(wanted, pending, vips, networks, cluster_id):
             "hostname": hostname,
             "description": description,
             "cluster_id": cluster_id,
+            "external_source": SOURCE,
+            "external_id": hostname,
         })
     return deletes, updates, creates, problems
 

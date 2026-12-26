@@ -117,6 +117,8 @@ def main():
     for appliance in get("/api/appliances"):
         if appliance.get("management_ip"):
             taken[appliance["management_ip"]] = f'appliance {appliance.get("name")}'
+        for address in appliance.get("addresses") or []:
+            taken[address["ip"]] = f'appliance {appliance.get("name")}'
         if appliance.get("management_mac"):
             manual_macs[appliance["management_mac"]] = appliance.get("name")
 
