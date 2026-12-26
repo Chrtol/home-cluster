@@ -29,7 +29,7 @@ spec:
           app:
             image:
               repository: ghcr.io/homeassistant-ai/ha-mcp
-              tag: 9.4.0@sha256:c06b7797a4d2901de84b70a4fca73d8ae585346e2c90b825749108a13a730291
+              tag: 10.0.0@sha256:887d30844fd634ac8c3204957e3f9d84c3587c62d35bdcbcd2547b51824b9aec
             # ha-mcp-oidc, NOT the ha-mcp-web default. Standard web mode
             # authenticates purely by URL-path secrecy (MCP_SECRET_PATH), which on
             # a routed hostname means a token with full control of the house sits
