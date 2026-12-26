@@ -38,33 +38,25 @@ spec:
     - Ingress
   ingress:
     - from:
-        # default: outline, reptile-tracker (+ its celery worker share the label)
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: default
+        # Apps get the label from the dragonfly component.
+        - namespaceSelector: {}
           podSelector:
-            matchExpressions:
-              - key: app.kubernetes.io/name
-                operator: In
-                values: [outline, reptile-tracker, paperless, postiz, norish]
-        # media: tracearr, immich, siloserver
-        - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: media
-          podSelector:
-            matchExpressions:
-              - key: app.kubernetes.io/name
-                operator: In
-                values: [tracearr, immich, siloserver]
-        # security: authentik (uses dragonfly as its cache/broker)
+              db.home.arpa/dragonfly: "true"
+        # Neither carries the label: authentik is not on app-template and
+        # immich-server sets its own pod labels.
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: security
           podSelector:
-            matchExpressions:
-              - key: app.kubernetes.io/name
-                operator: In
-                values: [authentik]
+            matchLabels:
+              app.kubernetes.io/name: authentik
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: media
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: immich
       ports:
         - protocol: TCP
           port: 6379
