@@ -4,14 +4,28 @@ kind: ServiceAccount
 metadata:
   name: home-cluster-runner
 ---
+# This repo is public, so keep what a hijacked job can do to a minimum. Only the
+# Schemas workflow talks to the API: it lists CRDs, and any service account can
+# already read the built-in OpenAPI schemas.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: home-cluster-runner-crd-reader
+rules:
+  - apiGroups: ["apiextensions.k8s.io"]
+    resources: ["customresourcedefinitions"]
+    verbs: ["get", "list", "watch"]
+---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: home-cluster-runner
+  # Not "home-cluster-runner": roleRef is immutable, so reusing the old binding's
+  # name would make the apply fail.
+  name: home-cluster-runner-crd-reader
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: cluster-admin
+  name: home-cluster-runner-crd-reader
 subjects:
   - kind: ServiceAccount
     name: home-cluster-runner
