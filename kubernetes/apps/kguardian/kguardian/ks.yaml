@@ -44,3 +44,28 @@ spec:
   targetNamespace: *namespace
   timeout: 5m
   wait: false
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app kguardian-audit-policies
+  namespace: kguardian
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  dependsOn:
+    - name: kguardian
+      namespace: kguardian
+  interval: 1h
+  path: ./kubernetes/apps/kguardian/kguardian/audit-policies
+  prune: true
+  retryInterval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  # No targetNamespace: each policy lives in the namespace of the pods it covers
+  timeout: 5m
+  wait: false
