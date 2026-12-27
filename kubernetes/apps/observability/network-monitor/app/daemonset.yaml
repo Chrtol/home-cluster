@@ -69,7 +69,7 @@ data:
         prober: dns
         timeout: 5s
         dns:
-          query_name: "google.com"
+          query_name: "kubernetes.default.svc.cluster.local"
           query_type: "A"
           valid_rcodes:
             - NOERROR

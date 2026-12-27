@@ -9,55 +9,6 @@ spec:
     - name: plex.external-access
       interval: 1m
       rules:
-        # NOTE: External traffic now routes through VPS, not home nginx-ingress
-        # These metrics show internal cluster traffic only
-        # VPS-level monitoring is in observability/exporters/vps/app/prometheusrule.yaml
-
-        # Nginx Ingress Health (Internal traffic)
-        - alert: PlexIngressHighErrorRate
-          expr: |
-            (
-              sum(rate(nginx_ingress_controller_requests{exported_namespace="media",ingress=~"plex.*",status=~"5.."}[5m]))
-              /
-              sum(rate(nginx_ingress_controller_requests{exported_namespace="media",ingress=~"plex.*"}[5m]))
-            ) > 0.05
-          for: 5m
-          labels:
-            severity: warning
-            category: plex-access
-          annotations:
-            summary: "High 5xx error rate for Plex ingress"
-            description: "Plex ingress is returning {{ $value | humanizePercentage }} 5xx errors. Users may see 'something went wrong' errors."
-
-        - alert: PlexIngressHighLatency
-          expr: |
-            histogram_quantile(0.95,
-              sum(rate(nginx_ingress_controller_request_duration_seconds_bucket{exported_namespace="media",ingress=~"plex.*"}[5m]))
-              by (le)
-            ) > 10
-          for: 10m
-          labels:
-            severity: warning
-            category: plex-performance
-          annotations:
-            summary: "High latency for Plex ingress requests"
-            description: "P95 latency for Plex ingress is {{ $value }}s (threshold: 10s). Users may experience slow loading."
-
-        - alert: PlexIngress4xxErrors
-          expr: |
-            (
-              sum(rate(nginx_ingress_controller_requests{exported_namespace="media",ingress=~"plex.*",status=~"4.."}[5m]))
-              /
-              sum(rate(nginx_ingress_controller_requests{exported_namespace="media",ingress=~"plex.*"}[5m]))
-            ) > 0.1
-          for: 15m
-          labels:
-            severity: info
-            category: plex-access
-          annotations:
-            summary: "Elevated 4xx error rate for Plex"
-            description: "Plex ingress is returning {{ $value | humanizePercentage }} 4xx errors. Check authentication or client requests."
-
         # All four rules below were DEAD until 2026-09-12 and reported health=ok the
         # whole time. Two separate causes: kube-state-metrics exposes pod labels only on
         # kube_pod_labels (never on the restarts/ready metrics), and the container is

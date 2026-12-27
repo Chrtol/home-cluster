@@ -179,6 +179,18 @@ spec:
         - name: group
           value: "external|vps"
           matchType: =~
+    # These two connectivity probes leave the house.
+    - sourceMatch:
+        - name: alertname
+          value: "VPSDown|WANRecentlyDown"
+          matchType: =~
+      targetMatch:
+        - name: alertname
+          value: ServiceConnectivityDown
+          matchType: =
+        - name: http_target
+          value: "google|plex-external"
+          matchType: =~
     # A chaski failure makes Alertmanager's webhook sends fail too: one incident, one notice.
     - sourceMatch:
         - name: alertname

@@ -119,22 +119,6 @@ spec:
     - name: scraparr.prowlarr
       rules:
         # prowlarr_indexer_healthy is 1 when Prowlarr's own health check passes.
-        # A persistently unhealthy indexer silently removes a source from every
-        # arr that searches through Prowlarr -- grabs just quietly stop.
-        - alert: ProwlarrIndexerUnhealthy
-          annotations:
-            description: >-
-              Prowlarr has marked indexer '{{ $labels.indexer }}' unhealthy for 1h.
-              While unhealthy it is skipped for searches across every arr, so releases
-              silently stop coming from it. Usually an expired account, a dead tracker,
-              or a login/captcha wall.
-            summary: Prowlarr indexer '{{ $labels.indexer }}' is unhealthy.
-          expr: |
-            prowlarr_indexer_healthy == 0
-          for: 1h
-          labels:
-            severity: warning
-
         # Ratio of failed to total queries per indexer. Guarded by a floor on total
         # queries so a single failure against a barely-used indexer cannot trip it.
         - alert: ProwlarrIndexerFailingQueries
@@ -142,7 +126,7 @@ spec:
             description: >-
               Over 50% of queries to Prowlarr indexer '{{ $labels.indexer }}' are
               failing (currently {{ $value | humanizePercentage }}). The indexer is
-              still marked healthy, so searches keep being routed to it and keep
+              still enabled, so searches keep being routed to it and keep
               failing -- rate limiting or a partial outage at the tracker.
             summary: Prowlarr indexer '{{ $labels.indexer }}' is failing most queries.
           expr: |

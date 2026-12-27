@@ -96,25 +96,24 @@ spec:
             description: VPS is transmitting {{ $value | humanize }}B/s. Approaching bandwidth limits.
 
     - name: vps-ssl
-      interval: 6h
       rules:
         - alert: VPSSSLCertExpiringSoon
-          expr: (ssl_certificate_expiry_seconds{job="blackbox-exporter",target=~"https://.*\\.${SECRET_DOMAIN}"} < 86400 * 14)
+          expr: traefik_tls_certs_not_after{job="vps-traefik"} - time() < 86400 * 14
           for: 1h
           labels:
             severity: warning
             category: vps
           annotations:
             summary: VPS SSL certificate expiring soon
-            description: SSL certificate for {{ $labels.target }} expires in {{ $value | humanizeDuration }}.
+            description: SSL certificate for {{ $labels.sans }} expires in {{ $value | humanizeDuration }}.
 
         - alert: VPSSSLCertExpired
-          expr: ssl_certificate_expiry_seconds{job="blackbox-exporter",target=~"https://.*\\.${SECRET_DOMAIN}"} < 0
+          expr: traefik_tls_certs_not_after{job="vps-traefik"} - time() < 0
           for: 1h
           labels:
             severity: critical
             category: vps
           annotations:
             summary: VPS SSL certificate expired
-            description: SSL certificate for {{ $labels.target }} has expired!
+            description: SSL certificate for {{ $labels.sans }} has expired!
 

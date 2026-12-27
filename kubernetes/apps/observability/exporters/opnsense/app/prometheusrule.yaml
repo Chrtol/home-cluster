@@ -282,7 +282,7 @@ spec:
 
         - alert: OPNsenseFirmwareCheckFailing
           expr: |
-            rate(opnsense_exporter_endpoint_errors_total{endpoint="api/core/firmware/status"}[1h]) > 0
+            rate(opnsense_exporter_endpoint_errors_total{exported_endpoint="api/core/firmware/status"}[1h]) > 0
           for: 2h
           labels:
             severity: warning

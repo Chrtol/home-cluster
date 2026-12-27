@@ -15,7 +15,8 @@ spec:
       interval: 30s
       path: /metrics
 ---
-# Monitor DNS resolution across cluster
+# Blackbox probes one target per request, so every target needs its own endpoint.
+# The target of a DNS probe is the server that is asked: CoreDNS.
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
@@ -33,24 +34,17 @@ spec:
       path: /probe
       params:
         module: [dns]
-        target:
-          - google.com
-          - plex.${SECRET_DOMAIN}
-          - cloudflare.com
+        target: ["10.43.0.10"]
       relabelings:
+        - targetLabel: job
+          replacement: network-monitor-dns
+        - targetLabel: dns_target
+          replacement: coredns
         - sourceLabels: [__meta_kubernetes_pod_node_name]
           targetLabel: node
-      metricRelabelings:
-        - sourceLabels: [__name__]
-          regex: probe_.*
-          targetLabel: __tmp_probe_type
-          replacement: dns
-        - sourceLabels: [instance]
-          targetLabel: dns_target
-        - sourceLabels: [node]
+        - sourceLabels: [__meta_kubernetes_pod_node_name]
           targetLabel: instance
 ---
-# Monitor HTTP connectivity to critical services
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
@@ -68,19 +62,43 @@ spec:
       path: /probe
       params:
         module: [http_2xx]
-        target:
-          - https://plex.${SECRET_DOMAIN}
-          - https://google.com
-          - http://10.0.30.70:32400/web
+        target: ["https://plex.${SECRET_DOMAIN}/identity"]
       relabelings:
+        - targetLabel: job
+          replacement: network-monitor-http
+        - targetLabel: http_target
+          replacement: plex-external
         - sourceLabels: [__meta_kubernetes_pod_node_name]
           targetLabel: node
-      metricRelabelings:
-        - sourceLabels: [__name__]
-          regex: probe_.*
-          targetLabel: __tmp_probe_type
-          replacement: http
-        - sourceLabels: [instance]
-          targetLabel: http_target
-        - sourceLabels: [node]
+        - sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: instance
+    - port: http
+      interval: 15s
+      path: /probe
+      params:
+        module: [http_2xx]
+        target: ["https://google.com"]
+      relabelings:
+        - targetLabel: job
+          replacement: network-monitor-http
+        - targetLabel: http_target
+          replacement: google
+        - sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: node
+        - sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: instance
+    - port: http
+      interval: 15s
+      path: /probe
+      params:
+        module: [http_2xx]
+        target: ["http://10.0.30.70:32400/identity"]
+      relabelings:
+        - targetLabel: job
+          replacement: network-monitor-http
+        - targetLabel: http_target
+          replacement: plex-lan
+        - sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: node
+        - sourceLabels: [__meta_kubernetes_pod_node_name]
           targetLabel: instance

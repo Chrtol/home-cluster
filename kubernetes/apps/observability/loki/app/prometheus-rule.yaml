@@ -27,6 +27,16 @@ spec:
               > 0
           labels:
             severity: critical
+        - alert: LokiLogAlertsNotDelivered
+          annotations:
+            summary: Loki cannot evaluate its log alert rules or send them to Alertmanager.
+          expr: |
+            sum(increase(loki_prometheus_rule_evaluation_failures_total[15m])) > 0
+              or sum(increase(loki_prometheus_notifications_dropped_total[15m])) > 0
+              or absent(loki_prometheus_rule_group_rules)
+          for: 15m
+          labels:
+            severity: warning
         - alert: LokiRequestLatency
           annotations:
             message: "{{ $labels.job }} {{ $labels.route }} is experiencing {{ $value }}s 99th percentile latency."

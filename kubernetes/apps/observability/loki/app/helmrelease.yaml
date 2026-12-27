@@ -71,6 +71,11 @@ spec:
       enabled: false
     lokiCanary:
       enabled: false
+    monitoring:
+      serviceMonitor:
+        enabled: true
+        metricsInstance:
+          enabled: false
     read:
       replicas: 0
     resultsCache:

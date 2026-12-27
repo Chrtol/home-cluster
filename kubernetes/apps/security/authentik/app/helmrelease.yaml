@@ -124,9 +124,9 @@ spec:
           - secretRef:
               name: authentik-initdb-secret
       metrics:
-        enabled: false
+        enabled: true
         serviceMonitor:
-          enabled: false
+          enabled: true
 
       ingress:
         enabled: false
@@ -159,6 +159,10 @@ spec:
         limits:
           memory: 1Gi
     worker:
+      metrics:
+        enabled: true
+        serviceMonitor:
+          enabled: true
       serviceAccountName: authentik
       # One worker, no HPA. The work is ~1.7 background tasks a minute (2411 in the
       # 24h to 2026-09-21), and an idle worker burns ~90m polling the dramatiq

@@ -92,6 +92,9 @@ spec:
     region: homelab
     rootDomain: .s3.${SECRET_DOMAIN}
 
+  monitoring:
+    enabled: true
+
   admin:
     adminTokenSecretRef:
       name: garage-operated-secret
