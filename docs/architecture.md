@@ -1,0 +1,61 @@
+# Architecture
+
+Only what the manifests don't show, or what you need when the cluster is down. This repo is public:
+anything private belongs in Outline.
+
+## Hardware
+
+| Host | Model | CPU | RAM | Disks |
+|---|---|---|---|---|
+| lenovo1 | Lenovo ThinkCentre M910q | i7-7700T | 32 GB | 256 GB NVMe, 240 GB SATA SSD (Ceph) |
+| lenovo2 | Lenovo ThinkCentre M910q | i7-7700T | 32 GB | 1 TB NVMe (system and Ceph) |
+| dell1 | Dell OptiPlex Micro 7020 | i7-12700T | 64 GB | 512 GB NVMe, 1 TB NVMe |
+| NAS | Aoostar WTR Pro | Intel N150 | 16 GB | 4x 12 TB HDD, 256 GB and 512 GB NVMe |
+| Router | Topton N150 | Intel N150 | 8 GB | |
+
+lenovo1, lenovo2 and dell1 run Proxmox. Each hosts one Talos VM with the same name, and every VM is
+both a controller and a worker. The NAS runs TrueNAS and the router runs OPNsense.
+
+## Addresses
+
+Server network: `10.0.30.0/24`.
+
+| Address | Used by |
+|---|---|
+| `.1` | OPNsense: gateway, DNS and BGP peer |
+| `.10`, `.11`, `.12` | Proxmox: lenovo1, lenovo2, dell1 |
+| `.20` to `.99` | Cilium load balancer pool, except `.50` and `.61` |
+| `.43`, `.44` | Envoy Gateway: internal, external |
+| `.50` | Kubernetes API |
+| `.61` | Thread border router, a container on Proxmox |
+| `.100`, `.101`, `.102` | Talos: lenovo1, lenovo2, dell1 |
+| `.200` to `.240` | DHCP |
+| `.243` | NAS |
+
+Cilium (AS 64514) announces load balancer addresses to OPNsense (AS 64513) over BGP.
+
+## How traffic gets in
+
+- **From home:** AdGuard Home on OPNsense resolves the name to a gateway. external-dns creates the
+  records.
+- **From the internet:** VPS with Traefik, then a WireGuard tunnel to OPNsense, then the external
+  gateway.
+
+Both use the same domain names.
+
+## Where data lives
+
+- **Ceph**, on the Proxmox hosts: app volumes and databases. It runs outside Kubernetes, so
+  rebuilding the cluster does not touch it.
+- **NAS**, over NFS: media, photos, S3 objects (Garage) and backups.
+
+See [Backup and Restore](operations/backup-restore.md).
+
+## Alerts
+
+Alertmanager sends alerts through Chaski: everything to Discord, and critical ones to Pushover too.
+Two paths avoid depending on the thing that failed:
+
+- If Chaski is down or can't reach Discord, Alertmanager sends directly to Pushover.
+- If the whole cluster or the home connection is down, a watcher on the VPS notices that the
+  heartbeat has stopped and sends to Pushover.

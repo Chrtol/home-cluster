@@ -125,12 +125,16 @@ kubectl get objectstores.barmancloud.cnpg.io postgres17 -n database -o jsonpath=
 ```
 
 ### 2. Create Recovery Cluster
+
+Save this as `recovery.yaml` and run `kubectl create -f recovery.yaml`.
+
 ```yaml
 # Recovery cluster configuration
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
   name: postgres17-recovery
+  namespace: database
 spec:
   instances: 1
   # Same major version as the cluster the backup was taken from
@@ -172,19 +176,45 @@ The network policy covers only `postgres17`, so apps can reach the recovery clus
 
 ## Rebuild the whole cluster
 
+You need the SOPS age key and access to 1Password. Neither is in Git, and without them the
+secrets and the backup passwords can't be read.
+
 1. Generate the Talos configuration with `talos/genconfig.sh`, apply it to the nodes and bootstrap
    etcd.
 2. Run `scripts/bootstrap-apps.sh`. Flux then deploys everything else from Git.
 3. If TrueNAS was lost too, copy the backups back from Hetzner before Flux deploys the apps.
-4. Restore PostgreSQL before the apps that use it. In `cluster-v17/cluster.yaml`, replace
+4. Restore Garage, because the PostgreSQL backups are stored in it. See below.
+5. Restore PostgreSQL before the apps that use it. In `cluster-v17/cluster.yaml`, replace
    `bootstrap.initdb` with the `bootstrap.recovery` and `externalClusters` blocks above, and give
    the `serverName` under `plugins` a new value. Barman refuses to archive into a folder that
    already holds another cluster's backups.
-5. Restore each app volume as described above.
+6. Restore each app volume as described above.
 
 **Watch out:** each app takes a snapshot as soon as its schedule is created. On a rebuilt cluster
 that snapshot is of an empty volume, and it becomes the newest one. Use `asOf` with a time from
 before the rebuild.
+
+### Restore Garage
+
+**This has not been tested.** Garage keeps its data in two places, and needs both:
+
+- The index is on Ceph, in the volume `metadata-garage-operated-storage-0-0`. Kopiur backs it up
+  with the policy `garage-operated`.
+- The objects are on the NAS, in a `pvc-...` folder under `cf-nas/s3/operated`. A rebuilt cluster
+  creates a new, empty folder next to the old one. **Don't delete the old folder.**
+
+1. Suspend the Kustomizations `garage-operator` and `garage-operated-cluster` and the HelmRelease
+   `garage-operator`, all in `database`. Scale the deployment `garage-operator` to 0, then the
+   StatefulSet `garage-operated-storage-0`.
+2. Restore the index as in "Restore an app", step 3, in the namespace `database`. The policy is
+   `garage-operated` and the volume is `metadata-garage-operated-storage-0-0`. Use `asOf` with a
+   time from before the rebuild.
+3. On the NAS, copy the contents of the old `pvc-...` folder into the new one, and keep the owner
+   (1000:1000).
+4. Scale both back to 1 and resume all three. Check that the bucket `postgres-wal` has objects
+   before you restore PostgreSQL.
+
+If Garage can't open the index, it keeps its own copies in the `snapshots` folder of that volume.
 
 ## Alerts
 
