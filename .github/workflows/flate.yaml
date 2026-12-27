@@ -6,9 +6,14 @@ on:
   pull_request:
     branches: ["main"]
   # Work lands on main by direct push. Flux follows the deploy branch, which the
-  # last job moves forward only when these checks pass.
+  # last job moves forward only when these checks pass. Other pushes start no run,
+  # so deploy stays where it is.
   push:
     branches: ["main"]
+    paths:
+      - "kubernetes/**"
+      - ".github/workflows/flate.yaml"
+      - ".github/scripts/**"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.number || github.ref }}
@@ -42,8 +47,8 @@ jobs:
         with:
           files: kubernetes/**
 
-  # Pushes always run test and validate. Skipping them when a push doesn't touch
-  # kubernetes/ would deploy an earlier commit that failed.
+  # On a push, never skip test and validate: promote would then deploy an earlier
+  # commit that failed.
   test:
     name: Flate Test
     needs: pre-job
