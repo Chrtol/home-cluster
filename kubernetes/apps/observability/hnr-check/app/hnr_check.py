@@ -110,11 +110,15 @@ def active_alerts(alias):
 
 
 def alert(t, name, ttl, summary, description, **labels):
+    # Without startsAt, Alertmanager sets it to endsAt, hours ahead, and then
+    # rejects the resolve with 400 because it ends before it starts.
+    now = time.time()
     return {
         "labels": {"alertname": name, "severity": "warning", "namespace": "observability",
                    "job": JOB, "tracker": t["alias"], **labels},
         "annotations": {"summary": summary, "description": description},
-        "endsAt": iso(time.time() + ttl),
+        "startsAt": iso(now),
+        "endsAt": iso(now + ttl),
     }
 
 
