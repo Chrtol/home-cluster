@@ -1,0 +1,34 @@
+---
+# Points at the folder that copy-job.yaml filled, by name. A rebuilt cluster could reach
+# the old object folder the same way, without copying it on the NAS.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: garage-restore-test-objects
+spec:
+  capacity:
+    storage: 200Gi
+  accessModes: ["ReadWriteOnce"]
+  # The claim garage-restore-test-data owns the folder and removes it
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions: ["nfsvers=4.2", "nconnect=16", "hard", "noatime"]
+  csi:
+    driver: nfs.csi.k8s.io
+    volumeHandle: garage-restore-test-objects
+    volumeAttributes:
+      server: nas.${SECRET_DOMAIN}
+      share: /mnt/truenas/cf-nas/data
+      subDir: pvc-f371921d-6ce2-4c42-85f9-8e44c3c897e7
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: garage-restore-test-objects
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: ""
+  volumeName: garage-restore-test-objects
+  resources:
+    requests:
+      storage: 200Gi
