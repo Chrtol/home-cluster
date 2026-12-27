@@ -196,12 +196,16 @@ before the rebuild.
 
 ### Restore Garage
 
-**This has not been tested.** Garage keeps its data in two places, and needs both:
+Garage keeps its data in two places, and needs both:
 
 - The index is on Ceph, in the volume `metadata-garage-operated-storage-0-0`. Kopiur backs it up
   with the policy `garage-operated`.
 - The objects are on the NAS, in a `pvc-...` folder under `cf-nas/s3/operated`. A rebuilt cluster
   creates a new, empty folder next to the old one. **Don't delete the old folder.**
+
+**You lose everything written after the last index backup, up to a day.** Newer objects are still on
+the NAS, but the restored index doesn't know them. That includes the PostgreSQL WAL, so PostgreSQL
+also ends at that time. If only PostgreSQL is lost, the live Garage still has the newest WAL.
 
 1. Suspend the Kustomizations `garage-operator` and `garage-operated-cluster` and the HelmRelease
    `garage-operator`, all in `database`. Scale the deployment `garage-operator` to 0, then the
@@ -210,11 +214,19 @@ before the rebuild.
    `garage-operated` and the volume is `metadata-garage-operated-storage-0-0`. Use `asOf` with a
    time from before the rebuild.
 3. On the NAS, copy the contents of the old `pvc-...` folder into the new one, and keep the owner
-   (1000:1000).
+   (1000:1000). This can take hours.
 4. Scale both back to 1 and resume all three. Check that the bucket `postgres-wal` has objects
    before you restore PostgreSQL.
 
-If Garage can't open the index, it keeps its own copies in the `snapshots` folder of that volume.
+If Garage can't open the index, restore an older snapshot. Garage also keeps its own copies in the
+`snapshots` folder of that volume, but starting from one of those is untested.
+
+**Tested on 2026-12-27** with a separate Garage on a restored index and a copy of the objects:
+Garage started without repair, and PostgreSQL restored from it in about 8 minutes. Steps 1 and 4 are
+untested, because they would have stopped the live Garage.
+
+Step 3 may not be needed. The test Garage opened its objects through a `PersistentVolume` that named
+an existing folder (`share` plus `subDir`). Giving garage-operator a volume like that is untested.
 
 ## Alerts
 
