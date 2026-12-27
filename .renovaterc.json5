@@ -247,19 +247,26 @@
       },
     },
     {
-      description: 'Auto-merge GitHub Actions',
+      // Flate doesn't run on renovate/* branches, so a branch automerge would wait for
+      // checks that never start. main has no required checks, so GitHub's own
+      // auto-merge would not wait.
+      description: 'Auto-merge GitHub Actions in one PR once its checks pass',
       matchManagers: [
         'github-actions',
       ],
+      groupName: 'GitHub Actions',
+      group: {
+        commitMessageTopic: '{{{groupName}}} group',
+      },
       automerge: true,
-      automergeType: 'branch',
+      automergeType: 'pr',
+      platformAutomerge: false,
       matchUpdateTypes: [
         'minor',
         'patch',
         'digest',
       ],
       minimumReleaseAge: '3 days',
-      ignoreTests: true,
     },
     {
       // Renovate only gets release dates from Docker Hub and classic Helm repos; GHCR,
