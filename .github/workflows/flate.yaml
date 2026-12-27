@@ -45,7 +45,12 @@ jobs:
         id: changed-files
         uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
         with:
-          files: kubernetes/**
+          # The workflow and its scripts count too, so a PR that updates an action
+          # here is tested with the new version.
+          files: |
+            kubernetes/**
+            .github/workflows/flate.yaml
+            .github/scripts/**
 
   # On a push, never skip test and validate: promote would then deploy an earlier
   # commit that failed.
