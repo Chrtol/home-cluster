@@ -1,0 +1,24 @@
+---
+groups:
+  - name: qbittorrent-private-dyn-ip
+    rules:
+      # The reporter retries hourly while it is failing, so the window must span
+      # more than one attempt.
+      - alert: DynIpNetworkNotAllowed
+        expr: |
+          sum by (app) (count_over_time({app="qbittorrent-private", container="dyn-ip"} |= "NETWORK-NOT-ALLOWED"[2h])) > 0
+        annotations:
+          summary: >-
+            {{ $labels.app }}: the VPN exit is on a network the tracker session does not allow.
+            Add the ASN from the dyn-ip log to the existing session.
+        labels:
+          severity: critical
+      - alert: DynIpSessionRejected
+        expr: |
+          sum by (app) (count_over_time({app="qbittorrent-private", container="dyn-ip"} |= "SESSION-REJECTED"[2h])) > 0
+        annotations:
+          summary: >-
+            {{ $labels.app }}: the tracker rejected the dyn-ip session.
+            Create a new one and update DYN_IP_SESSION.
+        labels:
+          severity: critical

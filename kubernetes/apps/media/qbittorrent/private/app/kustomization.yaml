@@ -14,6 +14,12 @@ configMapGenerator:
   - name: qbittorrent-private-port-watchdog
     files:
       - ./config/port-watchdog.sh
+  - name: qbittorrent-private-dyn-ip-loki-rules
+    files:
+      - qbittorrent-private-dyn-ip.yaml=./dyn-ip-lokirule.yaml
+    options:
+      labels:
+        loki_rule: "true"
 # configMapGenerator:
 #   - name: qbittorrent-loki-rules
 #     files:

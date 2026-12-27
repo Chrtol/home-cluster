@@ -212,8 +212,8 @@ spec:
           # from the SAME ProtonVPN IP as the torrents — the upstream session is
           # IP/ASN-locked, so the update MUST originate here (a node-level CronJob
           # would 403 IP-mismatch). Reads the live egress IP from gluetun's control
-          # server and only reports on change, capped at once/hour (endpoint rate
-          # limit). Seeds from DYN_IP_SESSION; persists the rotating session cookie
+          # server and reports on change or once a day, capped at once/hour (endpoint
+          # rate limit). Seeds from DYN_IP_SESSION; persists the rotating session cookie
           # + last-reported IP to the config PVC. Script is SOPS-encrypted
           # (dyn-ip-secret.sops.yaml).
           dyn-ip:
