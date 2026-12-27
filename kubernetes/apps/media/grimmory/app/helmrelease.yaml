@@ -66,6 +66,9 @@ spec:
               # the delete/move/rename actions that depend on it; reading, metadata
               # write-back, bookdrop ingest and sync are unaffected.
               DISK_TYPE: "NETWORK"
+              # Virtual threads deadlock in the jar class loader and hang every request:
+              # https://github.com/grimmory-tools/grimmory/issues/2861
+              SPRING_THREADS_VIRTUAL_ENABLED: "false"
 
             probes:
               liveness: &probes
