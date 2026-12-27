@@ -1,0 +1,13 @@
+---
+# Starts empty; the objects are copied in by hand on the NAS.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: garage-restore-test-data
+spec:
+  accessModes: ["ReadWriteOnce"]
+  # Not nfs-k8s-retain: this class deletes the copy together with the claim
+  storageClassName: nfs-k8s
+  resources:
+    requests:
+      storage: 200Gi
