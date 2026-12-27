@@ -10,7 +10,7 @@ spec:
       samplingRate: 50
       provider:
         type: OpenTelemetry
-        host: tempo-distributor.observability.svc.cluster.local
+        host: tempo.observability.svc.cluster.local
         port: 4317
   provider:
     type: Kubernetes

@@ -36,7 +36,7 @@ resources:
   - ./trivy-operator.yaml
   - ./authentik.yaml
   - ./crowdsec.yaml
-  - ./tempo-distributed.yaml
+  - ./tempo.yaml
   - ./intel-device-plugins-gpu.yaml
   - ./intel-device-plugins-operator.yaml
   - ./mariadb-operator.yaml

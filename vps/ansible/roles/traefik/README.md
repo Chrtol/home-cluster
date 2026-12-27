@@ -74,7 +74,7 @@ When you're ready to enable Authentik forward auth:
 ## Troubleshooting
 
 ### Service graph not showing connections?
-- Check Tempo is receiving traces: `kubectl logs -n observability deployment/tempo-distributor`
+- Check Tempo is receiving traces: `kubectl logs -n observability statefulset/tempo`
 - Wait ~30 seconds for service graph processor to update
 - Verify service name is `vps-traefik` in traces
 

@@ -108,7 +108,7 @@ spec:
               # OpenTelemetry configuration
               OTEL_SERVICE_NAME: "reptile-tracker"
               OTEL_RESOURCE_ATTRIBUTES: "service.name=reptile-tracker,service.namespace=default,app.type=reptile-management,deployment.environment=production"
-              OTEL_EXPORTER_OTLP_ENDPOINT: "http://tempo-distributor.observability.svc.cluster.local:4318"
+              OTEL_EXPORTER_OTLP_ENDPOINT: "http://tempo.observability.svc.cluster.local:4318"
               OTEL_EXPORTER_OTLP_PROTOCOL: "http/protobuf"
               OTEL_TRACES_EXPORTER: "otlp"
               OTEL_LOGS_EXPORTER: "none"
@@ -255,7 +255,7 @@ spec:
               # OpenTelemetry configuration
               OTEL_SERVICE_NAME: "reptile-tracker-celery"
               OTEL_RESOURCE_ATTRIBUTES: "service.name=reptile-tracker-celery,service.namespace=default,app.type=reptile-management,component=celery-worker,deployment.environment=production"
-              OTEL_EXPORTER_OTLP_ENDPOINT: "http://tempo-distributor.observability.svc.cluster.local:4318"
+              OTEL_EXPORTER_OTLP_ENDPOINT: "http://tempo.observability.svc.cluster.local:4318"
               OTEL_EXPORTER_OTLP_PROTOCOL: "http/protobuf"
               OTEL_TRACES_EXPORTER: "otlp"
               OTEL_LOGS_EXPORTER: "none"

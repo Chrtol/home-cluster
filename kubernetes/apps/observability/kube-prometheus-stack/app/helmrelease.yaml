@@ -114,6 +114,7 @@ spec:
       prometheusSpec:
         priorityClassName: control-plane-priority
         enableRemoteWriteReceiver: true
+        enableFeatures: ["exemplar-storage"]
         remoteWriteDashboards: true
         image:
           registry: quay.io

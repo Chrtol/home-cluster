@@ -49,7 +49,7 @@ node-exporter, process-exporter and smartctl-exporter run on TrueNAS as a custom
 
 ## Sending traces to Tempo
 
-Send OTLP to `tempo-distributor.observability.svc.cluster.local`: port 4317 for gRPC, 4318 for HTTP.
+Send OTLP to `tempo.observability.svc.cluster.local`: port 4317 for gRPC, 4318 for HTTP.
 The port must match the protocol. An app that sends HTTP to 4317 loses every trace without logging an
 error, so set `OTEL_EXPORTER_OTLP_PROTOCOL` explicitly.
 

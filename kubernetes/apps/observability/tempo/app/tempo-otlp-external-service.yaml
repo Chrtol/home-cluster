@@ -33,5 +33,5 @@ spec:
     - tempo-otlp.${SECRET_DOMAIN}
   rules:
     - backendRefs:
-        - name: tempo-distributor
+        - name: tempo
           port: 4317

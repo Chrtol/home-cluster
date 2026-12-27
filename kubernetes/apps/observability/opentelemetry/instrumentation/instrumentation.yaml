@@ -7,7 +7,7 @@ metadata:
   namespace: observability
 spec:
   exporter:
-    endpoint: http://tempo-distributor.observability.svc.cluster.local:4317
+    endpoint: http://tempo.observability.svc.cluster.local:4317
   propagators:
     - tracecontext
     - baggage
@@ -22,7 +22,7 @@ spec:
     env:
       # Python uses http/proto by default, so we need port 4318 for HTTP
       - name: OTEL_EXPORTER_OTLP_ENDPOINT
-        value: http://tempo-distributor.observability.svc.cluster.local:4318
+        value: http://tempo.observability.svc.cluster.local:4318
       - name: OTEL_EXPORTER_OTLP_PROTOCOL
         value: http/protobuf
       # Propagators for trace context extraction from incoming requests
@@ -73,7 +73,7 @@ metadata:
   namespace: observability
 spec:
   exporter:
-    endpoint: http://tempo-distributor.observability.svc.cluster.local:4317
+    endpoint: http://tempo.observability.svc.cluster.local:4317
   propagators:
     - tracecontext
     - baggage
@@ -85,7 +85,7 @@ spec:
     env:
       # The SDK sends http/protobuf unless told otherwise, which port 4317 (gRPC) rejects
       - name: OTEL_EXPORTER_OTLP_ENDPOINT
-        value: http://tempo-distributor.observability.svc.cluster.local:4318
+        value: http://tempo.observability.svc.cluster.local:4318
       - name: OTEL_EXPORTER_OTLP_PROTOCOL
         value: http/protobuf
       - name: OTEL_NODE_RESOURCE_DETECTORS
@@ -119,7 +119,7 @@ metadata:
   namespace: observability
 spec:
   exporter:
-    endpoint: http://tempo-distributor.observability.svc.cluster.local:4317
+    endpoint: http://tempo.observability.svc.cluster.local:4317
   propagators:
     - tracecontext
     - baggage
@@ -131,7 +131,7 @@ spec:
     env:
       # .NET also uses http/proto by default
       - name: OTEL_EXPORTER_OTLP_ENDPOINT
-        value: http://tempo-distributor.observability.svc.cluster.local:4318
+        value: http://tempo.observability.svc.cluster.local:4318
       # Propagators for trace context extraction from incoming requests
       - name: OTEL_PROPAGATORS
         value: "tracecontext,baggage"
@@ -155,7 +155,7 @@ metadata:
   namespace: observability
 spec:
   exporter:
-    endpoint: http://tempo-distributor.observability.svc.cluster.local:4317
+    endpoint: http://tempo.observability.svc.cluster.local:4317
   propagators:
     - tracecontext
     - baggage
