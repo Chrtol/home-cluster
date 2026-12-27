@@ -156,7 +156,7 @@ spec:
                   - name: "Request rate"
                     query: 'sum(rate(traces_spanmetrics_calls_total{$$__tags}[5m]))'
                   - name: "Error rate"
-                    query: 'sum(rate(traces_spanmetrics_calls_total{$$__tags, status_code="ERROR"}[5m]))'
+                    query: 'sum(rate(traces_spanmetrics_calls_total{$$__tags, status_code="STATUS_CODE_ERROR"}[5m]))'
                   - name: "Duration (p50)"
                     query: 'histogram_quantile(0.5, sum(rate(traces_spanmetrics_latency_bucket{$$__tags}[5m])) by (le))'
                   - name: "Duration (p95)"
@@ -306,8 +306,10 @@ spec:
       - natel-discrete-panel
       - pr0ps-trackmap-panel
       - vonage-status-panel
+    # Defined in ./servicemonitor.yaml. The chart's copy has the same name, and the
+    # two overwrote each other.
     serviceMonitor:
-      enabled: true
+      enabled: false
     ingress:
       enabled: false
     persistence:
