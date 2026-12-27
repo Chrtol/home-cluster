@@ -167,9 +167,9 @@ Complete media automation stack providing content acquisition, management, and s
 
 ## Request Management
 
-### 🎫 Jellyseerr
+### 🎫 Seerr
 - **URLs**:
-  - [jellyseerr.example.com](https://jellyseerr.example.com)
+  - [seerr.example.com](https://seerr.example.com)
   - [request.example.com](https://request.example.com)
 - **Purpose**: Media request management interface
 - **Features**:

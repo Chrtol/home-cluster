@@ -11,7 +11,7 @@ The home cluster hosts **40+ applications** across **7 namespaces**, providing a
 | **Homepage** | [homepage.example.com](https://homepage.example.com) | Personal dashboard | 🟢 |
 | **Plex** | [plex.example.com](https://plex.example.com) | Media server | 🟢 |
 | **Immich** | [photos.example.com](https://photos.example.com) | Photo management | 🟢 |
-| **Jellyseerr** | [request.example.com](https://request.example.com) | Media requests | 🟢 |
+| **Seerr** | [request.example.com](https://request.example.com) | Media requests | 🟢 |
 | **Home Assistant** | [hass.example.com](https://hass.example.com) | Home automation | 🟢 |
 | **Grafana** | [grafana.example.com](https://grafana.example.com) | Monitoring | 🟢 |
 | **Authentik** | [sso.example.com](https://sso.example.com) | Single sign-on | 🟢 |
@@ -26,7 +26,6 @@ The home cluster hosts **40+ applications** across **7 namespaces**, providing a
 - **Mealie**: Recipe management and meal planning
 - **Actual Budget**: Personal finance and budgeting
 - **Joplin**: Note-taking and synchronization server
-- **Affine**: Collaborative workspace (Notion alternative)
 - **IT-Tools**: Collection of developer and admin utilities
 
 ### 🎬 [Media Services](media/)
@@ -34,7 +33,7 @@ The home cluster hosts **40+ applications** across **7 namespaces**, providing a
 - **Plex**: Media streaming server with hardware transcoding
 - **Sonarr**: TV series management and automation
 - **Radarr**: Movie management and automation
-- **Jellyseerr**: Media request management interface
+- **Seerr**: Media request management interface
 - **qBittorrent**: BitTorrent client with VPN protection
 - **Immich**: Self-hosted photo management with AI
 - **Audiobookshelf**: Audiobook server and manager
@@ -63,7 +62,7 @@ The home cluster hosts **40+ applications** across **7 namespaces**, providing a
 ### External Access (`*.example.com`)
 Applications accessible from the internet via Cloudflare tunnel:
 - **Plex**: `plex.example.com`
-- **Jellyseerr**: `request.example.com`
+- **Seerr**: `request.example.com`
 - **Home Assistant**: `hass.example.com`
 - **Immich**: `photos.example.com`
 - **Authentik**: `sso.example.com`
@@ -99,7 +98,7 @@ Most external applications use **Authentik** for authentication:
 ### Backup Coverage
 Applications with automated backups via Kopiur:
 - Home Assistant, Plex, Sonarr, Radarr
-- Affine, Audiobookshelf, Jellyseerr
+- Audiobookshelf, Seerr
 - PostgreSQL databases via CloudNative-PG
 
 ## Resource Allocation
@@ -145,7 +144,7 @@ Applications with automated backups via Kopiur:
 ### For New Users
 1. Access **Homepage** for service overview
 2. Use **Authentik** for SSO account setup
-3. Request media via **Jellyseerr**
+3. Request media via **Seerr**
 4. Monitor system via **Grafana** dashboards
 
 ### For Administrators

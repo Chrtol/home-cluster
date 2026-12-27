@@ -51,7 +51,7 @@ Authentication, authorization, and identity management services for the cluster.
 
 **Protected Applications**:
 - Grafana (monitoring dashboards)
-- Jellyseerr (media requests)
+- Seerr (media requests)
 - Home Assistant (when external)
 - Immich (photo management)
 - Sonarr/Radarr (when needed)

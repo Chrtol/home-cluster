@@ -57,8 +57,7 @@ Features:
 │   ├── media/                 # Media files (movies, TV, books)
 │   ├── downloads/             # Download staging area
 │   └── backup/                # Backup repositories
-│       ├── affine/            # Application backups
-│       ├── audiobookshelf/    # (individual app folders)
+│       ├── audiobookshelf/    # Application backups (individual app folders)
 │       ├── home-assistant/    # 
 │       ├── plex/              # Media server config
 │       └── postgres17/        # Database backups

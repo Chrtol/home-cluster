@@ -124,21 +124,6 @@ Personal productivity, home automation, and utility applications for daily use.
 - **Attachments**: File storage on Ceph
 - **Sync**: Real-time synchronization
 
-### 🧠 Affine
-- **Purpose**: Collaborative workspace (Notion alternative)
-- **Features**:
-  - Block-based editing
-  - Real-time collaboration
-  - Templates and databases
-  - File attachments
-  - Version history
-
-**Capabilities**:
-- **Documents**: Rich text editing with blocks
-- **Databases**: Structured data management
-- **Collaboration**: Multi-user editing
-- **Import/Export**: Notion import support
-
 ### 🔖 Karakeep
 - **Purpose**: Bookmark management and organization
 - **Features**:
@@ -271,7 +256,6 @@ Applications accessible from internet via Cloudflare tunnel:
 
 ### High-Resource Applications
 - **Home Assistant**: 500m CPU, 1Gi RAM
-- **Affine**: 200m CPU, 512Mi RAM
 - **Joplin**: 100m CPU, 256Mi RAM
 
 ### Low-Resource Applications
@@ -281,7 +265,6 @@ Applications accessible from internet via Cloudflare tunnel:
 
 ### Storage Requirements
 - **Home Assistant**: 5Gi persistent storage
-- **Affine**: 2Gi persistent storage
 - **Joplin**: 1Gi persistent storage
 
 ## Security Considerations
