@@ -5,8 +5,8 @@ name: "Flate"
 on:
   pull_request:
     branches: ["main"]
-  # Work lands on main by direct push, not via PR, so a PR-only trigger would
-  # leave those commits unvalidated until Flux failed on them.
+  # Work lands on main by direct push. Flux follows the deploy branch, which the
+  # last job moves forward only when these checks pass.
   push:
     branches: ["main"]
 
@@ -42,11 +42,13 @@ jobs:
         with:
           files: kubernetes/**
 
+  # Pushes always run test and validate. Skipping them when a push doesn't touch
+  # kubernetes/ would deploy an earlier commit that failed.
   test:
     name: Flate Test
     needs: pre-job
     runs-on: ubuntu-latest
-    if: ${{ needs.pre-job.outputs.any_changed == 'true' }}
+    if: ${{ github.event_name == 'push' || needs.pre-job.outputs.any_changed == 'true' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -68,7 +70,7 @@ jobs:
     name: Flate Validate
     needs: pre-job
     runs-on: ubuntu-latest
-    if: ${{ needs.pre-job.outputs.any_changed == 'true' }}
+    if: ${{ github.event_name == 'push' || needs.pre-job.outputs.any_changed == 'true' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -98,28 +100,11 @@ jobs:
             --api-versions gateway.networking.k8s.io/v1,gateway.networking.k8s.io/v1/HTTPRoute,gateway.networking.k8s.io/v1/GRPCRoute \
             > rendered.yaml
 
-      # The cluster schema publisher cannot see these CRDs before the first install.
-      - name: Extract schemas from the pinned KubeVirt release
-        run: |
-          cd "$RUNNER_TEMP"
-          mkdir -p schemas/kubevirt.io
-          base=https://raw.githubusercontent.com/kubevirt/kubevirt/v1.10.0
-          curl -fsSL --retry 3 "$base/pkg/virt-operator/resource/generate/components/validations_generated.go" -o validations.go
-          echo 'bd78f9560629adeb0a4d4d8e8e4830fefc16fb6f62b2de7f109ef151cde07368  validations.go' | sha256sum -c -
-          for kind in kubevirt virtualmachine; do
-            awk -v kind="$kind" '
-              $1 == "\"" kind "\":" { emit=1; sub(/^.*`/, "") }
-              /^`,/ { emit=0 }
-              emit
-            ' validations.go | yq -e -o=json '.openAPIV3Schema' > "schemas/kubevirt.io/${kind}_v1.json"
-          done
-
       # Core types are published under core/, but kubeconform passes "v1" as
       # their group.
       - name: Run kubeconform
         run: |
           kubeconform -strict -summary -output text \
-            -schema-location "$RUNNER_TEMP/schemas/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json" \
             -schema-location 'https://chrtol-schemas.pages.dev/{{if eq .Group "v1"}}core{{else}}{{.Group}}{{end}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
             rendered.yaml
 
@@ -220,3 +205,25 @@ jobs:
       - name: All jobs passed or skipped?
         if: ${{ !(contains(needs.*.result, 'failure')) }}
         run: echo "All jobs passed or skipped" && echo "${{ toJSON(needs.*.result) }}"
+
+  promote:
+    name: Promote to deploy
+    needs: ["test", "validate"]
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Fast-forward deploy
+        run: |
+          # A re-run of an old commit must not fail once a newer one is deployed.
+          if git merge-base --is-ancestor "$GITHUB_SHA" origin/deploy 2>/dev/null; then
+            echo "deploy already contains $GITHUB_SHA"
+            exit 0
+          fi
+          git push origin "$GITHUB_SHA:refs/heads/deploy"

@@ -43,6 +43,24 @@ Cilium (AS 64514) announces load balancer addresses to OPNsense (AS 64513) over 
 
 Both use the same domain names.
 
+## How changes deploy
+
+Flux follows the `deploy` branch, not `main`. After each push to `main`, the Flate workflow validates
+the whole tree and then moves `deploy` to that commit. If validation fails, the cluster stays on the
+last good commit and Discord gets a message. Never commit to `deploy` directly.
+
+- **The failure wasn't your change** (a download failed, for example): re-run the failed jobs.
+- **A new kind of custom resource fails with a missing schema:** schemas come from the running cluster.
+  Push the operator first, run the Schemas workflow once its CRDs are installed, then push the resource.
+- **Emergency, or GitHub Actions is down:** commit on `main`, then push both branches. Flux deploys it
+  right away, without validation:
+
+  ```bash
+  git push origin main main:deploy
+  ```
+
+  The next normal push goes through validation again.
+
 ## Where data lives
 
 - **Ceph**, on the Proxmox hosts: app volumes and databases. It runs outside Kubernetes, so
