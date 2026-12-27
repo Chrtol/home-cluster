@@ -52,6 +52,12 @@ spec:
             index:
               prefix: loki_index_
               period: 24h
+      rulerConfig:
+        alertmanager_url: http://kube-prometheus-stack-alertmanager.observability.svc.cluster.local:9093
+        storage:
+          type: local
+          local:
+            directory: /rules
       server:
         log_level: info
       storage:
@@ -80,6 +86,8 @@ spec:
         repository: ghcr.io/home-operations/k8s-sidecar
         tag: 2.14.3@sha256:cc81b13164b15474260b8721bb6a63da2212a704fb92b5496091aabae3038487
       rules:
+        # Loki reads <directory>/<tenant>/, and the tenant is "fake" when auth_enabled is false.
+        folder: /rules/fake
         searchNamespace: ALL
     singleBinary:
       replicas: 1
