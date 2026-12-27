@@ -47,6 +47,17 @@ The second command shows the address it listens on, port 9283. Only the active m
 node-exporter, process-exporter and smartctl-exporter run on TrueNAS as a custom app.
 `scripts/truenas/setup-exporters.sh` deploys them and is safe to run again.
 
+## Weekly NAS middleware restart
+
+TrueNAS's `middlewared` leaks memory. Left alone for weeks, it used up the NAS's memory and took the
+web UI down. A TrueNAS cron job restarts it on Sundays at 05:00 and reports to Discord.
+
+`scripts/truenas/setup-cron.sh` installs the job and is safe to run again. The job is stored in the
+TrueNAS config, so it survives upgrades.
+
+The restart interrupts the web UI and API briefly. NFS keeps serving, but a replication or scrub that is
+running can be interrupted.
+
 ## Sending traces to Tempo
 
 Send OTLP to `tempo.observability.svc.cluster.local`: port 4317 for gRPC, 4318 for HTTP.

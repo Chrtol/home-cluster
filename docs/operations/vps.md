@@ -41,11 +41,28 @@ ansible-playbook reverse-proxy.yml -i inventory.yml --check --diff
 Leave out `--check --diff` to deploy. The workflow also supplies the secrets as environment
 variables, so the workflow's dry run is usually easier.
 
+## Traefik logs
+
+Traefik's own log and its access log are in different places:
+
+```bash
+sudo docker logs --since 10m traefik
+sudo tail -n 50 /var/log/traefik/access.log
+```
+
 ## Tracing
 
 Traefik sends traces to Tempo over the tunnel, as service `vps-traefik`. The Tempo hostname is not
 in public DNS: `extra_hosts` in the compose file resolves it, and Traefik refuses public requests
 for it.
+
+If the service graph is empty, check that Tempo is receiving traces:
+
+```bash
+kubectl logs -n observability statefulset/tempo --since=10m
+```
+
+Then look for traces from `vps-traefik` in Grafana. The graph lags the traces by about 30 seconds.
 
 ## CrowdSec
 
