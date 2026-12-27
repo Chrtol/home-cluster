@@ -34,6 +34,8 @@ kind: Kustomization
 metadata:
   name: &app siloserver
   namespace: &namespace media
+  labels:
+    flux-defaults/patches: append
 spec:
   commonMetadata:
     labels:

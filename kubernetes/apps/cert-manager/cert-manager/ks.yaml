@@ -5,6 +5,8 @@ kind: Kustomization
 metadata:
   name: &app cert-manager
   namespace: &namespace cert-manager
+  labels:
+    flux-defaults/timeout: custom
 spec:
   commonMetadata:
     labels:
@@ -39,6 +41,8 @@ kind: Kustomization
 metadata:
   name: &app cert-manager-tls
   namespace: &namespace cert-manager
+  labels:
+    flux-defaults/timeout: custom
 spec:
   commonMetadata:
     labels:

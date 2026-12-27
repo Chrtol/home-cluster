@@ -5,6 +5,8 @@ kind: Kustomization
 metadata:
   name: &app glance
   namespace: &namespace default
+  labels:
+    flux-defaults/substitute: custom
 spec:
   targetNamespace: *namespace
   commonMetadata:

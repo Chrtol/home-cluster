@@ -5,6 +5,8 @@ kind: Kustomization
 metadata:
   name: &app temporal
   namespace: &namespace ai
+  labels:
+    flux-defaults/timeout: custom
 spec:
   commonMetadata:
     labels:

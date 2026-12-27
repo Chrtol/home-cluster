@@ -5,6 +5,8 @@ kind: Kustomization
 metadata:
   name: &app t3-code-vm-disk
   namespace: &namespace ai
+  labels:
+    flux-defaults/timeout: custom
 spec:
   commonMetadata:
     labels:
@@ -35,6 +37,8 @@ kind: Kustomization
 metadata:
   name: &app t3-code-vm
   namespace: &namespace ai
+  labels:
+    flux-defaults/timeout: custom
 spec:
   components:
     - ../../../../components/kopiur

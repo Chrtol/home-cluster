@@ -59,9 +59,30 @@ spec:
       target:
         group: kustomize.toolkit.fluxcd.io
         kind: Kustomization
-    - # Defaults for child Kustomizations and their HelmReleases. These win over
-      # the app's own value.
-      patch: |-
+    # Defaults for child Kustomizations and their HelmReleases. They win over the
+    # app's own value; docs/architecture.md lists the labels that opt out.
+    - patch: |-
+        apiVersion: kustomize.toolkit.fluxcd.io/v1
+        kind: Kustomization
+        metadata:
+          name: not-used
+        spec:
+          retryInterval: 2m
+      target:
+        group: kustomize.toolkit.fluxcd.io
+        kind: Kustomization
+    - patch: |-
+        apiVersion: kustomize.toolkit.fluxcd.io/v1
+        kind: Kustomization
+        metadata:
+          name: not-used
+        spec:
+          timeout: 5m
+      target:
+        group: kustomize.toolkit.fluxcd.io
+        kind: Kustomization
+        labelSelector: flux-defaults/timeout!=custom
+    - patch: |-
         apiVersion: kustomize.toolkit.fluxcd.io/v1
         kind: Kustomization
         metadata:
@@ -71,8 +92,16 @@ spec:
             substituteFrom:
               - kind: Secret
                 name: cluster-secrets
-          retryInterval: 2m
-          timeout: 5m
+      target:
+        group: kustomize.toolkit.fluxcd.io
+        kind: Kustomization
+        labelSelector: flux-defaults/substitute!=custom
+    - patch: |-
+        apiVersion: kustomize.toolkit.fluxcd.io/v1
+        kind: Kustomization
+        metadata:
+          name: not-used
+        spec:
           patches:
             - patch: |-
                 apiVersion: helm.toolkit.fluxcd.io/v2
@@ -95,4 +124,31 @@ spec:
       target:
         group: kustomize.toolkit.fluxcd.io
         kind: Kustomization
-        namespace: observability
+        labelSelector: flux-defaults/patches!=append
+    - # Same HelmRelease defaults, added after the app's own patches. Keep both in sync.
+      patch: |-
+        - op: add
+          path: /spec/patches/-
+          value:
+            patch: |-
+              apiVersion: helm.toolkit.fluxcd.io/v2
+              kind: HelmRelease
+              metadata:
+                name: not-used
+              spec:
+                install:
+                  strategy:
+                    name: RetryOnFailure
+                    retryInterval: 5m
+                upgrade:
+                  cleanupOnFail: true
+                  remediation:
+                    retries: 3
+                    strategy: rollback
+            target:
+              group: helm.toolkit.fluxcd.io
+              kind: HelmRelease
+      target:
+        group: kustomize.toolkit.fluxcd.io
+        kind: Kustomization
+        labelSelector: flux-defaults/patches=append
