@@ -75,6 +75,7 @@ Keep it current:
 ## Repository Instructions
 
 - Always remember I am using FluxCD and kustomizations
+- Flux follows the `deploy` branch, which CI moves to `main` after validation passes. Never commit to `deploy`; see `docs/architecture.md`
 - I have a webhook to reconcile on Git push, so never manually reconcile unless fixing a specific issue with a HelmRelease or Kustomization
 - Storage: Proxmox Ceph for fast storage, TrueNAS via NFS for bulk/media storage
 - PostgreSQL is the preferred database; use it for new apps when possible

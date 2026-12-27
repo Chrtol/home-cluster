@@ -32,5 +32,6 @@ instance:
   sync:
     kind: GitRepository
     url: "https://github.com/chrtol/home-cluster.git"
-    ref: "refs/heads/main"
+    # CI moves this branch to main once validation passes (flate.yaml).
+    ref: "refs/heads/deploy"
     path: kubernetes/flux/cluster
