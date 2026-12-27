@@ -1,0 +1,9 @@
+# Allowlist, so nothing else from the repo can end up in the image.
+*
+!docs
+!docs-site
+docs-site/node_modules
+docs-site/dist
+docs-site/.astro
+docs-site/src/content/docs
+**/.env*
