@@ -1,0 +1,3 @@
+# Loaded after .mise.toml when MISE_ENV=t3-code-vm, which only the T3 Code VM sets.
+[env]
+KUBECONFIG = "/run/t3-kube/config"
