@@ -23,7 +23,7 @@ spec:
 ---
 # The dragonfly-operator regenerates its own `dragonfly` NetworkPolicy whose 6379
 # ingress rule is `podSelector: {}` (same-namespace only) — this broke cross-namespace
-# clients (outline/homarr in default, an app in media) on the v1.5.0 -> v1.6.1 bump.
+# clients (outline in default, an app in media) on the v1.5.0 -> v1.6.1 bump.
 # NetworkPolicies are additive (OR'd), so this repo-managed policy restores 6379 access
 # for the client namespaces without fighting the operator-managed policy.
 apiVersion: networking.k8s.io/v1
