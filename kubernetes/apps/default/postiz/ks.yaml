@@ -5,6 +5,8 @@ kind: Kustomization
 metadata:
   name: &app postiz-temporal
   namespace: &namespace default
+  labels:
+    flux-defaults/timeout: custom
 spec:
   commonMetadata:
     labels:
@@ -41,6 +43,8 @@ kind: Kustomization
 metadata:
   name: &app postiz
   namespace: &namespace default
+  labels:
+    flux-defaults/timeout: custom
 spec:
   commonMetadata:
     labels:

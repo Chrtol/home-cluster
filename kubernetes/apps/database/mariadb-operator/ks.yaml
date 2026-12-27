@@ -27,6 +27,8 @@ kind: Kustomization
 metadata:
   name: mariadb-operator-instance
   namespace: database
+  labels:
+    flux-defaults/timeout: custom
 spec:
   targetNamespace: database
   commonMetadata:

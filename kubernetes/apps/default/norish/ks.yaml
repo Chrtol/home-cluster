@@ -5,6 +5,8 @@ kind: Kustomization
 metadata:
   name: &app norish
   namespace: &namespace default
+  labels:
+    flux-defaults/timeout: custom
 spec:
   targetNamespace: *namespace
   commonMetadata:

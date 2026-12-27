@@ -5,6 +5,8 @@ kind: Kustomization
 metadata:
   name: &app litellm
   namespace: &namespace ai
+  labels:
+    flux-defaults/timeout: custom
 spec:
   commonMetadata:
     labels:

@@ -4,6 +4,8 @@ kind: Kustomization
 metadata:
   name: kubevirt
   namespace: kubevirt
+  labels:
+    flux-defaults/timeout: custom
 spec:
   dependsOn:
     - name: kubevirt-operator
