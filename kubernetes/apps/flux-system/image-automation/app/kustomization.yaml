@@ -9,3 +9,4 @@ resources:
   - ./ai-orchestrator.yaml
   - ./reptile-tracker.yaml
   - ./mplus-cutoff.yaml
+  - ./cluster-docs.yaml

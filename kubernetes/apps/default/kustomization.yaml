@@ -37,3 +37,4 @@ resources:
   - ./mplus-cutoff/ks.yaml
   - ./norish/ks.yaml
   - ./ipmaze/ks.yaml
+  - ./cluster-docs/ks.yaml
