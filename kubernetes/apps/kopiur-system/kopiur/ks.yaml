@@ -17,13 +17,11 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/kopiur-system/kopiur/app
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   targetNamespace: *namespace
-  timeout: 5m
 ---
 # Separate from the operator so the ClusterRepository is only applied once the CRDs
 # exist, and a repository that never goes Ready can't hold up the operator's own ks.
@@ -47,11 +45,9 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/kopiur-system/kopiur/repository
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   targetNamespace: *namespace
-  timeout: 5m
   wait: false

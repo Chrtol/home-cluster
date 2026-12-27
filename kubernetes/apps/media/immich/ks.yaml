@@ -32,11 +32,6 @@ spec:
       DB_CONTROLLER: server
       DB_OP_ITEM: *app
       DB_PASS_FIELD: IMMICH_POSTGRES_PASS
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   wait: false
   interval: 30m
-  timeout: 5m

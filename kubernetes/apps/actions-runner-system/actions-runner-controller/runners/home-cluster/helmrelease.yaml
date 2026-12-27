@@ -22,13 +22,6 @@ spec:
   # case where this source updates before the controller's has even started.
   dependsOn:
     - name: actions-runner-controller
-  install:
-    remediation:
-      retries: -1
-  upgrade:
-    cleanupOnFail: true
-    remediation:
-      retries: 3
   values:
     githubConfigUrl: https://github.com/chrtol/home-cluster
     githubConfigSecret: home-cluster-runner-secret

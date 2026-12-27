@@ -31,8 +31,6 @@ spec:
     namespace: flux-system
   wait: false
   interval: 30m
-  retryInterval: 1m
-  timeout: 5m
   postBuild:
     substitute:
       APP: *app
@@ -41,6 +39,3 @@ spec:
       DB_USER: reptiletracker
       DB_OP_ITEM: *app
       DB_PASS_FIELD: REPTILE_TRACKER_POSTGRES_PASS
-    substituteFrom:
-    - name: cluster-secrets
-      kind: Secret

@@ -9,14 +9,6 @@ spec:
     kind: OCIRepository
     name: app-template
     namespace: flux-system
-  install:
-    remediation:
-      retries: -1
-  upgrade:
-    cleanupOnFail: true
-    remediation:
-      strategy: rollback
-      retries: 3
   # db.home.arpa/dragonfly pod label comes from the dragonfly component.
   # No cnpg component: tracearr 2.x requires TimescaleDB (continuous aggregates +
   # compression, both TSL-only), which the shared postgres17 cluster cannot provide

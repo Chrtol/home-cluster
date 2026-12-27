@@ -32,17 +32,12 @@ spec:
       SUBDOMAIN: *app
       DISPLAY_NAME: kguardian
       DESCRIPTION: "Observed pod traffic and syscalls, with suggested network policies and seccomp profiles"
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   targetNamespace: *namespace
-  timeout: 5m
   wait: false
 ---
 # yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
@@ -61,11 +56,9 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/kguardian/kguardian/audit-policies
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   # No targetNamespace: each policy lives in the namespace of the pods it covers
-  timeout: 5m
   wait: false

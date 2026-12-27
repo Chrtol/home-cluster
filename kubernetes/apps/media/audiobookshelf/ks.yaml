@@ -14,8 +14,6 @@ spec:
     namespace: flux-system
   wait: false
   interval: 30m
-  retryInterval: 1m
-  timeout: 5m
   targetNamespace: *namespace
   commonMetadata:
     labels:
@@ -26,9 +24,6 @@ spec:
       CEPH_RBD_CAPACITY: 2Gi
       GATUS_SUBDOMAIN: audiobooks
       KOPIUR_CACHE_CAPACITY: 3Gi
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   components:
     - ../../../../components/ceph-rbd
     - ../../../../components/kopiur

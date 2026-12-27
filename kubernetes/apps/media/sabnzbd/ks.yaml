@@ -30,15 +30,10 @@ spec:
       CEPH_RBD_CAPACITY: 5Gi
       EXT_AUTH_PORT: "80"
       EXT_AUTH_HOST: sab
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   targetNamespace: *namespace
-  timeout: 5m
   wait: false

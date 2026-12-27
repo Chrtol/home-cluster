@@ -16,7 +16,5 @@ spec:
     name: flux-system
     namespace: flux-system
   interval: 30m
-  timeout: 5m
   prune: true
-  retryInterval: 2m
   wait: false

@@ -40,18 +40,13 @@ spec:
       OIDC_ACCESS_GROUP: media-users
       # Stays RS256: shelfmark verifies ID tokens only against the JWKS and fails on
       # HS256 ("IdP JWKS document contains no signing keys"), so no OIDC_SIGNING_KEY: hs256.
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   dependsOn:
     - name: kopiur-repository
       namespace: kopiur-system
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   targetNamespace: *namespace
-  timeout: 5m
   wait: false

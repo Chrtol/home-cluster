@@ -11,13 +11,6 @@ spec:
     kind: OCIRepository
     name: csi-driver-nfs
     namespace: flux-system
-  install:
-    remediation:
-      retries: -1
-  upgrade:
-    cleanupOnFail: true
-    remediation:
-      retries: 3
   values:
     kubelet: /var/lib/kubelet
     controller:

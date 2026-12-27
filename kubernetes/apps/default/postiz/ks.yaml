@@ -25,11 +25,7 @@ spec:
       DB_USER: temporal
       DB_OP_ITEM: postiz
       DB_PASS_FIELD: TEMPORAL_POSTGRES_PASS
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
@@ -84,11 +80,7 @@ spec:
       # HS256 (client-secret HMAC) instead of RS256: not forgeable from a public key.
       OIDC_SIGNING_KEY: hs256
       OIDC_SECRET_NAMESPACE: default
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system

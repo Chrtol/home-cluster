@@ -19,7 +19,6 @@ spec:
     - name: kopiur-repository
       namespace: kopiur-system
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
@@ -33,9 +32,6 @@ spec:
       # role and password (field on the mealie 1Password item).
       DB_OP_ITEM: mealie
       DB_PASS_FIELD: MEALIE_POSTGRES_PASS
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
 ---
 # yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -49,18 +45,12 @@ spec:
       app.kubernetes.io/name: *app
   interval: 1h
   path: ./kubernetes/apps/default/mealie/bring-api
-  postBuild:
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   targetNamespace: *namespace
-  timeout: 5m
 ---
 # yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -119,15 +109,10 @@ spec:
       # symptom either way, and is harmless if a refresh token does arrive.
       OIDC_TOKEN_DURATION: "hours=12"
       OIDC_SECRET_NAMESPACE: default
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   targetNamespace: *namespace
-  timeout: 5m
   wait: false

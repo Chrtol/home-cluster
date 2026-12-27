@@ -11,7 +11,6 @@ spec:
     labels:
       app.kubernetes.io/name: *app
   interval: 1h
-  timeout: 5m
   path: "./kubernetes/apps/default/filebrowser/app"
   # ceph-rbd         -> RWO PVC for the bbolt DB + thumbnail cache (both must be on
   #                     fast block storage; Quantum speed-tests cacheDir and fatals if slow)
@@ -26,7 +25,6 @@ spec:
     - name: authentik
       namespace: security
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
@@ -56,6 +54,3 @@ spec:
       # Generate the client-creds secret in this namespace so the pod can
       # secretKeyRef it directly (default is the security namespace).
       OIDC_SECRET_NAMESPACE: default
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret

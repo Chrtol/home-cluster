@@ -11,14 +11,8 @@ spec:
       app.kubernetes.io/name: *app
   path: ./kubernetes/apps/media/gluetun/app
   prune: true
-  postBuild:
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   interval: 1h
-  retryInterval: 2m
-  timeout: 5m

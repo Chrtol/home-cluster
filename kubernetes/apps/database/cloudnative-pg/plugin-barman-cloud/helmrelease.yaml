@@ -11,13 +11,6 @@ spec:
     name: plugin-barman-cloud
     namespace: flux-system
   maxHistory: 2
-  install:
-    remediation:
-      retries: -1
-  upgrade:
-    cleanupOnFail: true
-    remediation:
-      retries: -1
   uninstall:
     keepHistory: false
   # Must run in the operator's namespace. The chart version also sets the sidecar image in

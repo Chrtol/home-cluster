@@ -11,10 +11,8 @@ spec:
     labels:
       app.kubernetes.io/name: *app
   interval: 30m
-  timeout: 5m
   path: "./kubernetes/apps/default/it-tools/app"
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
@@ -24,6 +22,3 @@ spec:
     substitute:
       APP: *app
       GATUS_SUBDOMAIN: tools
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret

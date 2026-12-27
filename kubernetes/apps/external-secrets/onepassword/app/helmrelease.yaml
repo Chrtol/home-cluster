@@ -11,13 +11,8 @@ spec:
     name: onepassword-connect
     namespace: flux-system
   install:
-    remediation:
-      retries: 4
     timeout: 10m
   upgrade:
-    cleanupOnFail: true
-    remediation:
-      retries: 4
     timeout: 10m
   uninstall:
     keepHistory: false

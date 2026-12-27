@@ -26,13 +26,6 @@ spec:
     kind: OCIRepository
     name: kguardian
     namespace: kguardian
-  install:
-    remediation:
-      retries: -1
-  upgrade:
-    cleanupOnFail: true
-    remediation:
-      retries: 3
   postRenderers:
     - kustomize:
         patches:

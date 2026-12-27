@@ -35,7 +35,6 @@ spec:
     namespace: flux-system
   wait: false
   interval: 1h
-  retryInterval: 2m
   timeout: 10m
   postBuild:
     substitute:
@@ -51,9 +50,6 @@ spec:
       OIDC_SECRET_NAMESPACE: default
       # No OIDC_SIGNING_KEY: hs256 here, unlike most apps in this repo. Norish only
       # accepts ID tokens signed with an RS or ES key.
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
 ---
 # yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -82,8 +78,6 @@ spec:
     namespace: flux-system
   wait: false
   interval: 1h
-  retryInterval: 2m
-  timeout: 5m
   postBuild:
     substitute:
       APP: *app
@@ -105,6 +99,3 @@ spec:
       OIDC_EXTRA_SCOPE: offline_access
       OIDC_TOKEN_DURATION: "hours=12"
       OIDC_SECRET_NAMESPACE: default
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
