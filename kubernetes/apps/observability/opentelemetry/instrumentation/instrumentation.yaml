@@ -83,6 +83,11 @@ spec:
     addK8sUIDAttributes: true
   nodejs:
     env:
+      # The SDK sends http/protobuf unless told otherwise, which port 4317 (gRPC) rejects
+      - name: OTEL_EXPORTER_OTLP_ENDPOINT
+        value: http://tempo-distributor.observability.svc.cluster.local:4318
+      - name: OTEL_EXPORTER_OTLP_PROTOCOL
+        value: http/protobuf
       - name: OTEL_NODE_RESOURCE_DETECTORS
         value: "env,host,os,process,container"
       # Propagators for trace context extraction from incoming requests
