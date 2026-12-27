@@ -46,13 +46,13 @@ spec:
               # Everything model-shaped goes through LiteLLM so no consumer
               # encodes which vendor answered.
               MEMINI_EMBED_BASE_URL: http://litellm.ai.svc.cluster.local:4000/v1
-              MEMINI_EMBED_MODEL: qwen3-embedding-8b
-              # MUST match `dimensions` for this model in LiteLLM's config.
+              MEMINI_EMBED_MODEL: gemini-embedding-2
+              # MUST match the vector size LiteLLM returns for this model.
               MEMINI_EMBED_DIMS: "1024"
-              # Qwen3-Embedding is trained to be queried with an instruction
-              # prefix; without it recall is measurably worse for the same
-              # stored vectors. Documents are embedded bare, queries prefixed.
-              MEMINI_EMBED_QUERY_PREFIX: "Instruct: Given a user message, retrieve relevant past memories\nQuery: "
+              # The formats Google documents for search with this model. Changing
+              # the document prefix needs a `memini reembed --yes`.
+              MEMINI_EMBED_QUERY_PREFIX: "task: search result | query: "
+              MEMINI_EMBED_DOC_PREFIX: "title: none | text: "
               # On a model change, re-embed at startup and keep the old vectors,
               # so switching back only embeds what was written in between.
               MEMINI_REEMBED_ON_MODEL_CHANGE: "true"
