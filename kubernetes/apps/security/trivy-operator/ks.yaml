@@ -23,10 +23,5 @@ spec:
     substitute:
       APP: *app
       GATUS_SUBDOMAIN: trivy
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   wait: false
   interval: 30m
-  retryInterval: 1m
-  timeout: 5m

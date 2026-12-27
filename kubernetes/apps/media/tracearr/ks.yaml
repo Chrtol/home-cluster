@@ -30,15 +30,10 @@ spec:
       CEPH_RBD_CLAIM_NAME: tracearr-timescale
       CEPH_RBD_CAPACITY: 20Gi
       KOPIUR_PVC: tracearr-timescale
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   targetNamespace: *namespace
-  timeout: 5m
   wait: false

@@ -17,9 +17,6 @@ spec:
     substitute:
       CEPH_RBD_CAPACITY: 2Gi
       APP: *app
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   path: ./kubernetes/apps/default/actual/app
   prune: true
   sourceRef:
@@ -28,8 +25,6 @@ spec:
     namespace: flux-system
   wait: false
   interval: 30m
-  retryInterval: 1m
-  timeout: 5m
   dependsOn:
     - name: ceph-csi-rbd
       namespace: ceph-csi-rbd

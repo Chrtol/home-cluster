@@ -30,8 +30,6 @@ spec:
     namespace: flux-system
   wait: false
   interval: 1h
-  retryInterval: 2m
-  timeout: 5m
   postBuild:
     substitute:
       APP: *app
@@ -47,9 +45,6 @@ spec:
       REDIRECT_PATH: "/accounts/oidc/authentik/login/callback/"
       # HS256 (client-secret HMAC) instead of RS256: not forgeable from a public key.
       OIDC_SIGNING_KEY: hs256
-    substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -79,15 +74,10 @@ spec:
     namespace: flux-system
   wait: false
   interval: 1h
-  retryInterval: 2m
-  timeout: 5m
   postBuild:
     substitute:
       APP: *app
       CEPH_RBD_CAPACITY: 1Gi
-    substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -117,12 +107,7 @@ spec:
     namespace: flux-system
   wait: false
   interval: 1h
-  retryInterval: 2m
-  timeout: 5m
   postBuild:
     substitute:
       APP: *app
       CEPH_RBD_CAPACITY: 1Gi
-    substituteFrom:
-    - name: cluster-secrets
-      kind: Secret

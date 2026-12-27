@@ -18,7 +18,6 @@ spec:
       namespace: cert-manager
   path: "./kubernetes/apps/database/garage/operator/app"
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
@@ -46,15 +45,10 @@ spec:
       namespace: database
   path: "./kubernetes/apps/database/garage/operator/cluster"
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-  postBuild:
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   targetNamespace: *namespace
   timeout: 10m
   wait: true
@@ -88,17 +82,12 @@ spec:
       APP: garage-operated
       # Operator-generated StatefulSet volumeClaimTemplate name, not the app name.
       KOPIUR_PVC: metadata-garage-operated-storage-0-0
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   targetNamespace: *namespace
-  timeout: 5m
   wait: false
 ---
 # yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
@@ -126,14 +115,9 @@ spec:
     namespace: flux-system
   wait: false
   interval: 30m
-  retryInterval: 1m
-  timeout: 5m
   postBuild:
     substitute:
       APP: *app
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
 ---
 # yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 # Temporary: remove this block and the restore-test folder after the check.
@@ -151,10 +135,6 @@ spec:
     - name: garage-operated-backup
       namespace: database
   path: ./kubernetes/apps/database/garage/restore-test/volumes
-  postBuild:
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
   sourceRef:
     kind: GitRepository
@@ -163,5 +143,3 @@ spec:
   # The index restore may run longer than the health check would wait
   wait: false
   interval: 30m
-  retryInterval: 1m
-  timeout: 5m

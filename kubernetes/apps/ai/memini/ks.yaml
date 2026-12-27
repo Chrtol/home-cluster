@@ -29,11 +29,7 @@ spec:
       APP: *app
       # the PVC this app declares itself, not a chart-generated name
       KOPIUR_PVC: *app
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system

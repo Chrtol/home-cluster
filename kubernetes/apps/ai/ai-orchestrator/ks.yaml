@@ -37,11 +37,7 @@ spec:
       GROUP: Infrastructure
       DISPLAY_NAME: AI shifts
       DESCRIPTION: "Open, heartbeat and stop a desktop GPU shift for the AI orchestrator"
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system

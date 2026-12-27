@@ -487,8 +487,9 @@ ghcr-pull}]` in app-template, `spec.secretRef.name: ghcr-pull` on an
 ## Troubleshooting
 
 - **Variable didn't substitute**: `flux get ks <app> -n <ns>` then check
-  `postBuild.substitute` — and remember `substituteFrom: cluster-secrets` must
-  be present for `${SECRET_DOMAIN}`-style variables.
+  `postBuild.substitute`. `${SECRET_DOMAIN}`-style variables come from
+  `cluster-secrets`, which every app gets by
+  [default](architecture.md#retry-and-timeout-defaults).
 - **Component resource landed in the wrong namespace**: the ks
   `targetNamespace` overrides everything; components cannot place resources in
   another namespace.

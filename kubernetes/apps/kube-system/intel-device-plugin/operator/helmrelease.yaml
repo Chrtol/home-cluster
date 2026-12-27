@@ -13,8 +13,6 @@ spec:
   install:
     createNamespace: true
     crds: CreateReplace
-    remediation:
-      retries: 5
     timeout: 10m
   values:
     resources:
@@ -22,6 +20,4 @@ spec:
         cpu: null
   upgrade:
     crds: CreateReplace
-    remediation:
-      retries: 5
     timeout: 10m

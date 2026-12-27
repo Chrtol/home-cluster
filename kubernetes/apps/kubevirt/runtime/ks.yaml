@@ -13,7 +13,6 @@ spec:
   path: ./kubernetes/apps/kubevirt/runtime/app
   prune: true
   deletionPolicy: Orphan
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
