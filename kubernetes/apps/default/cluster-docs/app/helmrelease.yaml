@@ -1,4 +1,3 @@
----
 # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -19,7 +18,7 @@ spec:
         runAsNonRoot: true
         runAsUser: 101
         runAsGroup: 101
-        seccompProfile: { type: RuntimeDefault }
+        seccompProfile: {type: RuntimeDefault}
     controllers:
       cluster-docs:
         strategy: RollingUpdate
@@ -28,13 +27,13 @@ spec:
             image:
               repository: ghcr.io/chrtol/cluster-docs
               # main-0 is a placeholder; image automation writes the first real tag.
-              tag: main-0 # {"$imagepolicy": "flux-system:cluster-docs:tag"}
+              tag: main-20261227135208 # {"$imagepolicy": "flux-system:cluster-docs:tag"}
             probes:
               liveness: &probe
                 enabled: true
                 custom: true
                 spec:
-                  httpGet: { path: /, port: &port 8080 }
+                  httpGet: {path: /, port: &port 8080}
                   periodSeconds: 10
               readiness: *probe
             resources:
@@ -46,7 +45,7 @@ spec:
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
-              capabilities: { drop: ["ALL"] }
+              capabilities: {drop: ["ALL"]}
     service:
       app:
         ports:
