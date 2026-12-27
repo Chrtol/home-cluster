@@ -17,10 +17,12 @@ data:
       PROVIDER_PREFIX: Prefix for managed providers (default: bp-)
       REMOVE_ORPHANS: Remove providers not matching prefix (default: false)
     """
+    import json
+    import logging
     import os
     import sys
-    import requests
-    import logging
+    import urllib.request
+    from urllib.error import URLError
 
     logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
     logger = logging.getLogger(__name__)
@@ -40,29 +42,27 @@ data:
         'Content-Type': 'application/json'
     }
 
+    def api(method, path, body=None):
+        """Call the Authentik API and return the decoded JSON. Raises on an HTTP error status."""
+        request = urllib.request.Request(
+            f'{AUTHENTIK_URL}/api/v3/{path}',
+            data=None if body is None else json.dumps(body).encode(),
+            headers=HEADERS,
+            method=method
+        )
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return json.load(response)
+
     def get_proxy_providers():
         """Fetch all proxy providers matching the prefix."""
-        response = requests.get(
-            f'{AUTHENTIK_URL}/api/v3/providers/proxy/',
-            headers=HEADERS,
-            params={'page_size': 500}
-        )
-        response.raise_for_status()
-
-        providers = response.json()['results']
+        providers = api('GET', 'providers/proxy/?page_size=500')['results']
         matched = [p for p in providers if p['name'].startswith(PROVIDER_PREFIX)]
         logger.info(f"Found {len(matched)} providers with prefix '{PROVIDER_PREFIX}'")
         return matched
 
     def get_embedded_outpost():
         """Get the embedded outpost by name."""
-        response = requests.get(
-            f'{AUTHENTIK_URL}/api/v3/outposts/instances/',
-            headers=HEADERS
-        )
-        response.raise_for_status()
-
-        for outpost in response.json()['results']:
+        for outpost in api('GET', 'outposts/instances/')['results']:
             if outpost['name'] == OUTPOST_NAME:
                 logger.info(f"Found outpost '{OUTPOST_NAME}' with {len(outpost.get('providers', []))} providers")
                 return outpost
@@ -107,12 +107,7 @@ data:
         new_providers = list((current_pks | to_add) - to_remove)
 
         # Update outpost
-        response = requests.patch(
-            f'{AUTHENTIK_URL}/api/v3/outposts/instances/{outpost["pk"]}/',
-            headers=HEADERS,
-            json={'providers': new_providers}
-        )
-        response.raise_for_status()
+        api('PATCH', f'outposts/instances/{outpost["pk"]}/', {'providers': new_providers})
 
         logger.info(f"Outpost updated: added {len(to_add)}, removed {len(to_remove)} providers")
         return True
@@ -121,7 +116,7 @@ data:
         try:
             success = sync_providers_to_outpost()
             sys.exit(0 if success else 1)
-        except requests.exceptions.RequestException as e:
+        except (URLError, TimeoutError) as e:
             logger.error(f"API error: {e}")
             sys.exit(1)
         except Exception as e:

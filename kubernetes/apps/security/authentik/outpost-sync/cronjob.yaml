@@ -18,12 +18,7 @@ spec:
           containers:
             - name: sync
               image: python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
-              command:
-                - /bin/sh
-                - -c
-                - |
-                  pip install --quiet --no-cache-dir requests && \
-                  python /scripts/sync.py
+              command: ["python", "/scripts/sync.py"]
               env:
                 - name: AUTHENTIK_URL
                   value: "http://authentik-server.security.svc.cluster.local"
