@@ -1,0 +1,74 @@
+---
+# Copies the live objects into the test volume. Reads the live volume, never writes to it.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: garage-restore-test-copy
+  annotations:
+    # Flux would otherwise replace the shell variables below
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: copy
+          image: busybox:1.38
+          command:
+            - sh
+            - -c
+            - |
+              touch /copy/.write-test && rm /copy/.write-test || { echo "FAIL: cannot write to the test volume"; exit 1; }
+              list() { (cd "$1" && find . -type f -exec stat -c '%s %n' {} + 2>/dev/null | sort); }
+              list /live > /tmp/live
+              [ -s /tmp/live ] || { echo "FAIL: live volume is empty"; exit 1; }
+              echo "files to copy: $(wc -l < /tmp/live)"
+              # Garage deletes blocks while this runs, so cp may report errors. The check below decides.
+              cp -a /live/. /copy/ 2> /tmp/errors
+              echo "cp messages: $(wc -l < /tmp/errors)"; head -5 /tmp/errors
+              list /copy > /tmp/copy
+              gone=0; bad=0
+              comm -23 /tmp/live /tmp/copy > /tmp/differ
+              while read -r size name; do
+                if [ -e "/live/$name" ]; then bad=$((bad+1)); echo "MISSING OR WRONG SIZE $name"
+                else gone=$((gone+1)); fi
+              done < /tmp/differ
+              echo "copied=$(wc -l < /tmp/copy) deleted_from_live_meanwhile=$gone bad=$bad"
+              [ "$bad" -eq 0 ]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: live
+              mountPath: /live
+              readOnly: true
+            - name: copy
+              mountPath: /copy
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: live
+          persistentVolumeClaim:
+            claimName: data-garage-operated-storage-0-0
+            readOnly: true
+        - name: copy
+          persistentVolumeClaim:
+            claimName: garage-restore-test-data
+        - name: tmp
+          emptyDir: {}

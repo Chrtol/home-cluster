@@ -147,6 +147,10 @@ spec:
     - name: garage-operated-backup
       namespace: database
   path: ./kubernetes/apps/database/garage/restore-test/volumes
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
   prune: true
   sourceRef:
     kind: GitRepository
