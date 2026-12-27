@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This file provides guidance to Codex when working with code in this repository.
+This file provides guidance to coding agents when working with code in this repository. Claude Code reads it through the import in `CLAUDE.md`, so shared rules go here.
 
 ## Project Overview
 
@@ -10,7 +10,7 @@ This is a Kubernetes home cluster deployment based on the onedr0p/cluster-templa
 
 **Core Infrastructure:**
 
-- **Operating System**: Talos Linux in QEMU VMs on Proxmox hosts
+- **Operating System**: Talos Linux in QEMU VMs on Proxmox hosts (not bare metal yet)
 - **Kubernetes**: Deployed via Talos with 3 controller nodes (lenovo1, lenovo2, dell1)
 - **GitOps**: Flux CD for cluster state management
 - **Networking**: Cilium CNI with BGP load balancing
@@ -43,12 +43,34 @@ This is a Kubernetes home cluster deployment based on the onedr0p/cluster-templa
 - All nodes are configured as both controllers and workers
 - Uses external-dns to manage Cloudflare (external) and AdGuard Home on OPNSense (internal) DNS records
 
+## Docs
+
+`docs/` is the documentation for this repo, published as the cluster-docs site.
+
+Read the matching page before you start:
+
+- Hardware, addresses, traffic, storage, alert paths: `docs/architecture.md`
+- Adding or changing an app's database, storage, backup, login or S3 bucket: `docs/components.md`
+- Backups, restores, rebuilding the cluster: `docs/operations/backup-restore.md`
+- OPNsense, Ceph or NAS metrics, tracing: `docs/operations/monitoring.md`
+- Talos node config: `docs/operations/talos-config.md`
+- Anything under `vps/`: `docs/operations/vps.md` and `docs/operations/vps-secrets.md`
+
+Keep it current:
+
+- When a change makes a page wrong, or adds a manual step or a component, update the page in the same change.
+- Write only what the manifests don't show: manual steps, reasons, pitfalls, recovery. No app lists, versions or copied config.
+- Extend an existing page before adding one. A new page starts with a `# Title` line and gets a link in the root `README.md` and in the list above.
+- Don't put READMEs next to manifests. The repo is public, so private details go in Outline.
+- Mark steps you haven't tested as untested.
+
 ## Context and memory
 
-- Use context-mode (`ctx_batch`, `ctx_execute`, `ctx_search`) for large outputs and return only the relevant findings. This includes Kubernetes YAML, JSON and logs, Flux and Kustomize builds, Helm templates, Talos logs and dmesg, recursive searches under `kubernetes/`, and long files.
-- Narrow Flux Operator MCP requests with `fields`, `grep`, and `since`. If a guard blocks a command, switch to context-mode. Never bypass the guard with a wrapper or use `CTX_OK=1` without owner approval.
+- Use context-mode (`ctx_batch`, `ctx_execute`, `ctx_search`) for large outputs and print only the answer. This includes `kubectl get -o yaml/json`, `kubectl logs`, `flux build ks`, `kustomize build`, `helm template`, `talosctl logs/dmesg`, recursive searches under `kubernetes/`, and long files. Such output never goes straight into the conversation.
+- Narrow Flux Operator MCP requests with `fields`, `grep`, and `since`. If a guard blocks a command, switch to context-mode. Never bypass the guard with a wrapper script. A `CTX_OK=1` prefix asks the owner; it is not a self-service bypass, so never use it without owner approval.
 - If no Memini briefing arrived at session start, call `memory_briefing` once. Use `memory_recall` before repeating an earlier investigation.
-- Keep standing rules and working agreements in project instruction files. Store app and incident knowledge in Memini with the app name as a tag and `metadata.category` set. Use the `semantic` tier for decisions and root causes and `procedural` for how-tos.
+- Store app and incident knowledge in Memini with the app name as a tag and `metadata.category` set. Always pass `tier`, because a save without it expires in 72 hours: `semantic` for decisions and root causes, `procedural` for how-tos.
+- Keep standing rules and working agreements in project instruction files, unless your harness has its own file memory for them.
 
 ## Repository Instructions
 
@@ -60,11 +82,11 @@ This is a Kubernetes home cluster deployment based on the onedr0p/cluster-templa
 - Never suggest using the task commands
 - By default, never run `git add` or `git commit`; give me a one-line commit message based on the changed files in the format `verb(app): summary`, for example `fix(reptile-tracker): revert timezone changes in scheduler to fix notification crashes`
 - Commit or push only when I explicitly tell you to, including during an outage. Stage only the files you changed, and never include someone else's uncommitted work
-- Before using `kubectl` or `talosctl`, prefix the command with `export KUBECONFIG=/home/chrto/Homelab/github/chrtol/home-cluster/kubeconfig &&`
+- Before using `kubectl` or `talosctl`, always prefix the command with `export KUBECONFIG=/home/chrto/Homelab/github/chrtol/home-cluster/kubeconfig &&`
 - In the T3 Code VM (user `t3`), `KUBECONFIG` is already set to `/run/t3-kube/config`. Run `kubectl` and `flux` without the export prefix. There is no Talos access there
 - For reusable patterns (auth/OIDC, backup, gatus, PVC provisioning, etc.), create generalized components in `/kubernetes/components/`
 - Prefer OCI repositories over Helm repositories for HelmReleases
-- Place Markdown documents in `/ai-activity/`; create a topic subfolder when multiple documents are needed
+- Place working documents (plans, audits, checklists) in `/ai-activity/`, which is not in Git; lasting documentation goes in `docs/`. Create a topic subfolder when multiple documents are needed
 - Never mention a domain in a file; always use variable substitution
 
 ## Outages
