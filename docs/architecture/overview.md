@@ -32,7 +32,6 @@ The home cluster is built on a foundation of modern Kubernetes technologies desi
 
 ### Security
 - **Authentication**: Authentik for SSO and identity management
-- **Directory**: LLDAP for lightweight LDAP directory services
 - **Secrets**: SOPS with age encryption for GitOps secrets
 - **Certificates**: cert-manager with Let's Encrypt for TLS automation
 

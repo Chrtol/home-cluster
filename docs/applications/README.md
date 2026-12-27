@@ -42,7 +42,6 @@ The home cluster hosts **40+ applications** across **7 namespaces**, providing a
 ### 🔐 [Security](security/)
 **Authentication and Authorization**
 - **Authentik**: Identity provider and SSO solution
-- **LLDAP**: Lightweight LDAP server for user management
 
 ### 📊 [Monitoring](monitoring/)
 **Observability and Alerting**
@@ -152,7 +151,7 @@ Applications with automated backups via Kopiur:
 ### For Administrators
 1. Check **Flux** status for deployment health
 2. Monitor via **Prometheus/Grafana** stack
-3. Manage users via **Authentik/LLDAP**
+3. Manage users via **Authentik**
 4. Review backups via **Kopiur** status
 
 ## Application Documentation

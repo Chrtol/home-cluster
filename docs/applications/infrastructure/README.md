@@ -161,7 +161,7 @@ Core cluster services and operators that provide the foundation for all other ap
 - **Media Services**: Plex, Sonarr, Radarr configurations
 - **Productivity**: Home Assistant, Mealie, Joplin
 - **Infrastructure**: Critical application configurations
-- **Security**: Authentik and LLDAP data
+- **Security**: Authentik data
 
 **Backup Process**:
 1. **Snapshot Creation**: Point-in-time volume snapshot

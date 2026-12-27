@@ -20,7 +20,6 @@ Authentication, authorization, and identity management services for the cluster.
 - **OpenID Connect (OIDC)**: Modern authentication standard
 - **SAML 2.0**: Enterprise SSO integration
 - **OAuth2**: API authorization flows
-- **LDAP**: Legacy system integration via LLDAP backend
 
 **Authentication Flows**:
 - **Forward Auth**: Transparent authentication for web applications
@@ -40,39 +39,6 @@ Authentication, authorization, and identity management services for the cluster.
 - **Account Recovery**: Secure password reset flows
 - **Session Management**: Configurable session timeouts
 - **Audit Logging**: Complete authentication audit trail
-
-## Directory Services
-
-### 📂 LLDAP
-- **Purpose**: Lightweight LDAP directory server
-- **Role**: User directory backend for Authentik
-- **Protocol**: LDAP v3 compatible
-
-**Key Features**:
-- **Web Interface**: Modern web-based administration
-- **User Management**: Simple user and group management
-- **LDAP Compatibility**: Standard LDAP protocol support
-- **Minimal Footprint**: Lightweight resource usage
-- **SQLite Backend**: Simple, reliable data storage
-
-**Directory Structure**:
-```
-dc=example,dc=com
-├── ou=people
-│   ├── uid=admin
-│   ├── uid=user1
-│   └── uid=user2
-└── ou=groups
-    ├── cn=admins
-    ├── cn=users
-    └── cn=media
-```
-
-**Group Management**:
-- **Admin Groups**: Administrative access control
-- **User Groups**: Application access permissions
-- **Service Accounts**: System service authentication
-- **Dynamic Groups**: Automated group membership
 
 ## Application Integration
 
@@ -95,7 +61,7 @@ dc=example,dc=com
 - **Grafana**: Direct OIDC integration with role mapping
 - **Future Apps**: Ready for OIDC-capable applications
 - **Custom Claims**: Application-specific user attributes
-- **Role Mapping**: LDAP groups to application roles
+- **Role Mapping**: Authentik groups to application roles
 
 ### API Authentication
 **Service-to-Service**:
@@ -151,7 +117,6 @@ dc=example,dc=com
 **Database Backup**:
 - **PostgreSQL**: Automated backups via CloudNative-PG
 - **Kopiur**: Configuration and user data backups
-- **LDAP Export**: Regular LDIF exports
 - **Encryption**: Backup encryption at rest
 
 **Disaster Recovery**:
@@ -163,13 +128,11 @@ dc=example,dc=com
 ### Performance & Scaling
 **Resource Allocation**:
 - **Authentik**: 500m CPU, 1Gi RAM
-- **LLDAP**: 100m CPU, 256Mi RAM
 - **Database**: Shared PostgreSQL cluster
 - **Storage**: Ceph RBD persistent volumes
 
 **Caching**:
 - **Redis**: Session and cache storage
-- **LDAP Cache**: Reduced directory lookup latency
 - **Static Assets**: CDN for UI resources
 - **Database Connections**: Connection pooling
 
@@ -210,7 +173,7 @@ dc=example,dc=com
 ## User Management Workflows
 
 ### User Onboarding
-1. **Account Creation**: Admin creates user in LLDAP
+1. **Account Creation**: Admin creates user in Authentik
 2. **Group Assignment**: Add user to appropriate groups
 3. **Password Setup**: User receives secure password reset link
 4. **MFA Enrollment**: User configures multi-factor authentication
@@ -238,12 +201,6 @@ dc=example,dc=com
 - **Application Access**: Validate group-based permissions
 - **Session Problems**: Check Redis connectivity
 
-**LDAP Connectivity**:
-- **Connection Failures**: Verify LLDAP service health
-- **Slow Queries**: Check LDAP query performance
-- **Data Sync**: Ensure Authentik-LLDAP synchronization
-- **Group Resolution**: Validate group membership queries
-
 ### Diagnostic Tools
 **Authentik Admin Interface**:
 - **User Management**: View and edit user accounts
@@ -251,16 +208,9 @@ dc=example,dc=com
 - **Provider Configuration**: Validate application integrations
 - **System Status**: Check service health
 
-**LLDAP Web Interface**:
-- **Directory Browser**: View LDAP directory structure
-- **User Editor**: Manage user accounts and attributes
-- **Group Management**: Edit group memberships
-- **Schema Viewer**: Review LDAP schema
-
 ### Log Analysis
 **Log Locations**:
 - **Authentik**: Kubernetes stdout logs
-- **LLDAP**: Kubernetes stdout logs
 - **Database**: PostgreSQL logs
 - **Ingress**: nginx access and error logs
 

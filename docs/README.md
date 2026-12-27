@@ -18,7 +18,7 @@ Welcome to the comprehensive documentation for the Kubernetes home cluster. This
 - [**Application Catalog**](applications/README.md) - Complete inventory of running applications
 - [**Media Services**](applications/media/) - Plex, Sonarr, Radarr, and media management
 - [**Monitoring**](applications/monitoring/) - Prometheus, Grafana, and observability
-- [**Security**](applications/security/) - Authentik, LLDAP, and authentication
+- [**Security**](applications/security/) - Authentik and authentication
 - [**Infrastructure**](applications/infrastructure/) - Core services and databases
 - [**Default Namespace**](applications/default/) - Productivity and utility applications
 
@@ -45,7 +45,7 @@ This is a production-ready Kubernetes home cluster running on **Talos Linux** wi
 - **Automated Backups**: Kopiur for app volumes and CloudNativePG for databases, copied off-site daily
 - **External Access**: VPS with Traefik, over a WireGuard tunnel
 - **Monitoring**: Complete observability stack with Prometheus, Grafana, and Gatus
-- **Security**: SSO via Authentik, LLDAP directory, and comprehensive RBAC
+- **Security**: SSO via Authentik and comprehensive RBAC
 
 ## Getting Help
 

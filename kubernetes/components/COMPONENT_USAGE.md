@@ -115,7 +115,7 @@ The app's own `values:` merge over the fragment, so anything it defines
   restore must create them manually.
 - **Apps not on app-template** (grafana) can use the ExternalSecret but
   must wire the initContainer and pod label through their own chart values.
-- **Shared `app` role**: grafana/mealie/authentik/lldap historically connect as
+- **Shared `app` role**: grafana/mealie/authentik historically connect as
   the shared `app` role (password = `POSTGRES_PASS` in the `cloudnative-pg`
   item, which is also this component's default). They are being split into
   per-app roles as they migrate onto this component.
