@@ -31,7 +31,6 @@ resources:
   - ./mydia/ks.yaml
   - ./qui/ks.yaml
   - ./tracearr/ks.yaml
-  - ./shelfarr/ks.yaml
   - ./shelfmark/ks.yaml
   - ./unpackerr/ks.yaml
   - ./yata/ks.yaml
