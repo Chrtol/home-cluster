@@ -1,0 +1,29 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/monitoring.coreos.com/podmonitor_v1.json
+# The proxies' LoadBalancer Services expose no metrics port, so this selects the pods.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: envoy-proxy
+spec:
+  jobLabel: app.kubernetes.io/name
+  namespaceSelector:
+    matchNames:
+      - network
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: proxy
+      app.kubernetes.io/managed-by: envoy-gateway
+  podMetricsEndpoints:
+    - port: metrics
+      path: /stats/prometheus
+      relabelings:
+        - sourceLabels: [__meta_kubernetes_pod_label_gateway_envoyproxy_io_owning_gateway_name]
+          targetLabel: gateway
+      metricRelabelings:
+        # Envoy exports over 200 series per route and pod, about 80,000 in total. A panel or
+        # alert that needs another metric must add it here first.
+        - sourceLabels: [__name__]
+          action: keep
+          regex: >-
+            envoy_cluster_membership_(degraded|excluded|healthy|total)|envoy_cluster_outlier_detection_ejections_active|envoy_cluster_upstream_cx_(active|connect_fail|rx_bytes_total|total|tx_bytes_total)|envoy_cluster_upstream_rq_(pending_overflow|retry|time_bucket|time_count|time_sum|timeout|total|xx)|envoy_http_downstream_cx_(active|rx_bytes_total|total|tx_bytes_total)|envoy_http_downstream_rq_(time_bucket|time_count|time_sum|total|xx)|envoy_listener_downstream_cx_active|envoy_listener_ssl_certificate_expiration_unix_time_seconds|envoy_server_(live|memory_allocated|memory_heap_size|uptime)

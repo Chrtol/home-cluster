@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/grafana.integreatly.org/grafanadashboard_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: envoy-proxy
+spec:
+  allowCrossNamespaceImport: true
+  folder: Networking
+  instanceSelector:
+    matchLabels:
+      grafana.internal/instance: grafana
+  # renovate: datasource=github-releases depName=envoyproxy/gateway
+  url: https://raw.githubusercontent.com/envoyproxy/gateway/v1.10.0/charts/gateway-addons-helm/dashboards/envoy-proxy-global.json
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/grafana.integreatly.org/grafanadashboard_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: envoy-clusters
+spec:
+  allowCrossNamespaceImport: true
+  folder: Networking
+  instanceSelector:
+    matchLabels:
+      grafana.internal/instance: grafana
+  # renovate: datasource=github-releases depName=envoyproxy/gateway
+  url: https://raw.githubusercontent.com/envoyproxy/gateway/v1.10.0/charts/gateway-addons-helm/dashboards/envoy-clusters.json
