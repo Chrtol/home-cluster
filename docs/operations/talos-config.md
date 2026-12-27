@@ -1,7 +1,7 @@
-# Talos Patching
+# Talos Configuration
 
-`../genconfig.sh` renders `../clusterconfig/kubernetes-<node>.yaml` with plain
-`talosctl gen config` plus these patches. Talos and Kubernetes versions come from
+`talos/genconfig.sh` renders `talos/clusterconfig/kubernetes-<node>.yaml` with plain
+`talosctl gen config` plus the patches in `talos/patches/`. Talos and Kubernetes versions come from
 the tuppr upgrade specs in `kubernetes/apps/system-upgrade/tuppr/upgrades/`.
 
 Patches use the Talos 1.14 document format (`apiVersion: v1alpha1` + `kind:`),

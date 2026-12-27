@@ -1,4 +1,4 @@
-# Reusable Components Usage Guide
+# Reusable Components
 
 Kustomize `Component`s under `kubernetes/components/` that apps pull in via their
 Flux Kustomization (`ks.yaml`). They are driven by Flux post-build variable
@@ -30,13 +30,13 @@ Conventions that apply to every component:
 | Component | Purpose | Extra wiring in the app |
 |---|---|---|
 | `cnpg` | Postgres init + client label | `valuesFrom` in HelmRelease |
+| `cnpg-async-commit` | Turn off `synchronous_commit` for apps with re-derivable data | second `valuesFrom` after the `cnpg` one |
 | `dragonfly` | Dragonfly client label | `valuesFrom` in HelmRelease |
 | `cnpg-tls` | Mirror CNPG CA for TLS verification (dormant) | mount `cnpg-ca` secret |
 | `kopiur` | Kopia backup of the app PVC to the `nas` ClusterRepository | namespace needs a `nas-kopia` PVC and must be in the repository's `allowedNamespaces` |
+| `kubevirt-root` | Seed a VM root disk on the app's `ceph-rbd` PVC from an OCI image | set `VM_ROOT_IMAGE`; use with `ceph-rbd` |
 | `ceph-rbd` | RWO PVC on Ceph RBD | reference the PVC |
 | `cephfs` | PVC on CephFS | reference the PVC |
-| `gatus/external` | HTTP uptime check | none |
-| `gatus/guarded` | public-DNS leak canary | none |
 | `oidc-application` | Authentik OIDC provider + groups | consume generated secret |
 | `proxy-application` | Authentik proxy provider | none |
 | `ext-auth` | HTTPRoute + Envoy ext-auth via Authentik | none (replaces app route) |
@@ -115,20 +115,38 @@ The app's own `values:` merge over the fragment, so anything it defines
   restore must create them manually.
 - **Apps not on app-template** (grafana) can use the ExternalSecret but
   must wire the initContainer and pod label through their own chart values.
-- **Shared `app` role**: grafana/mealie/authentik historically connect as
-  the shared `app` role (password = `POSTGRES_PASS` in the `cloudnative-pg`
-  item, which is also this component's default). They are being split into
-  per-app roles as they migrate onto this component.
+- **Always set `DB_OP_ITEM` and `DB_PASS_FIELD`**: the defaults point at the
+  password of the shared `app` role, not one that belongs to the app.
 
 ### Verification after migrating an app
 
-A rendered manifest is not proof and pod status is not proof (see
-`ai-activity/cnpg-tls-audit/STATUS.md`). Confirm on the wire:
+A rendered manifest is not proof and pod status is not proof. Confirm on the wire:
 
 ```bash
 kubectl exec -n database <postgres17-primary> -c postgres -- \
   psql -U postgres -tAc "SELECT DISTINCT datname, usename, client_addr FROM pg_stat_activity WHERE datname = '<db>'"
 ```
+
+## Database: `cnpg-async-commit`
+
+Adds an initContainer that sets `synchronous_commit = off` on every database in
+`DB_NAME`. Commits stop waiting for the WAL flush, so a crash can lose the last few
+hundred milliseconds of writes but never corrupts. Only for apps whose data can be
+rebuilt, such as the *arrs.
+
+Needs the `cnpg` component, and its fragment must come after the `cnpg` one:
+
+```yaml
+spec:
+  valuesFrom:
+    - kind: ConfigMap
+      name: ${APP}-cnpg-values
+    - kind: ConfigMap
+      name: ${APP}-cnpg-async-commit-values
+```
+
+Removing the component does not turn the setting back on; that takes
+`ALTER DATABASE <db> RESET synchronous_commit`.
 
 ## Database: `dragonfly`
 
@@ -167,7 +185,7 @@ restarts the app) but **currently unused**: every TLS-capable app ended up on a
 non-verifying mechanism, and each app needs a *different* TLS knob — do not try
 to generalise one (that caused the outline/postiz crashloop). Candidates for
 adoption are the libpq-family apps (grafana, authentik, mealie, *arrs). CNPG's
-CA renews in place (current CA expires 2026-07-31); confirm the mirror +
+CA renews in place; confirm the mirror +
 Reloader survive that rotation before promoting this component.
 
 ## `kopiur`
@@ -199,15 +217,13 @@ Standalone PVC on Ceph. Variables (`CEPH_RBD_*` / `CEPHFS_*`):
 `*_ACCESSMODES` (default `ReadWriteOnce`), `*_STORAGECLASS`
 (defaults `csi-rbd-sc` / `csi-cephfs-sc`).
 
-## `gatus/external` and `gatus/guarded`
+## `kubevirt-root`
 
-Drop-in uptime monitoring; each renders a labelled ConfigMap that the gatus
-sidecar discovers.
-
-- **external**: HTTPS check of `https://${GATUS_SUBDOMAIN:=${APP}}.${SECRET_DOMAIN}${GATUS_PATH:=/}`
-  every 5m, expecting `${GATUS_STATUS:=200}`.
-- **guarded**: leak canary — queries public DNS (1.1.1.1) for the app's
-  hostname and alerts if it resolves publicly. For internal-only apps.
+Creates a HelmRelease named `${APP}` with a Job that converts the qcow2 image in
+`VM_ROOT_IMAGE` (an OCI image holding `/disk/disk.img`) to a raw `disk.img` on the PVC
+named `${APP}`. An existing `disk.img` is never replaced, so a new image does not change
+a running VM. The component also turns off Flux pruning for that PVC, because deleting the
+claim deletes the disk. Give it its own `ks.yaml`, as in `kubernetes/apps/ai/t3-code/vm/disk`.
 
 ## `oidc-application`
 
@@ -344,27 +360,41 @@ SecurityPolicy pointing ext-auth at Authentik.
 Required: `APP`, `EXT_AUTH_PORT`. Optional: `EXT_AUTH_HOST` (default `${APP}`),
 `EXT_AUTH_SERVICE` (default `${APP}`), `EXT_AUTH_GATEWAY` (default `internal`),
 `EXT_AUTH_DNS_TARGET` (set `external.${SECRET_DOMAIN}` for external apps),
-`EXT_AUTH_HTTPROUTE_NAME`. The app must NOT define its own route for the same
+`EXT_AUTH_HTTPROUTE_NAME`. `EXT_AUTH_GATUS_GROUP` and `EXT_AUTH_GATUS_PROBE` set the
+uptime check; the default alerts if the hostname resolves in public DNS, so external apps
+need an HTTP check instead (example in the component's `httproute.yaml`). The app must NOT define its own route for the same
 hostname.
 
 ## `s3-bucket`
 
-Declarative Garage bucket on the operator-managed cluster (`garage-operated` in
-`database`). Emits a `GarageBucket` + `GarageKey` (operator CRs) in the app's own
-namespace; the `GarageKey`'s `secretTemplate` writes `${APP}-s3-credentials`
-(`ACCESS_KEY`, `SECRET_KEY`, `BUCKET`, `ENDPOINT`, `REGION`) there. No Job, no CLI
-image, no RPC secret — the operator does everything. (This replaced the old
-Job/`garage-kubectl`-image version, which never worked.)
+A bucket and access key on the Garage cluster `garage-operated` in `database`, created
+through [garage-operator](https://github.com/rajsinghtech/garage-operator) resources in the
+app's own namespace:
 
-Required: `APP`, `NAMESPACE`, `S3_BUCKET`. Prereqs:
-- The operator + `garage-operated` cluster must be up (`dependsOn: garage-operated-cluster`).
-- A `GarageReferenceGrant` in `database` must permit the app's namespace to reference
-  the cluster cross-namespace — see `garage/operator/cluster/referencegrant.yaml`
-  (add the namespace there when a new namespace first adopts this component).
+- `GarageBucket` with `globalAlias: ${S3_BUCKET}`.
+- `GarageKey` with read, write and owner rights on the bucket. It writes the secret
+  `${APP}-s3-credentials` (`ACCESS_KEY`, `SECRET_KEY`, `BUCKET`, `ENDPOINT`, `REGION`).
 
-The key is MINTED (fresh creds) — for new apps with no prior key. The `ENDPOINT` is
-the INTERNAL operated service, so it's for **server-side** S3 (upload/serve from the
-app backend). Multiple buckets = instantiate once per bucket with distinct `APP`.
+```yaml
+spec:
+  components:
+    - ../../../../components/s3-bucket
+  dependsOn:
+    - name: garage-operated-cluster
+      namespace: database
+  postBuild:
+    substitute:
+      APP: myapp
+      NAMESPACE: default
+      S3_BUCKET: myapp-data
+```
+
+The first app in a namespace also needs that namespace in the `GarageReferenceGrant`, in
+`kubernetes/apps/database/garage/operator/cluster/referencegrant.yaml`.
+
+The key is newly created, so this is for apps with no existing key. `ENDPOINT` is the
+internal service (`garage-operated.database.svc:3900`), for S3 access from the app's
+backend. For several buckets, use the component once per bucket with a different `APP`.
 
 ### `s3-bucket/cors` (optional add-on)
 

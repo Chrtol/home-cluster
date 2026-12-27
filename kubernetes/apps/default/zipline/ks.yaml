@@ -15,7 +15,6 @@ spec:
   #             emits ${APP}-s3-credentials in this namespace. Needs the reference
   #             grant in database allowing default -> garage-operated.
   # oidc-application -> declaratively creates the Authentik OAuth2 provider/app
-  # gatus/external   -> external uptime check
   components:
     - ../../../../components/cnpg
     - ../../../../components/s3-bucket

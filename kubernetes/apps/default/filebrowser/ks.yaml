@@ -18,7 +18,6 @@ spec:
   # oidc-application -> Authentik OIDC provider/app/group; creds land in
   #                     filebrowser-oidc-authentik-application, consumed via env override
   # kopiur           -> Kopia backup of the config PVC (holds the only persistent state)
-  # gatus/external   -> external uptime check
   components:
     - ../../../../components/ceph-rbd
     - ../../../../components/oidc-application

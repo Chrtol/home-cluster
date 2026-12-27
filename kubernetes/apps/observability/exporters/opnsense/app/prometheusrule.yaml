@@ -292,7 +292,7 @@ spec:
             description: >
               The firmware status endpoint has failed for 2 hours. Check the
               opnsense-exporter logs and confirm the API key still carries the
-              "System: Firmware" permission (see PERMISSIONS.md).
+              "System: Firmware" permission (see docs/operations/monitoring.md).
 
     - name: opnsense-tcp
       interval: 1m
