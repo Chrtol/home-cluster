@@ -6,6 +6,7 @@ on:
   push:
     branches: ["main"]
     paths: &paths
+      - "README.md"
       - "docs/**"
       - "docs-site/**"
       - ".github/workflows/docs-site.yaml"

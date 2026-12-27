@@ -6,6 +6,7 @@ COPY docs-site/package.json docs-site/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY docs-site/ ./
 COPY docs/ /repo/docs/
+COPY README.md /repo/
 RUN npm run build
 
 FROM docker.io/nginxinc/nginx-unprivileged:1.31-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e

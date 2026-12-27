@@ -45,7 +45,8 @@ This is a Kubernetes home cluster deployment based on the onedr0p/cluster-templa
 
 ## Docs
 
-`docs/` is the documentation for this repo, published as the cluster-docs site.
+`docs/` is the documentation for this repo, published as the cluster-docs site. The root `README.md` is the
+site's home page.
 
 Read the matching page before you start:
 

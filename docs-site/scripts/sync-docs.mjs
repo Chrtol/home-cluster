@@ -1,4 +1,4 @@
-// Copies ../docs into Starlight's content folder. Starlight needs a `title` in
+// Copies ../docs and ../README.md into Starlight's content folder. Starlight needs a `title` in
 // frontmatter, so it is taken from each file's H1 and docs/ stays plain Markdown.
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -38,7 +38,7 @@ async function rewriteLink(target, file) {
   return target;
 }
 
-async function convert(file) {
+async function convert(file, rel = path.relative(docs, file)) {
   const lines = (await readFile(file, 'utf8')).split('\n');
   const h1 = lines.findIndex((line) => line.trim() !== '');
   const title = lines[h1]?.match(/^# (.+?)\s*$/)?.[1];
@@ -66,12 +66,11 @@ async function convert(file) {
     body.push(line);
   }
 
-  const rel = path.relative(docs, file);
   const dest = path.join(out, rel.replace(/README\.md$/, 'index.md'));
   const frontmatter = [
     '---',
     `title: ${JSON.stringify(title)}`,
-    `editUrl: ${repoUrl}/edit/main/docs/${rel}`,
+    `editUrl: ${repoUrl}/edit/main/${path.relative(repo, file)}`,
     '---',
   ];
   await mkdir(path.dirname(dest), { recursive: true });
@@ -86,24 +85,8 @@ for (const entry of entries.filter((e) => e.isFile())) {
   else await cp(file, path.join(out, path.relative(docs, file)));
 }
 
-// Without docs/README.md, build a home page that links to every page.
-if (!(await isFile(path.join(docs, 'README.md')))) {
-  const pages = entries
-    .filter((e) => e.isFile() && e.name.endsWith('.md'))
-    .map((e) => path.join(e.parentPath, e.name))
-    .sort();
-  const links = await Promise.all(
-    pages.map(async (file) => {
-      const title = (await readFile(file, 'utf8')).match(/^# (.+?)\s*$/m)?.[1];
-      return `- [${title}](${pageUrl(file)})`;
-    }),
-  );
-  await mkdir(out, { recursive: true });
-  await writeFile(
-    path.join(out, 'index.md'),
-    ['---', 'title: Home Cluster', 'editUrl: false', '---', '', ...links, ''].join('\n'),
-  );
-}
+// The repo's README is the home page.
+await convert(path.join(repo, 'README.md'), 'index.md');
 
 if (errors.length) {
   console.error(errors.join('\n'));

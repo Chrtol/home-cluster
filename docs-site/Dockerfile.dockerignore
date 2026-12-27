@@ -1,5 +1,6 @@
 # Allowlist, so nothing else from the repo can end up in the image.
 *
+!README.md
 !docs
 !docs-site
 docs-site/node_modules
