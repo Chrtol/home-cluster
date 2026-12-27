@@ -2,6 +2,8 @@ HOME=/home/t3
 CODEX_HOME=/home/t3/.codex
 SHELL=/bin/bash
 KUBECONFIG=/run/t3-kube/config
+# Loads .mise.t3-code-vm.toml, which keeps the KUBECONFIG above inside the repo.
+MISE_ENV=t3-code-vm
 PATH=/home/t3/.local/share/t3-tools:/opt/t3:/opt/codex/bin:/opt/codex/codex-resources:/home/t3/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin:/home/t3/.local/bin
 GIT_TERMINAL_PROMPT=0
 GH_PROMPT_DISABLED=1

@@ -1,3 +1,10 @@
+[settings]
+# Without this, every shim, node included, refuses to run inside the repo.
+trusted_config_paths = [
+  "~/github.com/Chrtol/home-cluster",
+  "~/.t3/worktrees/home-cluster",
+]
+
 [tools]
 python = "3.13.18"
 node = "24.24.0"
