@@ -1,0 +1,30 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/barmancloud.cnpg.io/objectstore_v1.json
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: garage-restore-test
+spec:
+  configuration:
+    destinationPath: s3://postgres-wal/
+    endpointURL: http://garage-restore-test.database.svc.cluster.local:3900
+    # The live key: it only works here if the restored index still has it
+    s3Credentials:
+      accessKeyId:
+        name: cloudnative-pg-secret
+        key: aws-access-key-id
+      secretAccessKey:
+        name: cloudnative-pg-secret
+        key: aws-secret-access-key
+      region:
+        name: cloudnative-pg-secret
+        key: aws-default-region
+    wal:
+      maxParallel: 2
+  instanceSidecarConfiguration:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 1Gi
