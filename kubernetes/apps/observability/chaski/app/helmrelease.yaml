@@ -11,13 +11,6 @@ spec:
     name: chaski
     namespace: flux-system
   maxHistory: 2
-  install:
-    remediation:
-      retries: 3
-  upgrade:
-    cleanupOnFail: true
-    remediation:
-      retries: 3
   values:
     config:
       # routes live in ./resources/chaski.yaml

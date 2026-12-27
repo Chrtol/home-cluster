@@ -17,17 +17,12 @@ spec:
   postBuild:
     substitute:
       APP: opentelemetry-operator
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   targetNamespace: *namespace
-  timeout: 5m
   wait: true  # Wait for operator to be ready
 ---
 # Separate kustomization for Instrumentation CRDs that depends on operator
@@ -46,11 +41,9 @@ spec:
     - name: opentelemetry-operator
       namespace: observability
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   targetNamespace: observability
-  timeout: 5m
   wait: false

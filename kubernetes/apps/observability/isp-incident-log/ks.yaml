@@ -29,16 +29,11 @@ spec:
       DB_PASS_FIELD: ISP_INCIDENT_LOG_POSTGRES_PASS
       DB_NAME: isp_incident_log
       DB_USER: isp_incident_log
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   targetNamespace: *namespace
-  timeout: 5m
   # Only CronJobs: nothing to wait on.
   wait: false

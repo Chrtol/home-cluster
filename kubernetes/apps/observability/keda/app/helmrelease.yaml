@@ -31,13 +31,6 @@ spec:
     kind: OCIRepository
     name: keda
     namespace: observability
-  install:
-    remediation:
-      retries: -1
-  upgrade:
-    cleanupOnFail: true
-    remediation:
-      retries: 3
   values:
     # The triggers here read Prometheus without credentials, so the operator
     # does not need to read Secrets outside its own namespace.

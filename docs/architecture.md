@@ -61,6 +61,19 @@ last good commit and Discord gets a message. Never commit to `deploy` directly.
 
   The next normal push goes through validation again.
 
+### Retry and timeout defaults
+
+The `cluster-apps` Kustomization in `kubernetes/flux/cluster/ks.yaml` patches shared defaults into the
+apps: timeout, retry interval, `cluster-secrets` substitution, and how Helm handles failures. So far this
+covers only the `observability` namespace; elsewhere each app still sets its own.
+
+- **The default wins over the app's own value.** Setting `timeout` in an app's `ks.yaml` has no effect
+  where the defaults apply.
+- **Lists are replaced, not merged.** An app that sets its own `patches` or `substituteFrom` would lose
+  them, so check for those before extending the defaults to another namespace.
+- **A failed install is retried as an upgrade**, because the uninstall-and-retry method can loop forever on
+  an app that starts slowly. A failed upgrade is rolled back and retried three times.
+
 ## Where data lives
 
 - **Ceph**, on the Proxmox hosts: app volumes and databases. It runs outside Kubernetes, so

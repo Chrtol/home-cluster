@@ -9,11 +9,6 @@ spec:
     kind: OCIRepository
     name: tempo
     namespace: flux-system
-  upgrade:
-    cleanupOnFail: true
-    remediation:
-      strategy: rollback
-      retries: 3
   values:
     tempo:
       retention: 48h
