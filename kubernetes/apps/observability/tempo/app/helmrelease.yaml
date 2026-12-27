@@ -233,5 +233,6 @@ spec:
               key: SECRET_KEY
 
     # Service monitor for Prometheus scraping
-    serviceMonitor:
-      enabled: true
+    metaMonitoring:
+      serviceMonitor:
+        enabled: true

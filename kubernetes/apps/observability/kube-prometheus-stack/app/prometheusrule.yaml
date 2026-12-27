@@ -278,3 +278,102 @@ spec:
           keep_firing_for: 2h
           labels:
             severity: warning
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+# Kept here, not with cert-manager: that app is applied before the PrometheusRule CRD
+# exists on a new cluster.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cert-manager.rules
+spec:
+  groups:
+    - name: cert-manager.rules
+      rules:
+        # Counted from each certificate's own renewal time, because they renew anywhere
+        # from 15 to 122 days before expiry.
+        - alert: CertificateRenewalOverdue
+          annotations:
+            summary: >-
+              Certificate {{ $labels.exported_namespace }}/{{ $labels.name }} should have
+              renewed {{ $value | humanizeDuration }} ago.
+            description: >-
+              cert-manager has not renewed it. Check the CertificateRequest, Order and
+              Challenge in that namespace.
+          expr: |
+            time() - (certmanager_certificate_renewal_timestamp_seconds > 0) > 3 * 86400
+          for: 15m
+          labels:
+            severity: warning
+        - alert: CertificateExpiresSoon
+          annotations:
+            summary: >-
+              Certificate {{ $labels.exported_namespace }}/{{ $labels.name }} expires in
+              {{ $value | humanizeDuration }}.
+          expr: |
+            (certmanager_certificate_expiration_timestamp_seconds > 0) - time() < 7 * 86400
+          for: 15m
+          labels:
+            severity: critical
+        - alert: CertificateNotReady
+          annotations:
+            summary: >-
+              Certificate {{ $labels.exported_namespace }}/{{ $labels.name }} has not been
+              ready for an hour.
+          expr: |
+            certmanager_certificate_ready_status{condition="True"} == 0
+          for: 1h
+          labels:
+            severity: warning
+        - alert: CertificateMetricsMissing
+          annotations:
+            summary: No cert-manager certificate metrics; expiring certificates would go unnoticed.
+          expr: |
+            absent(certmanager_certificate_expiration_timestamp_seconds)
+          for: 30m
+          labels:
+            severity: warning
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+# Kept here for the same reason as cert-manager.rules.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: external-secrets.rules
+spec:
+  groups:
+    - name: external-secrets.rules
+      rules:
+        - alert: ClusterSecretStoreNotReady
+          annotations:
+            summary: Secret store {{ $labels.name }} is not ready; secrets from it are not updating.
+          expr: |
+            clustersecretstore_status_condition{condition="Ready", status="False"} == 1
+          for: 15m
+          labels:
+            severity: critical
+        # Silent while the 1Password store is down: every ExternalSecret uses it, and
+        # ClusterSecretStoreNotReady already covers that.
+        - alert: ExternalSecretNotReady
+          annotations:
+            summary: >-
+              ExternalSecret {{ $labels.exported_namespace }}/{{ $labels.name }} is failing
+              to sync.
+            description: >-
+              The app keeps its last synced secret. A missing or renamed 1Password field is
+              the usual cause.
+          expr: |
+            externalsecret_status_condition{condition="Ready", status="False"} == 1
+            unless on ()
+            clustersecretstore_status_condition{name="onepassword", condition="Ready", status="False"} == 1
+          for: 15m
+          labels:
+            severity: warning
+        - alert: ExternalSecretMetricsMissing
+          annotations:
+            summary: No external-secrets metrics; failing secret syncs would go unnoticed.
+          expr: |
+            absent(externalsecret_status_condition)
+          for: 30m
+          labels:
+            severity: warning
