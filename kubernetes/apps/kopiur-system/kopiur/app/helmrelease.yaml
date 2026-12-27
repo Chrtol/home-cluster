@@ -14,13 +14,8 @@ spec:
   # touches -- and an apiserver on a stale schema silently prunes new spec fields.
   install:
     crds: CreateReplace
-    remediation:
-      retries: -1
   upgrade:
     crds: CreateReplace
-    cleanupOnFail: true
-    remediation:
-      retries: 3
   postRenderers:
     - kustomize:
         patches:

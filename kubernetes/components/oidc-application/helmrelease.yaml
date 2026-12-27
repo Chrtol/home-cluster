@@ -72,12 +72,6 @@ spec:
   interval: 1h
   install:
     createNamespace: true
-    remediation:
-      retries: 3
-  upgrade:
-    cleanupOnFail: true
-    remediation:
-      retries: 3
   values:
     # From https://codeberg.org/wrenix/helm-charts/src/branch/main/authentik-application/values.yaml
     blueprint:

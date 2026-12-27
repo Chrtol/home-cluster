@@ -5,6 +5,8 @@ kind: Kustomization
 metadata:
   name: &app litellm
   namespace: &namespace ai
+  labels:
+    flux-defaults/timeout: custom
 spec:
   commonMetadata:
     labels:
@@ -14,11 +16,7 @@ spec:
   postBuild:
     substitute:
       APP: *app
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system

@@ -20,15 +20,10 @@ spec:
       SUBDOMAIN: *app
       DESCRIPTION: Rendered Flux PR diffs and review
       PROXY_ADMIN_GROUP: bp-konflate-users
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   targetNamespace: *namespace
   wait: false
-  timeout: 5m

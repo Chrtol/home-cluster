@@ -4,6 +4,8 @@ kind: Kustomization
 metadata:
   name: kubevirt
   namespace: kubevirt
+  labels:
+    flux-defaults/timeout: custom
 spec:
   dependsOn:
     - name: kubevirt-operator
@@ -11,7 +13,6 @@ spec:
   path: ./kubernetes/apps/kubevirt/runtime/app
   prune: true
   deletionPolicy: Orphan
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system

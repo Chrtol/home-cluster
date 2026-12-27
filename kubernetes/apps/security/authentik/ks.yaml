@@ -40,13 +40,8 @@ spec:
       # app-template, so its values ConfigMap does not apply (see helmrelease.yaml).
       DB_OP_ITEM: authentik
       DB_PASS_FIELD: AUTHENTIK_POSTGRES_PASS
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   wait: false
   interval: 30m
-  retryInterval: 1m
-  timeout: 5m
 ---
 # yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -71,10 +66,5 @@ spec:
   postBuild:
     substitute:
       APP: *app
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   wait: false
   interval: 30m
-  retryInterval: 1m
-  timeout: 5m

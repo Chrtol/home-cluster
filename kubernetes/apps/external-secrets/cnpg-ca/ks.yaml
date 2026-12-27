@@ -20,7 +20,6 @@ spec:
   interval: 30m
   path: ./kubernetes/apps/external-secrets/cnpg-ca/store
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
@@ -30,5 +29,4 @@ spec:
   # Role/RoleBinding granting access to postgres17-ca must live in database.
   # Setting targetNamespace would override the explicit namespace on the RBAC
   # objects and silently place them in the wrong namespace, granting nothing.
-  timeout: 5m
   wait: true

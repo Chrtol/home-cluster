@@ -45,8 +45,9 @@ Both use the same domain names.
 
 ## How changes deploy
 
-Flux follows the `deploy` branch, not `main`. After each push to `main`, the Flate workflow validates
-the whole tree and then moves `deploy` to that commit. If validation fails, the cluster stays on the
+Flux follows the `deploy` branch, not `main`. After a push to `main` that changes `kubernetes/`,
+the Flate workflow validates the whole tree and then moves `deploy` to that commit. Other pushes, such
+as docs or VPS changes, leave `deploy` where it is, so it can be behind `main`. If validation fails, the cluster stays on the
 last good commit and Discord gets a message. Never commit to `deploy` directly.
 
 - **The failure wasn't your change** (a download failed, for example): re-run the failed jobs.
@@ -64,15 +65,23 @@ last good commit and Discord gets a message. Never commit to `deploy` directly.
 ### Retry and timeout defaults
 
 The `cluster-apps` Kustomization in `kubernetes/flux/cluster/ks.yaml` patches shared defaults into the
-apps: timeout, retry interval, `cluster-secrets` substitution, and how Helm handles failures. So far this
-covers only the `observability` namespace; elsewhere each app still sets its own.
+Kustomizations it creates: timeout, retry interval, `cluster-secrets` substitution, and how Helm handles
+failures.
 
-- **The default wins over the app's own value.** Setting `timeout` in an app's `ks.yaml` has no effect
-  where the defaults apply.
-- **Lists are replaced, not merged.** An app that sets its own `patches` or `substituteFrom` would lose
-  them, so check for those before extending the defaults to another namespace.
+- **The default wins over the app's own value.** To opt out, put a label on the app's Kustomization, under
+  `metadata.labels`:
+
+  | Label | Use it when the app |
+  | --- | --- |
+  | `flux-defaults/timeout: custom` | needs its own `timeout` |
+  | `flux-defaults/substitute: custom` | needs its own `substituteFrom`, or must not be substituted |
+  | `flux-defaults/patches: append` | sets its own `patches`; without the label they are lost |
+
 - **A failed install is retried as an upgrade**, because the uninstall-and-retry method can loop forever on
   an app that starts slowly. A failed upgrade is rolled back and retried three times.
+- **Moving another setting into the defaults takes two pushes.** Add the default first, wait until Flux has
+  applied it, then remove the setting from the apps. In a single push, the apps can lose the setting before
+  the default arrives.
 
 ## Where data lives
 

@@ -19,18 +19,13 @@ spec:
   components:
     - ../../../../components/kopiur
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   wait: true
   interval: 30m
-  timeout: 5m
   postBuild:
     substitute:
       APP: *app
       GATUS_SUBDOMAIN: join
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret

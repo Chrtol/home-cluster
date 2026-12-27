@@ -23,12 +23,6 @@ spec:
   interval: 1h
   install:
     createNamespace: true
-    remediation:
-      retries: 3
-  upgrade:
-    cleanupOnFail: true
-    remediation:
-      retries: 3
   values:
     blueprint:
       authentik:

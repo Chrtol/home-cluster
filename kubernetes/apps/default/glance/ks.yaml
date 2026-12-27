@@ -5,6 +5,8 @@ kind: Kustomization
 metadata:
   name: &app glance
   namespace: &namespace default
+  labels:
+    flux-defaults/substitute: custom
 spec:
   targetNamespace: *namespace
   commonMetadata:
@@ -35,5 +37,3 @@ spec:
     namespace: flux-system
   wait: false
   interval: 30m
-  retryInterval: 1m
-  timeout: 5m

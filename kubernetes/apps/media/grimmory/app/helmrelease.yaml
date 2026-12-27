@@ -13,14 +13,6 @@ spec:
   maxHistory: 2
   test:
     enable: false
-  install:
-    remediation:
-      retries: 5
-  upgrade:
-    remediation:
-      retries: 5
-      strategy: rollback
-    cleanupOnFail: true
   rollback:
     timeout: 10m
     recreate: true

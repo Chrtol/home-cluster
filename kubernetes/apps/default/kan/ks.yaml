@@ -5,6 +5,8 @@ kind: Kustomization
 metadata:
   name: &app kan
   namespace: &namespace default
+  labels:
+    flux-defaults/timeout: custom
 spec:
   commonMetadata:
     labels:
@@ -25,11 +27,7 @@ spec:
       APP: *app
       DB_OP_ITEM: *app
       DB_PASS_FIELD: KAN_POSTGRES_PASS
-    substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system

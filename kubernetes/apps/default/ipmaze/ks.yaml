@@ -5,6 +5,8 @@ kind: Kustomization
 metadata:
   name: &app ipmaze
   namespace: &namespace default
+  labels:
+    flux-defaults/timeout: custom
 spec:
   commonMetadata:
     labels:
@@ -32,11 +34,7 @@ spec:
       DESCRIPTION: "IP address management and network drawings"
       REDIRECT_PATH: /api/auth/oidc/callback
       OIDC_SECRET_NAMESPACE: default
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
@@ -59,15 +57,9 @@ spec:
     - name: ipmaze
       namespace: default
   path: "./kubernetes/apps/default/ipmaze/sync"
-  postBuild:
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   targetNamespace: *namespace
-  timeout: 5m

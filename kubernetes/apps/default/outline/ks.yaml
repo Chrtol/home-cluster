@@ -5,6 +5,8 @@ kind: Kustomization
 metadata:
   name: &app outline
   namespace: &namespace default
+  labels:
+    flux-defaults/timeout: custom
 spec:
   commonMetadata:
     labels:
@@ -42,12 +44,8 @@ spec:
       CORS_SECRET_NAME: outline-secret
       CORS_ACCESS_KEY_KEY: AWS_ACCESS_KEY_ID
       CORS_SECRET_KEY_KEY: AWS_SECRET_ACCESS_KEY
-    substituteFrom:
-    - name: cluster-secrets
-      kind: Secret
 
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system

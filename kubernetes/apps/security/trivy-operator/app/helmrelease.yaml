@@ -14,13 +14,8 @@ spec:
   maxHistory: 3
   install:
     crds: CreateReplace
-    remediation:
-      retries: 3
   upgrade:
-    cleanupOnFail: true
     crds: CreateReplace
-    remediation:
-      retries: 3
   values:
     excludeNamespaces: "kube-system,flux-system,cert-manager"
     operator:

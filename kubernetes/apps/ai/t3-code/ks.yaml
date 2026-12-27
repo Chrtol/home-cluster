@@ -5,6 +5,8 @@ kind: Kustomization
 metadata:
   name: &app t3-code-vm-disk
   namespace: &namespace ai
+  labels:
+    flux-defaults/timeout: custom
 spec:
   commonMetadata:
     labels:
@@ -20,7 +22,6 @@ spec:
       CEPH_RBD_CAPACITY: 32Gi
       VM_ROOT_IMAGE: quay.io/containerdisks/debian:13-20261217-2695@sha256:8a135564238310fe5f8a649b7f02785ccc3d711aeb822246d8393526e8cb9024
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
@@ -35,6 +36,8 @@ kind: Kustomization
 metadata:
   name: &app t3-code-vm
   namespace: &namespace ai
+  labels:
+    flux-defaults/timeout: custom
 spec:
   components:
     - ../../../../components/kopiur
@@ -55,11 +58,7 @@ spec:
       APP: *app
       KOPIUR_PVC: t3-code-vm-disk
       ROUTE_TIMEOUT_REQUEST: "0s"
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system

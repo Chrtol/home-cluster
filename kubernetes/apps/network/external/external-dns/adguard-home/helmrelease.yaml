@@ -13,15 +13,9 @@ spec:
     namespace: flux-system
   install:
     crds: CreateReplace
-    remediation:
-      retries: -1
     timeout: 5m
   upgrade:
-    cleanupOnFail: true
     crds: CreateReplace
-    remediation:
-      strategy: rollback
-      retries: -1
     timeout: 5m
   values:
     # domainFilters: ["internal.${SECRET_DOMAIN}"]

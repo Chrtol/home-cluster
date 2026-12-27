@@ -32,8 +32,6 @@ spec:
     namespace: flux-system
   wait: true
   interval: 30m
-  retryInterval: 1m
-  timeout: 5m
   postBuild:
     substitute:
       APP: *app
@@ -41,6 +39,3 @@ spec:
       DB_OP_ITEM: *app
       DB_PASS_FIELD: RADARR_POSTGRES_PASS
       EXT_AUTH_PORT: "7878"
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret

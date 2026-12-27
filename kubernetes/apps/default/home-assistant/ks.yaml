@@ -41,17 +41,12 @@ spec:
       # HS256 (client-secret HMAC) instead of RS256: not forgeable from a public key.
       # Needs id_token_signing_alg: HS256 in app/configmap.yaml.
       OIDC_SIGNING_KEY: hs256
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   targetNamespace: *namespace
-  timeout: 5m
   wait: false
 ---
 # yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
@@ -107,15 +102,10 @@ spec:
       # full control of the house.
       OIDC_TOKEN_DURATION: "hours=12"
       OIDC_SECRET_NAMESPACE: default
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   targetNamespace: *namespace
-  timeout: 5m
   wait: false

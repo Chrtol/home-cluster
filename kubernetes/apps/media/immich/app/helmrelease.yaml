@@ -13,13 +13,8 @@ spec:
   maxHistory: 3
   install:
     createNamespace: true
-    remediation:
-      retries: 3
   upgrade:
-    cleanupOnFail: true
     timeout: 10m
-    remediation:
-      retries: 3
   uninstall:
     keepHistory: false
   # init-db initContainer + db.home.arpa/* pod labels come from the cnpg/dragonfly components

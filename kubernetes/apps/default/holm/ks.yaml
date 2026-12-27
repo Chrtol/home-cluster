@@ -11,7 +11,6 @@ spec:
     labels:
       app.kubernetes.io/name: *app
   interval: 1h
-  timeout: 5m
   path: "./kubernetes/apps/default/holm/app"
   # ceph-rbd         -> RWO PVC for the SQLite DB (per-user layouts + encrypted
   #                     integration logins -- state git cannot recreate)
@@ -28,7 +27,6 @@ spec:
     - name: kopiur-repository
       namespace: kopiur-system
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
@@ -49,6 +47,3 @@ spec:
       # bp-holm-users and authentik Admins.
       OIDC_ACCESS_GROUP: media-users
       OIDC_SECRET_NAMESPACE: default
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret

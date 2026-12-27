@@ -16,13 +16,8 @@ spec:
         namespace: flux-system
       interval: 5m
   install:
-    remediation:
-      retries: -1
     timeout: 10m
   upgrade:
-    cleanupOnFail: true
-    remediation:
-      retries: 3
     timeout: 10m
   #See https://github.com/ceph/ceph-csi/blob/devel/charts/ceph-csi-cephfs/values.yaml
   values:

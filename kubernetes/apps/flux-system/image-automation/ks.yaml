@@ -7,7 +7,6 @@ metadata:
   namespace: &namespace flux-system
 spec:
   interval: 1h
-  retryInterval: 1m
   path: ./kubernetes/apps/flux-system/image-automation/app
   postBuild:
     substitute:
@@ -19,4 +18,3 @@ spec:
     namespace: flux-system
   targetNamespace: *namespace
   wait: false
-  timeout: 5m

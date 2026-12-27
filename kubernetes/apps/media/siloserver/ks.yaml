@@ -19,13 +19,11 @@ spec:
   interval: 1h
   path: ./kubernetes/apps/media/siloserver/db
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   targetNamespace: database
-  timeout: 5m
   wait: false
 ---
 # yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
@@ -34,6 +32,8 @@ kind: Kustomization
 metadata:
   name: &app siloserver
   namespace: &namespace media
+  labels:
+    flux-defaults/patches: append
 spec:
   commonMetadata:
     labels:
@@ -94,15 +94,10 @@ spec:
       CEPH_RBD_CAPACITY: 20Gi
       DB_OP_ITEM: *app
       DB_PASS_FIELD: SILO_POSTGRES_PASS
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   targetNamespace: *namespace
-  timeout: 5m
   wait: false

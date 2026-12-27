@@ -10,13 +10,6 @@ spec:
     kind: OCIRepository
     name: app-template
     namespace: flux-system
-  install:
-    remediation:
-      retries: -1
-  upgrade:
-    cleanupOnFail: true
-    remediation:
-      retries: 3
   # init-db initContainer + db.home.arpa/postgres pod label come from the cnpg
   # component (see ks.yaml). The component keys its initContainer off
   # ${DB_CONTROLLER:=${APP}}, which resolves to the "home-assistant" controller

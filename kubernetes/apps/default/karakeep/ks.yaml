@@ -11,10 +11,8 @@ spec:
     labels:
       app.kubernetes.io/name: *app
   interval: 30m
-  timeout: 5m
   path: ./kubernetes/apps/default/karakeep/app
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
@@ -34,6 +32,3 @@ spec:
     substitute:
       APP: *app
       CEPH_RBD_CAPACITY: 2Gi
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret

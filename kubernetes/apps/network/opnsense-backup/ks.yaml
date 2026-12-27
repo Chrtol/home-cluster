@@ -11,18 +11,12 @@ spec:
       app.kubernetes.io/name: *app
   interval: 1h
   path: ./kubernetes/apps/network/opnsense-backup/app
-  postBuild:
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
   targetNamespace: *namespace
-  timeout: 5m
   # A CronJob has no readiness to wait on, and blocking the network Kustomization on
   # a backup job would be the wrong trade in the namespace that owns the gateways.
   wait: false

@@ -5,6 +5,8 @@ kind: Kustomization
 metadata:
   name: &app temporal
   namespace: &namespace ai
+  labels:
+    flux-defaults/timeout: custom
 spec:
   commonMetadata:
     labels:
@@ -42,11 +44,7 @@ spec:
       GROUP: Infrastructure
       DISPLAY_NAME: Temporal
       DESCRIPTION: "Durable workflow orchestration for AI coding tasks"
-    substituteFrom:
-      - name: cluster-secrets
-        kind: Secret
   prune: true
-  retryInterval: 2m
   sourceRef:
     kind: GitRepository
     name: flux-system
