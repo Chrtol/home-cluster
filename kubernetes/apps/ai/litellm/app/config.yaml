@@ -22,23 +22,6 @@ model_list:
       mode: embedding
       output_vector_size: 1024
 
-  # In-cluster CPU embedder, kept so Memini's switch to gemini-embedding-2 can
-  # be undone. Remove together with llama-embed.
-  - model_name: qwen3-embedding
-    litellm_params:
-      # openai/ prefix selects the OpenAI-compatible client; the part after it
-      # is the model name sent upstream, which must match llama-server --alias.
-      model: openai/qwen3-embedding
-      api_base: http://llama-embed.ai.svc.cluster.local:8080/v1
-      # llama-server is unauthenticated and only reachable in-cluster, but the
-      # OpenAI client refuses to construct without something here.
-      api_key: not-used
-    model_info:
-      mode: embedding
-      # Qwen3-Embedding-0.6B. Consumers must agree with this exactly: a wrong
-      # dimension does not error, it writes unusable vectors.
-      output_vector_size: 1024
-
   # Speech-to-text for norish video imports. Norish only speaks the Whisper-style
   # /audio/transcriptions API, which Google does not offer; LiteLLM translates.
   - model_name: gemini-3.5-transcribe
@@ -49,7 +32,6 @@ model_list:
       mode: audio_transcription
 
 litellm_settings:
-  # a cold llama.cpp embedder can take tens of seconds on its first request
   request_timeout: 600
   num_retries: 2
   drop_params: true

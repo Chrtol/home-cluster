@@ -10,10 +10,6 @@ spec:
     labels:
       app.kubernetes.io/name: *app
   interval: 1h
-  # Deliberately NOT dependsOn llama-embed. LiteLLM is a router: it starts and
-  # serves with an unreachable upstream and reports that model unhealthy, which
-  # is the behaviour we want when a backing model is down. Gating startup on it
-  # would make every model outage look like a gateway outage.
   path: "./kubernetes/apps/ai/litellm/app"
   postBuild:
     substitute:
