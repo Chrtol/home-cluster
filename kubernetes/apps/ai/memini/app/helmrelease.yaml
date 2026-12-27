@@ -6,6 +6,9 @@ metadata:
   name: memini
 spec:
   interval: 1h
+  # A change of embedding model re-embeds the whole store before the pod is
+  # ready. A rollback halfway through would start that over.
+  timeout: 45m
   chartRef:
     kind: OCIRepository
     name: memini
@@ -43,28 +46,20 @@ spec:
               # Everything model-shaped goes through LiteLLM so no consumer
               # encodes which vendor answered.
               MEMINI_EMBED_BASE_URL: http://litellm.ai.svc.cluster.local:4000/v1
-              MEMINI_EMBED_MODEL: qwen3-embedding
-              # Qwen3-Embedding-0.6B. This MUST match what the endpoint really
-              # returns: a mismatch does not error, it writes vectors that are
-              # silently unusable and can only be fixed by re-embedding.
+              MEMINI_EMBED_MODEL: qwen3-embedding-8b
+              # MUST match `dimensions` for this model in LiteLLM's config.
               MEMINI_EMBED_DIMS: "1024"
               # Qwen3-Embedding is trained to be queried with an instruction
               # prefix; without it recall is measurably worse for the same
               # stored vectors. Documents are embedded bare, queries prefixed.
               MEMINI_EMBED_QUERY_PREFIX: "Instruct: Given a user message, retrieve relevant past memories\nQuery: "
+              # On a model change, re-embed at startup and keep the old vectors,
+              # so switching back only embeds what was written in between.
+              MEMINI_REEMBED_ON_MODEL_CHANGE: "true"
+              MEMINI_EMBED_KEEP_RETIRED: "true"
               # Bounds what is FINDABLE, not what is stored: text past this is
-              # kept whole but its vector only covers the prefix. Held below
-              # llama-embed's 4096-token context, since ~8000 characters is
-              # roughly 2000-2600 tokens.
+              # kept whole but its vector only covers the prefix.
               MEMINI_EMBED_MAX_ITEM_CHARS: "8000"
-              MEMINI_EMBED_MAX_CONCURRENCY: "2"
-              # An embed request is abandoned and retried after 60s, while
-              # llama-embed keeps working on it. The 24000 default takes longer
-              # than that, so retries pile up.
-              MEMINI_EMBED_MAX_BATCH_CHARS: "8000"
-              # The longest memories need more than the default 30s at
-              # llama-embed's 2 threads.
-              MEMINI_BACKGROUND_EMBED_TIMEOUT: 60s
               # The built-in pass also runs at every start, at any time of day.
               # The memini-dedup CronJob runs it at night instead.
               MEMINI_DEDUP_INTERVAL: "0"
@@ -103,6 +98,18 @@ spec:
             envFrom:
               - secretRef:
                   name: memini-secret
+            probes:
+              # Memini answers no probe while it re-embeds, and an interrupted
+              # run starts from zero, so liveness must not kill it: 40 minutes.
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: 8080
+                  periodSeconds: 10
+                  failureThreshold: 240
             resources:
               # ESTIMATES -- replace from Goldilocks once this has held a real
               # corpus. No CPU limit (plan section 6).

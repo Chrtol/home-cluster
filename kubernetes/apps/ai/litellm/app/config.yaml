@@ -10,9 +10,27 @@
 # in-cluster and Memini does its own per-client scoping through api-keys.yaml.
 # Per-consumer keys need the litellm-operator and a Postgres database.
 model_list:
-  # In-cluster CPU embedder. Chosen over a hosted embeddings API so recall keeps
-  # working while the Windows desktop is asleep, and so the trial makes no paid
-  # model API calls.
+  # Embeddings, on prepaid OpenRouter credit.
+  - model_name: qwen3-embedding-8b
+    litellm_params:
+      model: openrouter/qwen/qwen3-embedding-8b
+      api_key: os.environ/OPENROUTER_API_KEY
+      # Consumers do not send a size, and the default is 4096. Must equal
+      # MEMINI_EMBED_DIMS.
+      dimensions: 1024
+      # One host only, since hosts may run the model at different precision and
+      # stored vectors have to stay comparable. zdr: the host keeps no input.
+      extra_body:
+        provider:
+          order: ["deepinfra"]
+          allow_fallbacks: false
+          zdr: true
+    model_info:
+      mode: embedding
+      output_vector_size: 1024
+
+  # In-cluster CPU embedder, kept so Memini's switch to
+  # qwen3-embedding-8b can be undone. Remove together with llama-embed.
   - model_name: qwen3-embedding
     litellm_params:
       # openai/ prefix selects the OpenAI-compatible client; the part after it
