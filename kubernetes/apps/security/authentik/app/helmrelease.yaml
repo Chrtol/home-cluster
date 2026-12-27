@@ -93,28 +93,6 @@ spec:
     server:
       serviceAccountName: authentik
       replicas: 1
-      env:
-        # Authentik native OTEL support (don't use auto-instrumentation - it conflicts)
-        - name: OTEL_SERVICE_NAME
-          value: "authentik"
-        - name: AUTHENTIK_TRACING__ENABLED
-          value: "true"
-        - name: AUTHENTIK_TRACING__EXPORTER
-          value: "otlp"
-        - name: OTEL_EXPORTER_OTLP_ENDPOINT
-          value: "http://tempo-distributor.observability.svc.cluster.local:4318"
-        - name: OTEL_EXPORTER_OTLP_PROTOCOL
-          value: "http/protobuf"
-        - name: OTEL_TRACES_EXPORTER
-          value: "otlp"
-        # Propagators for trace context extraction from incoming requests
-        - name: OTEL_PROPAGATORS
-          value: "tracecontext,baggage"
-        # Sampler configuration - always continue parent traces
-        - name: OTEL_TRACES_SAMPLER
-          value: "parentbased_always_on"
-        - name: OTEL_RESOURCE_ATTRIBUTES
-          value: "service.name=authentik,service.namespace=security,app.type=identity-provider"
       initContainers:
       - name: init-db
         image: ghcr.io/home-operations/postgres-init:18.7.0@sha256:6d4cfa4b8d343eb6fa0de8dd9ec416a2007f346bb631fc8e246e1f39eee6c4aa
@@ -173,28 +151,6 @@ spec:
       # ~90m of polling and 896Mi of memory requests. Logins run on the server pod;
       # tasks queued in Postgres simply wait out a worker restart.
       replicas: 1
-      env:
-        # Authentik native OTEL support (don't use auto-instrumentation - it conflicts)
-        - name: OTEL_SERVICE_NAME
-          value: "authentik-worker"
-        - name: AUTHENTIK_TRACING__ENABLED
-          value: "true"
-        - name: AUTHENTIK_TRACING__EXPORTER
-          value: "otlp"
-        - name: OTEL_EXPORTER_OTLP_ENDPOINT
-          value: "http://tempo-distributor.observability.svc.cluster.local:4318"
-        - name: OTEL_EXPORTER_OTLP_PROTOCOL
-          value: "http/protobuf"
-        - name: OTEL_TRACES_EXPORTER
-          value: "otlp"
-        # Propagators for trace context extraction from incoming requests
-        - name: OTEL_PROPAGATORS
-          value: "tracecontext,baggage"
-        # Sampler configuration - always continue parent traces
-        - name: OTEL_TRACES_SAMPLER
-          value: "parentbased_always_on"
-        - name: OTEL_RESOURCE_ATTRIBUTES
-          value: "service.name=authentik-worker,service.namespace=security,app.type=identity-provider,component=worker"
       autoscaling:
         enabled: false
       serviceAccount:

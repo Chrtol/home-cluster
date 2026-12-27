@@ -1,0 +1,27 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: envoy
+spec:
+  groups:
+    - name: envoy.rules
+      rules:
+        # The prefix filter leaves out Envoy's own admin, stats and readiness listeners.
+        - alert: EnvoyGatewayHighErrorRate
+          annotations:
+            summary: >-
+              {{ $value | humanizePercentage }} of requests through the {{ $labels.gateway }} gateway
+              are failing with 5xx
+          expr: |
+            (
+              sum by (gateway) (rate(envoy_http_downstream_rq_xx{envoy_http_conn_manager_prefix=~"https?-.*", envoy_response_code_class="5"}[5m]))
+                /
+              sum by (gateway) (rate(envoy_http_downstream_rq_xx{envoy_http_conn_manager_prefix=~"https?-.*"}[5m]))
+            ) > 0.05
+              and
+            sum by (gateway) (rate(envoy_http_downstream_rq_xx{envoy_http_conn_manager_prefix=~"https?-.*"}[5m])) > 0.2
+          for: 10m
+          labels:
+            severity: warning

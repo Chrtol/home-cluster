@@ -5,4 +5,5 @@ kind: Kustomization
 resources:
   - ./grafanadashboard.yaml
   - ./podmonitor.yaml
+  - ./prometheusrule.yaml
   - ./servicemonitor.yaml

@@ -113,11 +113,8 @@ spec:
     limits:
       memory: 4Gi
   monitoring:
-    enablePodMonitor: true
-    # Ref: https://github.com/cloudnative-pg/cloudnative-pg/issues/2501
-    podMonitorMetricRelabelings:
-      - { sourceLabels: ["cluster"], targetLabel: cnpg_cluster, action: replace }
-      - { regex: cluster, action: labeldrop }
+    # servicemonitor.yaml scrapes the instances; a PodMonitor would collect every series twice
+    enablePodMonitor: false
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true

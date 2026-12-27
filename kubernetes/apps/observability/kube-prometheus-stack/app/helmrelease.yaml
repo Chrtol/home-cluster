@@ -130,7 +130,8 @@ spec:
         scrapeConfigSelectorNilUsesHelmValues: false
         serviceMonitorSelectorNilUsesHelmValues: false
         retention: 14d
-        retentionSize: 50GB
+        # Prometheus counts in GiB; the 50Gi volume has about 48.9 usable, and the WAL needs room
+        retentionSize: 42GB
         # 7-day p95 RSS was 2284Mi. Allow room for TSDB page cache and
         # long queries above the reservation. The 14-day working set hit 3044Mi.
         resources:
@@ -191,6 +192,8 @@ spec:
         - pods=[*]
         - deployments=[*]
         - persistentvolumeclaims=[*]
+      selfMonitor:
+        enabled: true
       prometheus:
         monitor:
           enabled: true
