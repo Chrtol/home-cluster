@@ -6,8 +6,10 @@
 |---|---|---|---|---|
 | App volumes | Kopiur (Kopia) | Daily, during the 06:00 UTC hour | 7 daily, 4 weekly, 3 monthly | TrueNAS, `backup/kopia` |
 | PostgreSQL (`postgres17`) | CloudNativePG with the Barman Cloud plugin | Daily base backup plus continuous WAL | 7 days | Garage, on TrueNAS |
+| MariaDB (`mariadb-operator`) | mariadb-operator, SQL dump | Daily | 30 days | Garage, on TrueNAS. Restoring it is untested |
 
-**Off-site:** everything backed up to TrueNAS is copied to a Hetzner Storage Box the next day.
+**Off-site:** three TrueNAS rsync tasks copy everything to a Hetzner Storage Box each morning. Keep them
+later than the app backups, which finish at 09:00 local time in summer. Otherwise the copy is a day behind.
 
 **Not backed up on purpose:**
 - etcd. Git and 1Password recreate the cluster's objects, and the backups above hold the data.
@@ -163,6 +165,9 @@ spec:
           serverName: postgres18-v1
 ```
 
+The cluster is called `postgres17` but runs PostgreSQL 18, and its backups are under `postgres18-v1`.
+`postgres17-v2` is an old set that ends on 2026-10-19.
+
 ### 3. Verify Recovery
 ```bash
 # Check cluster status
@@ -182,7 +187,8 @@ secrets and the backup passwords can't be read.
 1. Generate the Talos configuration with `talos/genconfig.sh`, apply it to the nodes and bootstrap
    etcd.
 2. Run `scripts/bootstrap-apps.sh`. Flux then deploys everything else from Git.
-3. If TrueNAS was lost too, copy the backups back from Hetzner before Flux deploys the apps.
+3. If TrueNAS was lost too, copy the backups back from Hetzner before Flux deploys the apps. See
+   "Restore from Hetzner" below.
 4. Restore Garage, because the PostgreSQL backups are stored in it. See below.
 5. Restore PostgreSQL before the apps that use it. In `cluster-v17/cluster.yaml`, replace
    `bootstrap.initdb` with the `bootstrap.recovery` and `externalClusters` blocks above, and give
@@ -227,6 +233,21 @@ untested, because they would have stopped the live Garage.
 
 Step 3 may not be needed. The test Garage opened its objects through a `PersistentVolume` that named
 an existing folder (`share` plus `subDir`). Giving garage-operator a volume like that is untested.
+
+### Restore from Hetzner
+
+You need the Storage Box login and the Kopia password. Keep both somewhere that works without the
+cluster and the NAS.
+
+The order is fixed: Kopia holds the Garage index, and Garage holds the PostgreSQL backups. The Garage
+objects are useless without that index.
+
+**Tested on 2026-12-28** without the cluster: app volumes, the Garage index, Garage, then every
+PostgreSQL database. PostgreSQL took about 6 minutes once Garage was running. The download takes most of
+the time: 72 GB took 55 minutes, and a full recovery needs all of the Garage objects.
+
+**Watch out:** the restored index contains the live Garage's node key. Never start a test copy on a network
+that can reach the live one.
 
 ## Alerts
 
