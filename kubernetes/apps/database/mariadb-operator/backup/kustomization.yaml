@@ -5,3 +5,4 @@ kind: Kustomization
 resources:
   - ./backup.yaml
   - ./prometheusrule.yaml
+  - ./restore-test.yaml
