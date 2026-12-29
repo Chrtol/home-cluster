@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | App volumes | Kopiur (Kopia) | Daily, during the 06:00 UTC hour | 7 daily, 4 weekly, 3 monthly | TrueNAS, `backup/kopia` |
 | PostgreSQL (`postgres17`) | CloudNativePG with the Barman Cloud plugin | Daily base backup plus continuous WAL | 7 days | Garage, on TrueNAS |
-| MariaDB (`mariadb-operator`) | mariadb-operator, SQL dump | Daily | 30 days | Garage, on TrueNAS. Restoring it is untested |
+| MariaDB (`mariadb-operator`) | mariadb-operator, SQL dump | Daily | 30 days | Garage, on TrueNAS |
 
 **Off-site:** three TrueNAS rsync tasks copy everything to a Hetzner Storage Box each morning. Keep them
 later than the app backups, which finish at 09:00 local time in summer. Otherwise the copy is a day behind.
@@ -179,6 +179,57 @@ kubectl exec -it postgres17-recovery-1 -n database -- psql -U postgres -c "\l"
 
 The network policy covers only `postgres17`, so apps can reach the recovery cluster without changes.
 
+## Restore MariaDB
+
+This creates a second server next to the live one and fills it from the newest dump, so you can check
+the data or copy a database back. Save it as `mariadb-recovery.yaml` and run
+`kubectl create -n database -f mariadb-recovery.yaml`.
+
+```yaml
+apiVersion: k8s.mariadb.com/v1alpha1
+kind: MariaDB
+metadata:
+  name: mariadb-recovery
+spec:
+  # Same version as the live server
+  image: <image from mariadb-operator/instance/mariadb.yaml>
+  rootPasswordSecretKeyRef:
+    name: mariadb-recovery-root
+    key: password
+    generate: true
+  storage:
+    size: 8Gi
+    storageClassName: csi-rbd-sc
+  bootstrapFrom:
+    backupContentType: Logical
+    # Optional: use the dump closest to this time instead of the newest
+    # targetRecoveryTime: 2026-12-13T12:00:00Z
+    s3:
+      bucket: mariadb-backup
+      prefix: mariadb-operator
+      endpoint: garage-operated.database.svc.cluster.local:3900
+      region: homelab
+      tls:
+        enabled: false
+      accessKeyIdSecretKeyRef:
+        name: mariadb-backup-s3-credentials
+        key: ACCESS_KEY
+      secretAccessKeySecretKeyRef:
+        name: mariadb-backup-s3-credentials
+        key: SECRET_KEY
+```
+
+It is done when the `MariaDB` shows `Ready` and its `BackupRestored` condition is `True`. Delete the
+`MariaDB` afterwards, then check for a leftover `storage-mariadb-recovery-0` volume and
+`mariadb-recovery-root` secret.
+
+**Logins are not in the dump.** The `User` and `Grant` resources in Git recreate them on the live server.
+A login that isn't in Git, such as the old `booklore` one, is lost.
+
+**Tested on 2026-12-29:** every table came back with the same number of rows as the live server. Decimal
+numbers can differ in the sixth or seventh digit, because the dump rounds them. `targetRecoveryTime` is
+untested.
+
 ## Rebuild the whole cluster
 
 You need the SOPS age key and access to 1Password. Neither is in Git, and without them the
@@ -189,12 +240,14 @@ secrets and the backup passwords can't be read.
 2. Run `scripts/bootstrap-apps.sh`. Flux then deploys everything else from Git.
 3. If TrueNAS was lost too, copy the backups back from Hetzner before Flux deploys the apps. See
    "Restore from Hetzner" below.
-4. Restore Garage, because the PostgreSQL backups are stored in it. See below.
+4. Restore Garage, because the PostgreSQL and MariaDB backups are stored in it. See below.
 5. Restore PostgreSQL before the apps that use it. In `cluster-v17/cluster.yaml`, replace
    `bootstrap.initdb` with the `bootstrap.recovery` and `externalClusters` blocks above, and give
    the `serverName` under `plugins` a new value. Barman refuses to archive into a folder that
    already holds another cluster's backups.
-6. Restore each app volume as described above.
+6. Restore MariaDB: add the `bootstrapFrom` block above to `mariadb-operator/instance/mariadb.yaml`
+   before Flux creates the server. This is untested on the live server's own manifest.
+7. Restore each app volume as described above.
 
 **Watch out:** each app takes a snapshot as soon as its schedule is created. On a rebuilt cluster
 that snapshot is of an empty volume, and it becomes the newest one. Use `asOf` with a time from
