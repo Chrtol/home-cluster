@@ -365,6 +365,29 @@ uptime check; the default alerts if the hostname resolves in public DNS, so exte
 need an HTTP check instead (example in the component's `httproute.yaml`). The app must NOT define its own route for the same
 hostname.
 
+### ESPHome Device Builder behind forward auth
+
+First setup and recovery are **untested**. Grant access only to trusted firmware administrators.
+Anyone with dashboard access can build firmware containing Wi-Fi credentials and device keys.
+Keep downloaded binaries private.
+
+Before deploying, reserve a DHCP address for the ATOM Lite's Wi-Fi interface. The owner must
+populate the `esphome` item in 1Password with the fields declared in the
+[ExternalSecret](../kubernetes/apps/default/esphome/app/externalsecret.yaml). Use the reserved
+IP for the address and a unique Base64-encoded 32-byte key for both the native API and encrypted
+updates. The builder needs the reservation to reach the device across VLANs without multicast
+discovery. Allow the builder to reach TCP 3232 for uploads and TCP 6053 for logs. Allow Home
+Assistant to reach TCP 6053 from every node where it can run.
+
+Edit the managed device YAML in Git. The dashboard can build it but cannot save changes to the
+mounted file. Use a trusted workstation and a USB data cable for the first install, after checking
+that the board's current firmware can be replaced. Add the device to Home Assistant by IP and
+verify new Bluetooth advertisements. The builder can be offline during normal sensor operation.
+
+Changing the key in 1Password alone leaves the board on its old key and blocks encrypted
+uploads. Keep the old key available for a planned rotation or recover over USB. Restoring the
+builder's volume cannot restore keys or change firmware already running on a board.
+
 ## `s3-bucket`
 
 A bucket and access key on the Garage cluster `garage-operated` in `database`, created
