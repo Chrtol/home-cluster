@@ -10,11 +10,8 @@ params:
   # netdev_budget_usecs stays at the kernel default (8000 at HZ=250); 4000 was
   # rejected by the kernel and would have lowered it.
   net.core.netdev_budget: "600"
-  # NOTE: accept_ra_rt_info_max_plen=64 was added here (21a3df158) so the node would
-  # accept OTBR's Route Information Option and learn a route to the Thread mesh.
-  # REMOVED because matter-server no longer runs on Talos — Talos ships no Bluetooth
-  # stack, and Matter commissioning of a factory-fresh device requires BLE. Home
-  # Assistant reaches Thread devices via matter-server's WebSocket, never directly,
-  # so no Talos node needs a route to the mesh. The sysctl belongs wherever
-  # matter-server actually lives (Proxmox host / CT103), not here.
-  # See ai-activity/matter-thread/BUILD-PLAN.md.
+  # Matter server: accept the route to the Thread devices that the border router announces.
+  # The kernel default (0) ignores it. `default` only covers interfaces created later, so
+  # the NIC is listed too; its name changes with the hardware.
+  net.ipv6.conf.default.accept_ra_rt_info_max_plen: "64"
+  net.ipv6.conf.ens18.accept_ra_rt_info_max_plen: "64"
