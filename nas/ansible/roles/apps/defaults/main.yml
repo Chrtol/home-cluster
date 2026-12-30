@@ -3,6 +3,7 @@
 # Each name needs files/<name>/docker-compose.yml and tasks/<name>.yml.
 nas_apps:
   - exporters
+  - otbr
 
 nas_apps_data: /mnt/truenas/ix-apps-config
 
