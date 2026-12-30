@@ -55,6 +55,7 @@ Read the matching page before you start:
 - Backups, restores, rebuilding the cluster: `docs/operations/backup-restore.md`
 - OPNsense, Ceph or NAS metrics, tracing: `docs/operations/monitoring.md`
 - Talos node config: `docs/operations/talos-config.md`
+- Anything under `nas/`: `docs/operations/nas.md`
 - Anything under `vps/`: `docs/operations/vps.md` and `docs/operations/vps-secrets.md`
 
 Keep it current:

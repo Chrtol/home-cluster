@@ -47,7 +47,7 @@ Both use the same domain names.
 
 Flux follows the `deploy` branch, not `main`. After a push to `main` that changes `kubernetes/`,
 the Flate workflow validates the whole tree and then moves `deploy` to that commit. Other pushes, such
-as docs or VPS changes, leave `deploy` where it is, so it can be behind `main`. If validation fails, the cluster stays on the
+as docs, NAS or VPS changes, leave `deploy` where it is, so it can be behind `main`. If validation fails, the cluster stays on the
 last good commit and Discord gets a message. Never commit to `deploy` directly.
 
 - **The failure wasn't your change** (a download failed, for example): re-run the failed jobs.

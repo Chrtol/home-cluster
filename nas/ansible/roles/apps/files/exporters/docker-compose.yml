@@ -1,5 +1,4 @@
-# node-exporter + process-exporter + smartctl-exporter for the TrueNAS box, deployed
-# as a TrueNAS "Custom App" (Apps -> Discover Apps -> Custom App -> Install via YAML).
+# node-exporter + process-exporter + smartctl-exporter for the TrueNAS box.
 #
 # Scraped by kube-prometheus-stack:
 #   node / process -> kubernetes/apps/observability/kube-prometheus-stack/app/nas-scrape-config.yaml
@@ -11,8 +10,6 @@
 # happily export metrics about themselves and tell us nothing about the NAS.
 services:
   node-exporter:
-    # Pinned to the version actually running on the box (captured from the live app
-    # 2026-08-10). Bump only together with a redeploy via setup-exporters.sh.
     image: quay.io/prometheus/node-exporter:v1.13.1@sha256:011e2d12c5bff759b90804bda642664775d7b4b127bf5148539bb82d3f590bb7
     container_name: node-exporter
     restart: unless-stopped
@@ -32,6 +29,8 @@ services:
       # ZFS collector gives pool health + ARC stats, so we can finally see
       # whether the 10 GB zfs_arc_max cap is right instead of guessing.
       - --collector.zfs
+      # The certificate renewal job writes its acme_* metrics here.
+      - --collector.textfile.directory=/host/root/home/truenas_admin/node-exporter-textfile
     # Reading other users' /proc entries and the systemd D-Bus socket needs
     # privileges the default non-root container user does not have.
     # Numeric uid:gid rather than "root" - see the note on process-exporter below.
@@ -69,7 +68,7 @@ services:
       - --config.path=/config/process-exporter.yml
     volumes:
       - /proc:/host/proc:ro
-      # Written by setup-exporters.sh. Groups middlewared by CMDLINE, not comm -
+      # Groups middlewared by CMDLINE, not comm -
       # middlewared rewrites its own argv and reports as "asyncio_loop", so a comm
       # match would miss the very process that leaks. See process-exporter.yml.
       - /mnt/truenas/ix-apps-config/process-exporter:/config:ro

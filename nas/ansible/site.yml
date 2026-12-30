@@ -1,0 +1,7 @@
+---
+- name: Make the NAS match Git
+  hosts: nas
+  become: true
+  gather_facts: false
+  roles:
+    - apps

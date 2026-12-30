@@ -1,0 +1,28 @@
+---
+- name: Refuse an empty app list
+  ansible.builtin.assert:
+    that: nas_apps | length > 0
+    fail_msg: "nas_apps is empty, which would remove every app"
+
+- name: List the apps on the NAS
+  ansible.builtin.command: midclt call app.query
+  register: nas_apps_query
+  changed_when: false
+  check_mode: false
+  no_log: true
+
+- name: Remember which apps exist
+  ansible.builtin.set_fact:
+    nas_apps_live: "{{ nas_apps_query.stdout | from_json | map(attribute='name') | list }}"
+
+- name: Remove apps that are not in Git
+  truenas_app:
+    name: "{{ item }}"
+    state: absent
+  loop: "{{ nas_apps_live | difference(nas_apps) }}"
+
+- name: Deploy apps
+  ansible.builtin.include_tasks: "{{ nas_app }}.yml"
+  loop: "{{ nas_apps }}"
+  loop_control:
+    loop_var: nas_app

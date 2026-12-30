@@ -1,0 +1,41 @@
+---
+- name: Look for the ZBT-2 stick
+  ansible.builtin.stat:
+    path: "{{ (otbr_compose.services.otbr.devices | first).split(':') | first }}"
+  register: otbr_stick
+
+- name: Look for the Thread network data
+  ansible.builtin.find:
+    paths: "{{ nas_apps_data }}/otbr"
+    patterns: "*.data"
+  register: otbr_data
+
+# Without its data the border router would start a new, empty Thread network.
+- name: Stop if the stick or the data is missing
+  ansible.builtin.assert:
+    that:
+      - otbr_stick.stat.exists
+      - otbr_data.matched > 0
+    fail_msg: "The ZBT-2 stick or the data in {{ nas_apps_data }}/otbr is missing"
+
+- name: Check that nothing else uses the address
+  ansible.builtin.command: "ping -c2 -W1 {{ otbr_compose.services.otbr.networks.lan.ipv4_address }}"
+  register: otbr_ping
+  changed_when: false
+  failed_when: otbr_ping.rc == 0
+  check_mode: false
+  when: "'otbr' not in nas_apps_live"
+
+- name: Deploy the Thread border router
+  truenas_app:
+    name: otbr
+    compose: "{{ lookup('file', 'otbr/docker-compose.yml') }}"
+
+- name: Wait until it is on the Thread network
+  ansible.builtin.command: docker exec otbr ot-ctl state
+  register: otbr_state
+  until: otbr_state.rc == 0 and (otbr_state.stdout_lines | first | default('')) in ['router', 'leader', 'child']
+  retries: 30
+  delay: 4
+  changed_when: false
+  when: not ansible_check_mode

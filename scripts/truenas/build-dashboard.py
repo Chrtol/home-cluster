@@ -371,7 +371,7 @@ dashboard = {
     "description": (
         "TrueNAS host + middlewared memory leak monitoring. Built on node-exporter "
         "and process-exporter running on the NAS as a TrueNAS Custom App. "
-        "Deployed by scripts/truenas/setup-exporters.sh."
+        "Deployed by nas/ansible."
     ),
     "tags": ["truenas", "nas", "storage"],
     "timezone": "browser",

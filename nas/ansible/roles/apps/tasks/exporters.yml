@@ -1,0 +1,49 @@
+---
+- name: Create the process-exporter config folder
+  ansible.builtin.file:
+    path: "{{ nas_apps_data }}/process-exporter"
+    state: directory
+    mode: "0755"
+
+- name: Install the process-exporter config
+  ansible.builtin.copy:
+    src: exporters/process-exporter.yml
+    dest: "{{ nas_apps_data }}/process-exporter/process-exporter.yml"
+    mode: "0644"
+  register: exporters_config
+
+- name: Deploy the exporters
+  truenas_app:
+    name: exporters
+    compose: "{{ lookup('file', 'exporters/docker-compose.yml') }}"
+    redeploy: "{{ exporters_config is changed }}"
+
+- name: Check the exporters
+  when: not ansible_check_mode
+  block:
+    - name: Read the metrics
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ item }}/metrics"
+        return_content: true
+      loop: [9100, 9256, 9633]
+      register: exporters_metrics
+      until: exporters_metrics is succeeded
+      retries: 30
+      delay: 4
+      no_log: true
+
+    # Presence is not enough: without root, process-exporter reports middlewared's memory as 0.
+    - name: Check that the metrics describe the host
+      ansible.builtin.assert:
+        that:
+          - "'node_scrape_collector_success{collector=\"systemd\"} 1' in node"
+          - "'node_scrape_collector_success{collector=\"zfs\"} 1' in node"
+          - "'node_scrape_collector_success{collector=\"textfile\"} 1' in node"
+          - (rss | first | float) > 100 * 1024 * 1024
+        quiet: true
+      vars:
+        node: "{{ exporters_metrics.results[0].content }}"
+        rss: >-
+          {{ exporters_metrics.results[1].content
+             | regex_search('namedprocess_namegroup_memory_bytes\{groupname="middlewared",memtype="resident"\} (\S+)', '\1')
+             | default(['0'], true) }}

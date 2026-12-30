@@ -1,0 +1,7 @@
+all:
+  hosts:
+    nas:
+      ansible_host: 10.0.30.243
+      ansible_user: ansible
+      ansible_ssh_private_key_file: "{{ lookup('env', 'NAS_SSH_KEY_PATH') }}"
+      ansible_python_interpreter: /usr/bin/python3

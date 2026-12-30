@@ -1,0 +1,56 @@
+# Thread border router for the ZBT-2 stick.
+services:
+  otbr:
+    image: denniswitt/homeassistant-otbr@sha256:44f91c0d338caa567259ed53b4d0d9e8971b2954551a21e265364e9f8e07fa17
+    container_name: otbr
+    restart: unless-stopped
+    cap_add:
+      - IPC_LOCK
+      - NET_ADMIN
+      - NET_RAW
+    devices:
+      - /dev/serial/by-id/usb-Nabu_Casa_ZBT-2_441BF6860BC8-if00:/dev/ttyACM0
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      DEVICE: /dev/ttyACM0
+      BAUDRATE: "460800"
+      FLOW_CONTROL: "1"
+      BACKBONE_IF: eth0
+      NAT64: "1"
+      FIREWALL: "1"
+      OTBR_REST_PORT: "8081"
+      OTBR_WEB_PORT: "8080"
+    volumes:
+      # Holds the Thread network key.
+      - /mnt/truenas/ix-apps-config/otbr:/var/lib/thread
+    sysctls:
+      net.ipv4.ip_forward: "1"
+      net.ipv6.conf.all.disable_ipv6: "0"
+      net.ipv6.conf.default.disable_ipv6: "0"
+      net.ipv6.conf.all.forwarding: "1"
+    networks:
+      lan:
+        # lenovo2's route to the Thread network points at the link-local address that this MAC gives.
+        ipv4_address: 10.0.30.61
+        mac_address: "bc:24:11:f2:4c:73"
+        driver_opts:
+          # Keep learning IPv6 routes from the router even though forwarding is on.
+          com.docker.network.endpoint.sysctls: "net.ipv6.conf.IFNAME.disable_ipv6=0,net.ipv6.conf.IFNAME.accept_ra=2"
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+networks:
+  # Own address on the LAN, so its firewall rules and mDNS stay out of the NAS's network.
+  # The NAS itself can't reach the container this way.
+  lan:
+    driver: macvlan
+    driver_opts:
+      parent: enp2s0
+    ipam:
+      config:
+        - subnet: 10.0.30.0/24
+          gateway: 10.0.30.1

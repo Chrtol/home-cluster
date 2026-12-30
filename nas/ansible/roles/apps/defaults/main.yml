@@ -1,0 +1,9 @@
+---
+# Every app on the NAS. An app that isn't listed is removed; its data folder is kept.
+# Each name needs files/<name>/docker-compose.yml and tasks/<name>.yml.
+nas_apps:
+  - exporters
+
+nas_apps_data: /mnt/truenas/ix-apps-config
+
+otbr_compose: "{{ lookup('file', 'otbr/docker-compose.yml') | from_yaml }}"

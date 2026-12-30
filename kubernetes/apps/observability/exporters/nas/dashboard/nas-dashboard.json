@@ -1,7 +1,7 @@
 {
   "uid": "truenas-nas",
   "title": "TrueNAS",
-  "description": "TrueNAS host + middlewared memory leak monitoring. Built on node-exporter and process-exporter running on the NAS as a TrueNAS Custom App. Deployed by scripts/truenas/setup-exporters.sh.",
+  "description": "TrueNAS host + middlewared memory leak monitoring. Built on node-exporter and process-exporter running on the NAS as a TrueNAS Custom App. Deployed by nas/ansible.",
   "tags": [
     "truenas",
     "nas",

@@ -45,7 +45,7 @@ The second command shows the address it listens on, port 9283. Only the active m
 ## NAS exporters
 
 node-exporter, process-exporter and smartctl-exporter run on TrueNAS as a custom app.
-`scripts/truenas/setup-exporters.sh` deploys them and is safe to run again.
+They are deployed from `nas/ansible/`; see [NAS](nas.md).
 
 ## Weekly NAS middleware restart
 
