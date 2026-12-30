@@ -8,8 +8,8 @@ by hand. Run by hand, it only shows the differences unless you untick `dry_run`.
 
 **An app that isn't in Git is removed**, including one installed in the web UI, but only after every app in
 Git is healthy. Folders on the pool are kept. TrueNAS deletes an app's Docker volumes along with it, so if an
-app has any, the workflow stops before changing anything. Add that app to Git, or back up its data and delete
-it by hand.
+app has any, or is stopped and can't be checked, the workflow stops before changing anything. Add that app to
+Git, or back up its data and delete it by hand.
 
 ## Adding an app
 

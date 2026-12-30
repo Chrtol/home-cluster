@@ -13,7 +13,11 @@ def changed_fields(live, wanted, path=""):
     if isinstance(live, dict) and isinstance(wanted, dict):
         fields = []
         for key in sorted(set(live) | set(wanted), key=str):
-            fields += changed_fields(live.get(key), wanted.get(key), f"{path}.{key}" if path else str(key))
+            field = f"{path}.{key}" if path else str(key)
+            if key in live and key in wanted:
+                fields += changed_fields(live[key], wanted[key], field)
+            else:
+                fields.append(field)
         return fields
     return [] if live == wanted else [path]
 
@@ -54,18 +58,18 @@ def main():
             diff={"prepared": summary + "\n"} if actions else {},
         )
 
-    def refuse_if_volumes(app):
+    def refuse_if_volumes():
         """TrueNAS deletes an app with `docker compose down -v`, which deletes its Docker volumes."""
         label = f"label=com.docker.compose.project=ix-{name}"
         volumes = run("docker volume ls", ["docker", "volume", "ls", "-q", "--filter", label]).split()
         containers = run("docker ps", ["docker", "ps", "-aq", "--filter", label]).split()
-        mounts = []
-        if containers:
-            out = run("docker inspect", ["docker", "inspect", "--format", "{{json .Mounts}}"] + containers)
-            mounts = [m for line in out.splitlines() if line.strip() for m in json.loads(line) or []]
-        elif app["state"] != "STOPPED":
-            module.fail_json(msg=f"Not removing {name}: found no containers, so its storage can't be checked")
-        if volumes or any(m.get("Type") == "volume" for m in mounts):
+        if not containers:
+            # A stopped app has none. Its volumes can lack the label, so an empty volume list proves nothing.
+            module.fail_json(msg=f"Not removing {name}: it has no containers, so its storage can't be checked")
+        out = run("docker inspect", ["docker", "inspect", "--format", "{{json .Mounts}}"] + containers)
+        mounts = [m for line in out.splitlines() if line.strip() for m in json.loads(line) or []]
+        declared = app["custom_app"] and call("app.config", name).get("volumes")
+        if declared or volumes or any(m.get("Type") == "volume" for m in mounts):
             module.fail_json(msg=f"Not removing {name}: it has Docker volumes, and removing it would delete them")
 
     found = call("app.query", [["name", "=", name]])
@@ -74,7 +78,7 @@ def main():
     if module.params["state"] == "absent":
         if not app:
             finish([])
-        refuse_if_volumes(app)
+        refuse_if_volumes()
         if not module.check_mode:
             call("app.delete", name, {"remove_images": True, "remove_ix_volumes": False}, job=True)
         finish(["delete"])
