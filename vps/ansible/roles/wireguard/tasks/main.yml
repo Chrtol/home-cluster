@@ -51,9 +51,9 @@
       - wireguard_derived_pubkey.stdout == wireguard_live_pubkey
       - wireguard_home_public_key in wireguard_live_peers
     fail_msg: >-
-      1Password (Lab/vps-wireguard) does not match the running
-      {{ wireguard_interface }}: either VPS_WIREGUARD_PRIVATE_KEY is not this
-      VPS's key, or VPS_WG_HOME_PUBLIC_KEY is not the current home peer. Deploying would cut the tunnel; nothing was
+      1Password (Lab/vps-2-wireguard) does not match the running
+      {{ wireguard_interface }}: either VPS_2_WIREGUARD_PRIVATE_KEY is not this
+      VPS's key, or VPS_2_WG_HOME_PUBLIC_KEY is not the current home peer. Deploying would cut the tunnel; nothing was
       changed.
     quiet: true
   when: wireguard_live.rc == 0
@@ -76,7 +76,7 @@
   ansible.builtin.assert:
     that: wireguard_psk_matches | bool
     fail_msg: >-
-      VPS_WG_HOME_PRESHARED_KEY in 1Password differs from the pre-shared key the
+      VPS_2_WG_HOME_PRESHARED_KEY in 1Password differs from the pre-shared key the
       running {{ wireguard_interface }} uses. Set the new key by hand with
       `wg set` on the VPS and on OPNsense, confirm a handshake, then re-run;
       nothing was changed.

@@ -4,8 +4,7 @@ The VPS is the public entry point: Traefik terminates TLS and sends traffic thro
 tunnel to the external gateway. Everything on it is managed by Ansible in `vps/ansible/`.
 Fields the workflows read are in [VPS Secrets](vps-secrets.md).
 
-There are two servers, `vps1` and `vps2`. Public DNS points at the one with `vps_live: true` in
-`vps/ansible/inventory.yml`.
+There is one server, `vps2`. Its predecessor `vps1` was shut down on 2026-12-30.
 
 ## Workflows
 
@@ -34,7 +33,7 @@ Before each run: reinstall the server in the provider's panel with both SSH keys
 
 ```bash
 cd vps/ansible
-export VPS_TARGET=vps1
+export VPS_TARGET=vps2
 ansible-playbook reverse-proxy.yml -i inventory.yml --check --diff
 ```
 

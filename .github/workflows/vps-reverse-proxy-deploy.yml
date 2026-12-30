@@ -25,12 +25,6 @@ on:
       - '.github/workflows/vps-reverse-proxy-deploy.yml'
   workflow_dispatch:
     inputs:
-      target:
-        description: 'VPS to run against'
-        required: true
-        type: choice
-        options: [vps1, vps2]
-        default: vps1
       debug:
         description: 'Run Ansible in debug mode'
         required: false
@@ -54,18 +48,14 @@ on:
 
 jobs:
   deploy-traefik:
-    name: Deploy Traefik Configuration (${{ matrix.target }})
+    name: Deploy Traefik Configuration
     # In-cluster runner: SSH goes over the WireGuard tunnel, so the VPS needs no public SSH.
     runs-on: home-cluster
-    strategy:
-      fail-fast: false
-      matrix:
-        target: ${{ fromJSON(inputs.target && format('["{0}"]', inputs.target) || '["vps1","vps2"]') }}
     env:
-      VPS_TARGET: ${{ matrix.target }}
-      VPS_HOST: ${{ matrix.target == 'vps2' && '10.100.1.1' || '10.100.0.1' }}
-      OP_PREFIX: ${{ matrix.target == 'vps2' && 'VPS_2' || 'VPS' }}
-      OP_ITEM: ${{ matrix.target == 'vps2' && 'vps-2-wireguard' || 'vps-wireguard' }}
+      VPS_TARGET: vps2
+      VPS_HOST: 10.100.1.1
+      OP_PREFIX: VPS_2
+      OP_ITEM: vps-2-wireguard
 
     steps:
       - name: Checkout repository

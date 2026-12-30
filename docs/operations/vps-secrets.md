@@ -6,20 +6,15 @@ exist, or its secrets step fails; this includes fields marked optional.
 GitHub itself holds one secret, `OP_SERVICE_ACCOUNT_TOKEN`: a 1Password service account token with
 access to `Lab`.
 
-## Server access: `vps-wireguard`
-- `VPS_IP` - VPS server IP address
-- `VPS_SSH_PORT` - SSH port
-- `VPS_SSH_PRIVATE_KEY` - SSH private key for VPS access
-- `VPS_SSH_USER` - SSH username
-- `VPS_WIREGUARD_PRIVATE_KEY` - VPS end of the WireGuard tunnel
-- `VPS_WG_HOME_PUBLIC_KEY` - OPNsense peer's public key
-- `VPS_WG_HOME_PRESHARED_KEY` - WireGuard pre-shared key (`wg genpsk`); must match the OPNsense peer's "Pre-shared key"
-- `VPS_WG_SSH_CLIENTS` - Comma-separated home CIDRs allowed to SSH over the tunnel
-
-The second server (`vps2`) uses the same fields with the prefix `VPS_2_`, e.g. `VPS_2_SSH_PORT`
-and `VPS_2_WIREGUARD_PRIVATE_KEY`, in its own item, `vps-2-wireguard`.
-
-`VPS_2_IPV6`, the public IPv6 address, is read only by the provision workflow.
+## Server access: `vps-2-wireguard`
+- `VPS_2_IP`, `VPS_2_IPV6` - public addresses, read only by the provision workflow
+- `VPS_2_SSH_PORT` - SSH port
+- `VPS_2_SSH_PRIVATE_KEY` - SSH private key for VPS access
+- `VPS_2_SSH_USER` - SSH username
+- `VPS_2_WIREGUARD_PRIVATE_KEY` - VPS end of the WireGuard tunnel
+- `VPS_2_WG_HOME_PUBLIC_KEY` - OPNsense peer's public key
+- `VPS_2_WG_HOME_PRESHARED_KEY` - WireGuard pre-shared key (`wg genpsk`); must match the OPNsense peer's "Pre-shared key"
+- `VPS_2_WG_SSH_CLIENTS` - Comma-separated home CIDRs allowed to SSH over the tunnel
 
 Also for provisioning, and written by `vps/new-host-secrets.sh`:
 - `VPS_2_SSH_HOST_PRIVATE_KEY` - ed25519 host key the bootstrap installs, so a reinstall keeps the same host key

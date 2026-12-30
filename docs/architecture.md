@@ -43,6 +43,23 @@ Cilium (AS 64514) announces load balancer addresses to OPNsense (AS 64513) over 
 
 Both use the same domain names.
 
+## Traffic from the server network to the rest of the house
+
+OPNsense blocks traffic from the server network to the other internal networks, the VPS tunnel and
+itself, unless a rule allows it. An app that needs a new device there needs a rule on the Server
+interface, above the block rule. Use the alias `cluster_node_ips` as the source, because pods leave
+with their node's address. Blocked connections are in Loki, under `{job="opnsense",program="filterlog"}`.
+
+## Matter and Thread
+
+Home Assistant → `matter-server` → border router on the NAS → Thread devices.
+
+- The nodes learn the route to the Thread devices from the border router. The Talos sysctl
+  `accept_ra_rt_info_max_plen` allows that; without it every device is unreachable.
+- `matter-server`'s volume holds the keys to all paired devices. Never run two copies of it: they would
+  share one identity.
+- Talos has no Bluetooth, so pairing goes through Home Assistant's Bluetooth proxies. Untested.
+
 ## How changes deploy
 
 Flux follows the `deploy` branch, not `main`. After a push to `main` that changes `kubernetes/`,
