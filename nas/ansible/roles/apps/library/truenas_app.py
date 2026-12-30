@@ -1,5 +1,8 @@
 #!/usr/bin/python
-"""Manage a TrueNAS custom app through the middleware (midclt). Needs root.
+"""Manage a TrueNAS custom app through the middleware. Needs root.
+
+It uses the Python client, not `midclt`: TrueNAS's sudo logs subcommands and kills any that gets an
+argument over 4 KB, such as a compose file.
 
 CI logs are public, so results name the changed fields and never their live values.
 """
@@ -7,6 +10,7 @@ import json
 
 import yaml
 from ansible.module_utils.basic import AnsibleModule
+from truenas_api_client import Client
 
 
 def changed_fields(live, wanted, path=""):
@@ -38,14 +42,19 @@ def main():
     def run(what, cmd):
         rc, out, _ = module.run_command(cmd)
         if rc != 0:
-            module.fail_json(msg=f"{what} failed for app {name}. Look in the TrueNAS web page under Apps and Jobs.")
+            module.fail_json(msg=f"{what} failed for app {name} with exit code {rc}")
         return out
 
     def call(method, *args, job=False):
-        cmd = ["midclt", "call"] + (["--job"] if job else []) + [method]
-        cmd += [a if isinstance(a, str) else json.dumps(a) for a in args]
-        out = run(method, cmd)
-        return None if job else json.loads(out)
+        try:
+            with Client() as client:
+                return client.call(method, *args, job=job)
+        except Exception as e:
+            # The error text can quote live settings, so only its type is shown.
+            module.fail_json(
+                msg=f"{method} failed for app {name} ({type(e).__name__}). "
+                "Look in the TrueNAS web page under Apps and Jobs."
+            )
 
     def finish(actions, fields=()):
         summary = f"{name}: {' + '.join(actions) or 'no change'}"
