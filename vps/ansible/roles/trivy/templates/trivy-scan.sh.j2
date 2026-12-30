@@ -29,9 +29,11 @@ trivy fs / \
 {% if trivy_scan_docker_images %}
 # Docker image scan
 echo "Scanning Docker images..."
-for image in $(docker images --format "{{ '{{' }}.Repository{{ '}}' }}:{{ '{{' }}.Tag{{ '}}' }}" | grep -v '<none>'); do
+# Images pinned to a digest have no tag here, so those are scanned by digest.
+for image in $(docker images --digests --format "{{ '{{' }}.Repository{{ '}}' }} {{ '{{' }}.Tag{{ '}}' }} {{ '{{' }}.Digest{{ '}}' }}" \
+  | awk '$1 == "<none>" { next } $2 != "<none>" { print $1 ":" $2; next } $3 != "<none>" { print $1 "@" $3 }'); do
   echo "Scanning image: ${image}"
-  safe_name=$(echo "${image}" | tr '/:' '_')
+  safe_name=$(echo "${image}" | tr '/:@' '_')
   trivy image "${image}" \
     --server "${SERVER_URL}" \
     --token "${SERVER_TOKEN}" \

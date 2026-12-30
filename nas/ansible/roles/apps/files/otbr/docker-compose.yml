@@ -1,7 +1,7 @@
 # Thread border router for the ZBT-2 stick.
 services:
   otbr:
-    image: denniswitt/homeassistant-otbr@sha256:44f91c0d338caa567259ed53b4d0d9e8971b2954551a21e265364e9f8e07fa17
+    image: docker.io/denniswitt/homeassistant-otbr:4.1.0@sha256:44f91c0d338caa567259ed53b4d0d9e8971b2954551a21e265364e9f8e07fa17
     container_name: otbr
     restart: unless-stopped
     cap_add:
