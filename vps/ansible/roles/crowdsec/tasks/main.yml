@@ -125,6 +125,22 @@
           - "evt.Meta.http_status in ['200', '206'] && evt.Meta.http_path startsWith '/video/:/transcode/universal/' && !(evt.Meta.http_path contains '..') && !(lower(evt.Meta.http_path) contains '%2e')"
   notify: restart crowdsec
 
+# Same problem as Plex above: every Silo segment has its own URL. Only served
+# segments are dropped, so requests without a valid session still count.
+- name: Whitelist served Silo transcode segments
+  ansible.builtin.copy:
+    dest: /etc/crowdsec/parsers/s02-enrich/silo-transcode-whitelist.yaml
+    mode: "0644"
+    content: |
+      # Managed by Ansible (vps/ansible/roles/crowdsec)
+      name: local/silo-transcode-whitelist
+      description: "Served Silo transcode segments are not crawling"
+      whitelist:
+        reason: "Silo transcode segment"
+        expression:
+          - "evt.Meta.http_status in ['200', '206'] && evt.Meta.http_path startsWith '/api/v2/playback/transcode/' && evt.Meta.http_path contains '/segment/' && !(evt.Meta.http_path contains '..') && !(lower(evt.Meta.http_path) contains '%2e')"
+  notify: restart crowdsec
+
 - name: Remove superseded acquisition files
   ansible.builtin.file:
     path: "/etc/crowdsec/acquis.d/{{ item }}"
