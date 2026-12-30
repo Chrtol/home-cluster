@@ -38,14 +38,11 @@ data:
           hide-hostname: true
         conditions:
           - "[CONNECTED] == true"
-      # --- Off-cluster Matter/Thread stack (Proxmox host lenovo2 + CT103) ---
-      # Nothing here is Flux-managed, so nothing else in the cluster notices when it
-      # dies. The 2026-08-01 rack power cut took CT103 down and it did not autostart;
-      # the only symptom was "the lights stopped responding". pve_up{id="lxc/103"}
-      # covers "the container is running" — these cover "the service inside it works".
+      # --- Matter server (in-cluster) and Thread border router (NAS app) ---
+      # When either one dies, the only other symptom is that the lights stop responding.
       - name: matter-server
         group: infrastructure
-        url: "http://10.0.30.11:5580/"
+        url: "http://matter-server.default.svc.cluster.local:5580/"
         interval: 2m
         conditions:
           - "[STATUS] == 200"

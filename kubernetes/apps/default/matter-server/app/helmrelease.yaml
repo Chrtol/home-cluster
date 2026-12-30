@@ -13,9 +13,8 @@ spec:
   values:
     controllers:
       matter-server:
-        # Off until the data is copied from lenovo2. Both servers have the same controller
-        # identity, so never run this one while matter-server.service runs on lenovo2.
-        replicas: 0
+        # matter-server.service on lenovo2 is the stopped fallback until mid-January 2027. It
+        # has the same controller identity, so never run both.
         strategy: Recreate
         containers:
           app:
