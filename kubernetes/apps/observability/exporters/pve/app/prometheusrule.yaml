@@ -61,8 +61,10 @@ spec:
         # only once the exporter itself came back — produced no alert at all. That is
         # exactly what happened to CT103 (OTBR) on 2026-08-01.
         # pve_up is a steady-state gauge and covers both LXC and QEMU guests.
+        # lxc/103 is the old border router, kept stopped as a fallback since 2026-12-30.
+        # Drop the exclusion when CT103 is deleted. Gatus checks the new one on the NAS.
         - alert: ProxmoxGuestDown
-          expr: pve_up{id=~"(lxc|qemu)/.*"} == 0
+          expr: pve_up{id=~"(lxc|qemu)/.*", id!="lxc/103"} == 0
           for: 5m
           labels:
             severity: critical

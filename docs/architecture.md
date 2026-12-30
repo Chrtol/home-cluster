@@ -27,7 +27,7 @@ Server network: `10.0.30.0/24`.
 | `.20` to `.99` | Cilium load balancer pool, except `.50` and `.61` |
 | `.43`, `.44` | Envoy Gateway: internal, external |
 | `.50` | Kubernetes API |
-| `.61` | Thread border router, a container on Proxmox |
+| `.61` | Thread border router, an app on the NAS |
 | `.100`, `.101`, `.102` | Talos: lenovo1, lenovo2, dell1 |
 | `.200` to `.240` | DHCP |
 | `.243` | NAS |

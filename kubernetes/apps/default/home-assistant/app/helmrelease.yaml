@@ -400,7 +400,7 @@ spec:
         globalMounts:
           - path: /dev/bus/usb
       # NOTE: no ZBT-2 serial mounts here. The radio was flashed to OpenThread RCP and
-      # now lives on the Proxmox HOST, owned by otbr-agent in CT103 (serial is
+      # now lives on the NAS, owned by otbr-agent in the otbr app (serial is
       # single-owner). /dev/ttyACM0 and /dev/serial do not exist inside this VM — the
       # old hostPath mounts silently materialised as empty dirs. HA reaches Thread via
       # the OTBR REST API and matter-server's WebSocket, never the radio directly.
