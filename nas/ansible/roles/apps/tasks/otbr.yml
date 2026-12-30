@@ -30,6 +30,7 @@
   truenas_app:
     name: otbr
     compose: "{{ lookup('file', 'otbr/docker-compose.yml') }}"
+  diff: true
 
 - name: Wait until it is on the Thread network
   ansible.builtin.command: docker exec otbr ot-ctl state

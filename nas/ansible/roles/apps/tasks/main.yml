@@ -1,8 +1,28 @@
 ---
-- name: Refuse an empty app list
+# Everything is checked before anything changes, and removal comes last: a typo or a failed deploy
+# must never cost a working app.
+- name: Check the app list
   ansible.builtin.assert:
-    that: nas_apps | length > 0
-    fail_msg: "nas_apps is empty, which would remove every app"
+    that:
+      - nas_apps | length > 0
+      - nas_apps | unique | length == nas_apps | length
+    fail_msg: "nas_apps is empty or has duplicates"
+
+- name: Check that every app has its files
+  ansible.builtin.assert:
+    that:
+      - (role_path + '/tasks/' + item + '.yml') is file
+      - (role_path + '/files/' + item + '/docker-compose.yml') is file
+    fail_msg: "{{ item }} needs tasks/{{ item }}.yml and files/{{ item }}/docker-compose.yml"
+  loop: "{{ nas_apps }}"
+
+- name: Check every compose file
+  ansible.builtin.command:
+    cmd: docker compose -f - config --quiet
+    stdin: "{{ lookup('file', item + '/docker-compose.yml') }}"
+  loop: "{{ nas_apps }}"
+  changed_when: false
+  check_mode: false
 
 - name: List the apps on the NAS
   ansible.builtin.command: midclt call app.query
@@ -15,14 +35,23 @@
   ansible.builtin.set_fact:
     nas_apps_live: "{{ nas_apps_query.stdout | from_json | map(attribute='name') | list }}"
 
-- name: Remove apps that are not in Git
+- name: Check that apps not in Git can be removed without losing data
   truenas_app:
     name: "{{ item }}"
     state: absent
   loop: "{{ nas_apps_live | difference(nas_apps) }}"
+  check_mode: true
+  changed_when: false
 
 - name: Deploy apps
   ansible.builtin.include_tasks: "{{ nas_app }}.yml"
   loop: "{{ nas_apps }}"
   loop_control:
     loop_var: nas_app
+
+- name: Remove apps that are not in Git
+  truenas_app:
+    name: "{{ item }}"
+    state: absent
+  loop: "{{ nas_apps_live | difference(nas_apps) }}"
+  diff: true

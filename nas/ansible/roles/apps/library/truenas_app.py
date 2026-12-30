@@ -1,9 +1,21 @@
 #!/usr/bin/python
-"""Manage a TrueNAS custom app through the middleware (midclt). Needs root."""
+"""Manage a TrueNAS custom app through the middleware (midclt). Needs root.
+
+CI logs are public, so results name the changed fields and never their live values.
+"""
 import json
 
 import yaml
 from ansible.module_utils.basic import AnsibleModule
+
+
+def changed_fields(live, wanted, path=""):
+    if isinstance(live, dict) and isinstance(wanted, dict):
+        fields = []
+        for key in sorted(set(live) | set(wanted), key=str):
+            fields += changed_fields(live.get(key), wanted.get(key), f"{path}.{key}" if path else str(key))
+        return fields
+    return [] if live == wanted else [path]
 
 
 def main():
@@ -19,61 +31,85 @@ def main():
     )
     name = module.params["name"]
 
+    def run(what, cmd):
+        rc, out, _ = module.run_command(cmd)
+        if rc != 0:
+            module.fail_json(msg=f"{what} failed for app {name}. Look in the TrueNAS web page under Apps and Jobs.")
+        return out
+
     def call(method, *args, job=False):
         cmd = ["midclt", "call"] + (["--job"] if job else []) + [method]
         cmd += [a if isinstance(a, str) else json.dumps(a) for a in args]
-        rc, out, err = module.run_command(cmd)
-        if rc != 0:
-            module.fail_json(msg=f"{method} failed for app {name}", stderr=err[-2000:])
+        out = run(method, cmd)
         return None if job else json.loads(out)
+
+    def finish(actions, fields=()):
+        summary = f"{name}: {' + '.join(actions) or 'no change'}"
+        if fields:
+            summary += f" ({', '.join(fields)})"
+        module.exit_json(
+            changed=bool(actions),
+            actions=actions,
+            fields=list(fields),
+            diff={"prepared": summary + "\n"} if actions else {},
+        )
+
+    def refuse_if_volumes(app):
+        """TrueNAS deletes an app with `docker compose down -v`, which deletes its Docker volumes."""
+        label = f"label=com.docker.compose.project=ix-{name}"
+        volumes = run("docker volume ls", ["docker", "volume", "ls", "-q", "--filter", label]).split()
+        containers = run("docker ps", ["docker", "ps", "-aq", "--filter", label]).split()
+        mounts = []
+        if containers:
+            out = run("docker inspect", ["docker", "inspect", "--format", "{{json .Mounts}}"] + containers)
+            mounts = [m for line in out.splitlines() if line.strip() for m in json.loads(line) or []]
+        elif app["state"] != "STOPPED":
+            module.fail_json(msg=f"Not removing {name}: found no containers, so its storage can't be checked")
+        if volumes or any(m.get("Type") == "volume" for m in mounts):
+            module.fail_json(msg=f"Not removing {name}: it has Docker volumes, and removing it would delete them")
 
     found = call("app.query", [["name", "=", name]])
     app = found[0] if found else None
 
     if module.params["state"] == "absent":
-        if app and not module.check_mode:
+        if not app:
+            finish([])
+        refuse_if_volumes(app)
+        if not module.check_mode:
             call("app.delete", name, {"remove_images": True, "remove_ix_volumes": False}, job=True)
-        module.exit_json(changed=bool(app), action="delete" if app else "none")
+        finish(["delete"])
 
     if app and not app["custom_app"]:
         module.fail_json(msg=f"{name} is a catalog app, not a custom app")
 
     compose = module.params["compose"]
     wanted = yaml.safe_load(compose)
-    live = call("app.config", name) if app else {}
-
     # TrueNAS stores the parsed YAML, so comments and formatting don't count as changes.
+    fields = changed_fields(call("app.config", name), wanted) if app else []
+
     if not app:
-        action = "create"
-    elif live != wanted:
-        action = "update"
-    elif module.params["redeploy"] or app["state"] == "CRASHED":
-        action = "redeploy"
+        actions = ["create"]
+    elif fields:
+        # TrueNAS doesn't start a stopped app when it updates it.
+        actions = ["update"] + (["start"] if app["state"] == "STOPPED" else [])
     elif app["state"] == "STOPPED":
-        action = "start"
+        actions = ["start"]
+    elif module.params["redeploy"] or app["state"] == "CRASHED":
+        actions = ["redeploy"]
     else:
-        action = "none"
+        actions = []
 
     if not module.check_mode:
-        if action == "create":
-            call(
-                "app.create",
-                {"app_name": name, "custom_app": True, "custom_compose_config_string": compose},
-                job=True,
-            )
-        elif action == "update":
-            call("app.update", name, {"custom_compose_config_string": compose}, job=True)
-        elif action in ("redeploy", "start"):
-            call(f"app.{action}", name, job=True)
+        for action in actions:
+            if action == "create":
+                config = {"app_name": name, "custom_app": True, "custom_compose_config_string": compose}
+                call("app.create", config, job=True)
+            elif action == "update":
+                call("app.update", name, {"custom_compose_config_string": compose}, job=True)
+            else:
+                call(f"app.{action}", name, job=True)
 
-    def text(config):
-        return yaml.safe_dump(config, width=1000) if config else ""
-
-    module.exit_json(
-        changed=action != "none",
-        action=action,
-        diff={"before": text(live), "after": text(wanted)},
-    )
+    finish(actions, fields)
 
 
 if __name__ == "__main__":

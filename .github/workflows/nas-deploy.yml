@@ -61,7 +61,7 @@ jobs:
         working-directory: ./nas/ansible
         env:
           NAS_SSH_KEY_PATH: /home/runner/.ssh/nas_key
-        run: ansible-playbook site.yml --diff ${{ inputs.dry_run && '--check' || '' }}
+        run: ansible-playbook site.yml ${{ inputs.dry_run && '--check' || '' }}
 
       - name: Cleanup
         if: always()

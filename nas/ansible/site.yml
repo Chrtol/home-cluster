@@ -3,5 +3,7 @@
   hosts: nas
   become: true
   gather_facts: false
+  # CI logs are public, and a diff shows what is on the NAS. Only truenas_app turns it on: it prints field names.
+  diff: false
   roles:
     - apps

@@ -17,6 +17,7 @@
     name: exporters
     compose: "{{ lookup('file', 'exporters/docker-compose.yml') }}"
     redeploy: "{{ exporters_config is changed }}"
+  diff: true
 
 - name: Check the exporters
   when: not ansible_check_mode
