@@ -32,10 +32,10 @@ PROM_URL = os.environ.get("PROM_URL", "http://kube-prometheus-stack-prometheus.o
 LOKI_URL = os.environ.get("LOKI_URL", "http://loki-headless.observability.svc.cluster.local:3100")
 GATEWAY = os.environ.get("GATEWAY", "WAN_GW")
 WAN_IF = os.environ.get("WAN_IF", "igc3")
-# The primary peer was renamed from vps-wg-0 to vps-wg0. Select the stable
-# device across backfills, unless an explicit peer was requested.
+# wg1 is the tunnel to vps2, in use since 2026-12-13. To backfill older days, set
+# TUNNEL_PEER to the old server's peer: vps-wg0, or vps-wg-0 before its rename.
 TUNNEL_PEER = os.environ.get("TUNNEL_PEER")
-TUNNEL_SELECTOR = f'peer_name="{TUNNEL_PEER}"' if TUNNEL_PEER else 'device="wg0"'
+TUNNEL_SELECTOR = f'peer_name="{TUNNEL_PEER}"' if TUNNEL_PEER else 'device="wg1"'
 MERGE_GAP_S = int(os.environ.get("MERGE_GAP_MIN", "10")) * 60
 LOOKBACK_S = 2 * 3600
 STEP = 60
