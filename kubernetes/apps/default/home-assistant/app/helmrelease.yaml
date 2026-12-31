@@ -394,6 +394,15 @@ spec:
             app:
               - path: /config/packages
                 readOnly: true
+      # Directory mount, not subPath: a subPath mount never picks up card changes.
+      house-card:
+        type: configMap
+        name: home-assistant-house-card
+        advancedMounts:
+          home-assistant:
+            app:
+              - path: /config/www/house-card
+                readOnly: true
       usb-devices:
         type: hostPath
         hostPath: /dev/bus/usb
