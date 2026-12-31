@@ -12,5 +12,7 @@ StandardError=journal
 # Security hardening
 NoNewPrivileges=false
 ProtectSystem=strict
-ReadWritePaths={{ trivy_output_dir }} /var/cache/trivy
+ReadWritePaths={{ trivy_output_dir }}
+CacheDirectory=trivy
+Environment=TRIVY_CACHE_DIR=/var/cache/trivy
 PrivateTmp=true
