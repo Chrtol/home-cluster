@@ -78,6 +78,9 @@ spec:
                           readOnlyRootFilesystem: true
                           capabilities: { drop: ["ALL"] }
   values:
+    controller:
+      # Preserve the previous traffic scope when upgrading to chart 1.30.
+      ignoreDaemonSet: true
     telemetry:
       enabled: false
     # Community configs for the assistant allow unauthenticated MCP access.
