@@ -71,7 +71,7 @@ spec:
         # The chart's start script only stages /etc/crowdsec; without the data PVC
         # the hub data files (GeoLite, allowlists) must come from the same image as LAPI.
         - name: stage-data
-          image: crowdsecurity/crowdsec:${CROWDSEC_IMAGE_TAG}
+          image: crowdsecurity/crowdsec@sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42:${CROWDSEC_IMAGE_TAG}
           command: ["sh", "-c", "cp -a /staging/var/lib/crowdsec/data/. /data/"]
           volumeMounts:
             - name: crowdsec-data
