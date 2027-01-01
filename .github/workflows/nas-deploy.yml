@@ -55,7 +55,7 @@ jobs:
       # ansible 15 needs Python 3.13, so raise --python with it.
       - name: Install Ansible
         # renovate: datasource=pypi depName=ansible
-        run: uv tool install --python 3.12 --with-executables-from ansible-core ansible==15.1.0
+        run: uv tool install --python 3.13 --with-executables-from ansible-core ansible==15.1.0
 
       - name: Run Ansible Playbook
         working-directory: ./nas/ansible
