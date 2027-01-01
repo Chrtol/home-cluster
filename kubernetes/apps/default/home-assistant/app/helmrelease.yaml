@@ -38,7 +38,7 @@ spec:
             # one ref means Renovate can never leave the two skewed.
             image:
               repository: ghcr.io/home-operations/home-assistant
-              tag: 2026.12.3@sha256:d91ed8a341c85eb2ba9a3df305ebb8d3e906664107a37642d5c987b4f8a126a5
+              tag: 2026.12.4@sha256:1888e29a893b578dd3a2dc7ec9a01672f9a5b6cf59adeb4186a50be21b7e3e74
             env:
               # renovate: datasource=github-releases depName=christiaangoossens/hass-oidc-auth
               OIDC_COMPONENT_VERSION: v1.4.0
@@ -107,7 +107,7 @@ spec:
           02-install-health-check-component:
             image:
               repository: ghcr.io/home-operations/home-assistant
-              tag: 2026.12.3@sha256:d91ed8a341c85eb2ba9a3df305ebb8d3e906664107a37642d5c987b4f8a126a5
+              tag: 2026.12.4@sha256:1888e29a893b578dd3a2dc7ec9a01672f9a5b6cf59adeb4186a50be21b7e3e74
             env:
               # renovate: datasource=github-releases depName=Tobix99/ha-health-check
               HEALTH_CHECK_COMPONENT_VERSION: v1.2.0
@@ -179,7 +179,7 @@ spec:
           03-install-watchman-component:
             image:
               repository: ghcr.io/home-operations/home-assistant
-              tag: 2026.12.3@sha256:d91ed8a341c85eb2ba9a3df305ebb8d3e906664107a37642d5c987b4f8a126a5
+              tag: 2026.12.4@sha256:1888e29a893b578dd3a2dc7ec9a01672f9a5b6cf59adeb4186a50be21b7e3e74
             env:
               # renovate: datasource=github-releases depName=dummylabs/thewatchman
               WATCHMAN_COMPONENT_VERSION: v0.8.4
@@ -238,7 +238,7 @@ spec:
           app:
             image:
               repository: ghcr.io/home-operations/home-assistant
-              tag: 2026.12.3@sha256:d91ed8a341c85eb2ba9a3df305ebb8d3e906664107a37642d5c987b4f8a126a5
+              tag: 2026.12.4@sha256:1888e29a893b578dd3a2dc7ec9a01672f9a5b6cf59adeb4186a50be21b7e3e74
             env:
               TZ: ${SECRET_TIMEZONE}
               # NO HASS_HTTP_TRUSTED_PROXY_* here any more, and adding them back
