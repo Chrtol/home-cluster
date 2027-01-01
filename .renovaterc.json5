@@ -323,6 +323,19 @@
       pinDigests: false,
     },
     {
+      // Flux substitutes the pinned tag and digest from ks.yaml for both containers.
+      // Pinning stage-data here would insert a second digest before the variable.
+      description: 'Manage the CrowdSec image only through CROWDSEC_IMAGE_TAG',
+      matchFileNames: [
+        'kubernetes/apps/security/crowdsec/app/helmrelease.yaml',
+      ],
+      matchPackageNames: [
+        'crowdsecurity/crowdsec',
+        'docker.io/crowdsecurity/crowdsec',
+      ],
+      enabled: false,
+    },
+    {
       description: 'Release wait exceptions: images that update without the 3-day wait',
       matchPackageNames: [
         'ghcr.io/chrtol/**',
