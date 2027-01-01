@@ -27,7 +27,7 @@ TALOS_DIR = "{{config_root}}/talos"
 "aqua:kubernetes/kubectl" = "1.36.3"
 "github:kubevirt/kubevirt" = { version = "1.10.0", matching_regex = "^virtctl-v", rename_exe = "virtctl" }
 "aqua:mikefarah/yq" = "4.54.3"
-"aqua:siderolabs/talos" = "1.14.7"
+"aqua:siderolabs/talos" = "1.15.0"
 "aqua:yannh/kubeconform" = "0.8.0"
 "aqua:junegunn/fzf" = "0.75.0"  # dependency for kuba
 "aqua:antonmedv/fx" = "40.0.2" # dependency for kuba
