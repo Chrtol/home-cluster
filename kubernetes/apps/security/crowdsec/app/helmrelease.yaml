@@ -31,6 +31,8 @@ spec:
   maxHistory: 3
   values:
     container_runtime: containerd
+    image:
+      tag: "${CROWDSEC_IMAGE_TAG}"
     config:
       # Replaces the chart default, so its auto_registration block is restated.
       # $${VAR} survives Flux substitution; CrowdSec expands it from the pod env.
@@ -67,10 +69,9 @@ spec:
             - secretRef:
                 name: crowdsec-initdb-secret
         # The chart's start script only stages /etc/crowdsec; without the data PVC
-        # the hub data files (GeoLite, allowlists) must be copied in. Keep the tag
-        # in step with the LAPI image the chart version ships.
+        # the hub data files (GeoLite, allowlists) must come from the same image as LAPI.
         - name: stage-data
-          image: crowdsecurity/crowdsec:v1.8.2@sha256:65b74942f7e7ed5c60fde4ac15fc4ba715904c398c8b16dd451f4907d90347d4
+          image: crowdsecurity/crowdsec:${CROWDSEC_IMAGE_TAG}
           command: ["sh", "-c", "cp -a /staging/var/lib/crowdsec/data/. /data/"]
           volumeMounts:
             - name: crowdsec-data
