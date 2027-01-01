@@ -27,7 +27,7 @@ spec:
             image:
               repository: ghcr.io/chrtol/cluster-docs
               # main-0 is a placeholder; image automation writes the first real tag.
-              tag: main-20270101143944 # {"$imagepolicy": "flux-system:cluster-docs:tag"}
+              tag: main-20270101174634 # {"$imagepolicy": "flux-system:cluster-docs:tag"}
             probes:
               liveness: &probe
                 enabled: true
