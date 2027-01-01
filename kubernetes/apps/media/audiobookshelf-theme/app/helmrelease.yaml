@@ -17,7 +17,7 @@ spec:
           app:
             image:
               repository: ghcr.io/rodzalendo/nanohive-abs-theme
-              tag: 3.5.1@sha256:97fc13ca9c1ab1568a5dfb83e2e70fe5b1f05f552bfdd9d33a47a80d8115a223
+              tag: 3.5.2@sha256:3388a9401ea7263e55237eec083d823f315f141f10403f36f0ee057b0dd6d113
             env:
               ABS_UPSTREAM: http://audiobookshelf.media.svc.cluster.local
             probes:
