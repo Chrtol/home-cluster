@@ -101,6 +101,21 @@ spec:
             value: TrackerCheckFailing
             matchType: =
         groupWait: 3h
+      # Flux names each event after its kind and reason. Collect one burst across
+      # controllers, then flush new events before their 5m resolve timeout.
+      - receiver: chaski-flux
+        matchers:
+          - name: alertname
+            value: "Flux.+"
+            matchType: =~
+          - name: severity
+            value: error
+            matchType: =
+          - name: reason
+            value: ".+"
+            matchType: =~
+        groupBy: ["namespace"]
+        groupInterval: 1m
       # warning → Discord; a firing critical also → Pushover (chaski gates that)
       - receiver: chaski
         matchers:
@@ -241,3 +256,8 @@ spec:
       webhookConfigs:
         - url: "http://chaski.observability.svc.cluster.local:8080/hooks/alertmanager-discord"
           sendResolved: true
+    # Flux sends point-in-time events. Expiry doesn't mean reconciliation succeeded.
+    - name: chaski-flux
+      webhookConfigs:
+        - url: "http://chaski.observability.svc.cluster.local:8080/hooks/alertmanager-discord"
+          sendResolved: false

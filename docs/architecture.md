@@ -116,3 +116,7 @@ Two paths avoid depending on the thing that failed:
 - If Chaski is down or can't reach Discord, Alertmanager sends directly to Pushover.
 - If the whole cluster or the home connection is down, a watcher on the VPS notices that the
   heartbeat has stopped and sends to Pushover.
+
+Flux error events expire after five minutes even if reconciliation is still failing. Discord
+groups them by namespace and skips the expiry notice. Check the resource's Ready condition
+to confirm recovery. The separate 15-minute readiness alerts still send recovery notices.
