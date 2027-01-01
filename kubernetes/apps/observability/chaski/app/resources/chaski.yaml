@@ -15,6 +15,29 @@ targets:
       url: '{{ env "CHASKI_PUSHOVER_URL" }}'
 
 templates:
+  # Flux emits one error per interrupted reconciliation. Keep the affected objects
+  # together and put failures with a specific cause ahead of cancellations.
+  flux-discord-embed: |-
+    {{- $operations := dict "UpgradeFailed" "upgrade" "HealthCheckFailed" "health check" "OCIArtifactPullFailed" "artifact pull" "OCIArtifactLayerOperationFailed" "layer extraction" -}}
+    {{- $errors := list }}{{ $canceled := list -}}
+    {{- range $a := .payload.alerts -}}
+    {{- if eq $a.status "firing" -}}
+    {{- $l := $a.labels -}}
+    {{- $object := printf "%s/%s" $l.kind $l.name -}}
+    {{- $msg := $a.annotations.message | default "" | regexReplaceAll `(?s)\nLast Helm logs:.*` "" | trim -}}
+    {{- if $msg | regexMatch `(^|: )context canceled$` -}}
+    {{- $op := index $operations $l.reason | default $l.reason -}}
+    {{- $canceled = append (printf "• **%s** — %s" $object $op) $canceled -}}
+    {{- else -}}
+    {{- $msg = $msg | regexReplaceAll `(https?://[^\s?"']+)\?[^\s"']*` "$1" | regexReplaceAll `\s+` " " | ellipsis 400 -}}
+    {{- $errors = append (printf "• **%s** — %s\n%s" $object $l.reason $msg | trim) $errors -}}
+    {{- end -}}
+    {{- end -}}
+    {{- end -}}
+    {{- if $canceled }}{{ $errors = append (printf "**Canceled operations (%d)**\n%s" (len $canceled) (join "\n" $canceled)) $errors }}{{ end -}}
+    {{- $title := printf "Flux · %s" .payload.groupLabels.namespace -}}
+    {{- $embed := dict "title" $title "description" (join "\n" $errors | ellipsis 3900) "color" 15548997 -}}
+    {{ toJSON (dict "embeds" (list $embed) "allowed_mentions" (dict "parse" (list))) }}
   # One message per Alertmanager group, one embed per alert. Discord caps a message at
   # 10 embeds and 6000 characters across them, so the text budget shrinks as the group grows.
   # At most 3 inline fields: Discord puts 3 on a row, and a 4th wraps onto a row of its own.
@@ -38,8 +61,6 @@ templates:
     {{- else if eq $sev "warning" }}{{ $color = 15774258 }}{{ end -}}
     {{- $summary := $a.annotations.summary | default "" | trim -}}
     {{- $desc := $a.annotations.description | default $a.annotations.message | default "" | trim -}}
-    {{- /* Flux events carry no summary: only kind/name/reason labels and a `message` annotation. */ -}}
-    {{- if and (not $summary) $l.kind $l.name $l.reason }}{{ $summary = printf "%s/%s: %s" $l.kind $l.name $l.reason }}{{ end -}}
     {{- /* Cap raw $value floats at 2 decimals; leaves IPs, versions and values under 0.01 alone. */ -}}
     {{- $summary = $summary | regexReplaceAll $decimals "$1$2$3" -}}
     {{- $desc = $desc | regexReplaceAll $decimals "$1$2$3" -}}
@@ -94,7 +115,13 @@ templates:
 routes:
   alertmanager-discord:
     target: discord
-    message: '{{ template "am-discord-embed" . }}'
+    # The Prometheus Operator can prefix receiver names with namespace/config.
+    message: |-
+      {{- if .payload.receiver | default "" | regexMatch `(^|/)chaski-flux$` -}}
+      {{ template "flux-discord-embed" . }}
+      {{- else -}}
+      {{ template "am-discord-embed" . }}
+      {{- end -}}
 
   # Which events arrive is the PVE matcher's job (warning, error, unknown).
   # Body template on both PVE webhook targets (chaski, chaski-pushover):
