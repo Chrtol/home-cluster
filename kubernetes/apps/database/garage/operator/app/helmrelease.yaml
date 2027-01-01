@@ -13,6 +13,9 @@ spec:
   install:
     crds: CreateReplace
   upgrade:
+    # Remove retired webhook entries as a whole. With server-side apply,
+    # cert-manager still owns their CA bundles and leaves invalid partial entries.
+    serverSideApply: disabled
     crds: CreateReplace
   values:
     replicaCount: 1
