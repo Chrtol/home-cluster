@@ -403,6 +403,14 @@ spec:
             app:
               - path: /config/www/house-card
                 readOnly: true
+      house-card-font:
+        type: configMap
+        name: home-assistant-house-card-font
+        advancedMounts:
+          home-assistant:
+            app:
+              - path: /config/www/house-card-font
+                readOnly: true
       usb-devices:
         type: hostPath
         hostPath: /dev/bus/usb
