@@ -25,19 +25,19 @@ spec:
           app:
             image:
               repository: ghcr.io/getmydia/mydia
-              tag: 0.21.0-pg@sha256:9c72edb5052454988482d9603bbedf53ec9a66c968d5758e7031f566d3f58b39
+              tag: 1.0.2-pg@sha256:ea1c0eeaf496c27780b1b8b8be9f8c3a1f58c319f297a03e95d142c8473a7e3a
+            # Bypass the image entrypoint. It recursively changes ownership of /data on the shared NAS.
             command:
               - /bin/sh
               - -c
               - |
-                # Skip chown on mounted volumes, only run on /app
                 echo "Starting Mydia (skipping chown on mounted volumes)..."
                 mkdir -p /config /data /media 2>/dev/null || true
                 chown -R 1000:1000 /app 2>/dev/null || true
                 if [ -n "$TZ" ] && [ -f "/usr/share/zoneinfo/$TZ" ]; then
                   ln -sf "/usr/share/zoneinfo/$TZ" /etc/localtime
                 fi
-                exec /app/bin/mydia start
+                exec /app/bin/mydia serve
             env:
               PUID: &puid 1000
               PGID: &pgid 1000
