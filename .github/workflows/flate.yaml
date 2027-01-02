@@ -68,7 +68,7 @@ jobs:
       # --enable-helm) and renders every namespace by default; it exits non-zero
       # on any Kustomization/HelmRelease reconcile failure.
       - name: Setup flate
-        uses: home-operations/flate/action@90cd40f400e6c81eda8aaac2be9766e9181790fc # v0.8.3
+        uses: home-operations/flate/action@6049081f759d84ce77f8d15d3fbd865a8361c677 # v0.8.4
         with:
           cache: true
           base: ""
@@ -86,7 +86,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup flate
-        uses: home-operations/flate/action@90cd40f400e6c81eda8aaac2be9766e9181790fc # v0.8.3
+        uses: home-operations/flate/action@6049081f759d84ce77f8d15d3fbd865a8361c677 # v0.8.4
         with:
           cache: true
           base: ""
@@ -147,7 +147,7 @@ jobs:
       # materializes the base tree itself and renders changed-only — no second
       # checkout / --path-orig (which is mutually exclusive with --base).
       - name: Setup flate
-        uses: home-operations/flate/action@90cd40f400e6c81eda8aaac2be9766e9181790fc # v0.8.3
+        uses: home-operations/flate/action@6049081f759d84ce77f8d15d3fbd865a8361c677 # v0.8.4
         with:
           cache: true
 
