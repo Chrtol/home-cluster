@@ -139,7 +139,7 @@ spec:
       # Not S3: in that mode browsers talk to the bucket directly, and each upload's
       # links expire after an hour.
       uploads:
-        existingClaim: pingvin-share-uploads
+        existingClaim: pingvin-share-files
         advancedMounts:
           pingvin-share:
             app:
