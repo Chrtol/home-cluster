@@ -176,7 +176,7 @@ spec:
               # docker.io/alpine/curl — same utility image used by the opnsense/
               # hetzner exporters. Ships curl + BusyBox sh (no jq needed here).
               repository: docker.io/alpine/curl
-              tag: 8.24.0@sha256:3aaf960619a891cf5f18d433b878ca3d8a1080edac4d5df21ac8cb566c7929c9
+              tag: 8.24.0@sha256:c0385d58fcf456154d1fb1570dcccc4447bd2ca73c4130f2ecb85a37a5af53ac
             command:
               - /bin/sh
               - /scripts/port-watchdog.sh
@@ -212,7 +212,7 @@ spec:
           dyn-ip:
             image:
               repository: docker.io/alpine/curl
-              tag: 8.24.0@sha256:3aaf960619a891cf5f18d433b878ca3d8a1080edac4d5df21ac8cb566c7929c9
+              tag: 8.24.0@sha256:c0385d58fcf456154d1fb1570dcccc4447bd2ca73c4130f2ecb85a37a5af53ac
             command:
               - /bin/sh
               - /scripts/dyn-ip.sh
