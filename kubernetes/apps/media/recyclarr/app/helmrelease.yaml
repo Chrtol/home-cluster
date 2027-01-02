@@ -26,7 +26,7 @@ spec:
           app:
             image:
               repository: ghcr.io/recyclarr/recyclarr
-              tag: 9.4.0@sha256:0e9c10b044b092ec5e00bd0fc6b0a31e7b9db6c3d107865cb11cd4564d9a8b6d
+              tag: 9.5.0@sha256:c792ffbd6c5c94dffa383bb057a05e9bee41be02dd4c6f060a5eaefa3f8468da
             envFrom:
               - secretRef:
                   name: recyclarr-secret
