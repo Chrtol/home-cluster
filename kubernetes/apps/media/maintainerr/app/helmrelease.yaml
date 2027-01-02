@@ -25,7 +25,7 @@ spec:
               # Docker Hub, not GHCR: ghcr.io/jorenn92/maintainerr stopped
               # publishing at 2.19.0 and every v3 release goes to Docker Hub only.
               repository: docker.io/jorenn92/maintainerr
-              tag: 3.35.0@sha256:3be85bcfa3512249f4f461f23d7650315a62f846ef5d3ed356b2aaeefc84460e
+              tag: 3.36.0@sha256:ed961c3beeaffe85a5863f18deee58a73ab9877041f6724770aca10efe054b56
             command:
               - sh
               - -c

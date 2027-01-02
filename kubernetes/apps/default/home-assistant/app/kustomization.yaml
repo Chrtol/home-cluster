@@ -7,3 +7,26 @@ resources:
   - ./externalsecret.yaml
   - ./pvc.yaml
   - ./helmrelease.yaml
+configMapGenerator:
+  # Dashboard card, served at /local/house-card/house-card-<n>.js. On every change to
+  # the file, bump <n> here and in the HA dashboard resource URL. HA caches the
+  # resolved symlink path per file name, so reusing a name 404s until HA restarts.
+  - name: home-assistant-house-card
+    files:
+      - house-card-2.js=./resources/house-card.js
+    options:
+      annotations:
+        # The card is JavaScript full of ${...}; Flux would substitute those away.
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+        # Card changes must not restart Home Assistant.
+        reloader.stakater.com/ignore: "true"
+  # Font for the card. Separate, so a card change does not move the font's path (see
+  # above). If the font ever changes, give it a new name here and in the card.
+  - name: home-assistant-house-card-font
+    files:
+      - ./resources/nunito.woff2
+    options:
+      annotations:
+        reloader.stakater.com/ignore: "true"
+generatorOptions:
+  disableNameSuffixHash: true

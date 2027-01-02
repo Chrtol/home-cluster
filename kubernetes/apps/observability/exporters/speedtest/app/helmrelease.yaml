@@ -21,7 +21,7 @@ spec:
           fetch-speedtest-go:
             image:
               repository: docker.io/alpine/curl
-              tag: 8.23.0@sha256:575221cab3b1e4d302ea9babca0424d9f4eefd5a72744e578c51eddc0a9a1f8f
+              tag: 8.24.0@sha256:3aaf960619a891cf5f18d433b878ca3d8a1080edac4d5df21ac8cb566c7929c9
             env:
               # renovate: datasource=github-releases depName=showwin/speedtest-go
               SPEEDTEST_GO_VERSION: v1.8.3
@@ -45,7 +45,7 @@ spec:
           app:
             image:
               repository: python
-              tag: 3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+              tag: 3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
             command: [python, -u, /app/exporter.py]
             env:
               TZ: ${SECRET_TIMEZONE}

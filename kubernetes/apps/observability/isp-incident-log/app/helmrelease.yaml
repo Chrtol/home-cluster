@@ -32,7 +32,7 @@ spec:
           collect: &collect
             image:
               repository: python
-              tag: 3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+              tag: 3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
             command: [python, -I, -u, /app/collector.py]
             env:
               TZ: "${SECRET_TIMEZONE}"
@@ -54,7 +54,7 @@ spec:
             image:
               repository: ghcr.io/home-operations/postgres-init
               # renovate: datasource=docker depName=ghcr.io/home-operations/postgres-init
-              tag: 18.7.0@sha256:6d4cfa4b8d343eb6fa0de8dd9ec416a2007f346bb631fc8e246e1f39eee6c4aa
+              tag: 19.0.0@sha256:b49e2f1f373d932ab41614633ac89fa506e5d21bb13cc18d9c96ca026e51f502
             command: [psql, --no-psqlrc, -v, ON_ERROR_STOP=1, -f, /work/ingest.sql]
             env:
               HOME: /tmp

@@ -27,7 +27,7 @@ spec:
           seed-broadcast-config:
             image: &bdsImage
               repository: docker.io/itzg/minecraft-bedrock-server
-              tag: 2026.12.0@sha256:3dedf71ad74825736d20b6ee351f21546f6cd7fac1241a64e75bc1f54f058046
+              tag: 2026.12.3@sha256:5b7dc865d8fd767aa583c6e9ae3c9973af17e845a844853a10ca13d54889c65c
             command:
               - /bin/sh
               - -c
@@ -141,7 +141,7 @@ spec:
           broadcast:
             image:
               repository: ghcr.io/mcxboxbroadcast/standalone
-              tag: latest@sha256:42895d7efaafa053f2368811e10b5fc023b685c9082b56c83b4d6f832801c507
+              tag: latest@sha256:293f166a833ded103c01709bb5cea94fa803f8430534090b3b43c5ce60aa1b65
             env:
               TZ: ${SECRET_TIMEZONE}
             securityContext:

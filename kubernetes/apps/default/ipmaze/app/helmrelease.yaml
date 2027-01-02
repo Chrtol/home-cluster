@@ -25,7 +25,7 @@ spec:
           app:
             image:
               repository: ghcr.io/amaze-labs/ipmaze
-              tag: 3.25.0@sha256:43f7b51b42670f16631bdb6a7dd19e911588d24769a267f30097b2a0a2867f99
+              tag: 3.29.0@sha256:cd7faf670a7c0bb62a6e7ce57e7eaa0c63edd8b15478be92434f530c0f755730
             env:
               TZ: ${SECRET_TIMEZONE}
               COOKIE_SECURE: "true"

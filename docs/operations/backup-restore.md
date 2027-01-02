@@ -162,11 +162,23 @@ spec:
         name: barman-cloud.cloudnative-pg.io
         parameters:
           barmanObjectName: postgres17
-          serverName: postgres18-v1
+          serverName: postgres19-v1
 ```
 
-The cluster is called `postgres17` but runs PostgreSQL 18, and its backups are under `postgres18-v1`.
-`postgres17-v2` is an old set that ends on 2026-10-19.
+The cluster name `postgres17` stays the same across upgrades. Match the recovery image to the
+major version of the chosen backup. Use `postgres19-v1` for PostgreSQL 19 or `postgres18-v1`
+with a PostgreSQL 18 image for a recovery point before the upgrade. The older `postgres17-v2`
+set ends on 2026-10-19. WAL replay cannot cross a major upgrade.
+
+For an in-place major upgrade, move the old major to the target Debian release first. After
+all instances are healthy, change the major version and the plugin's archive name together.
+Review the upgrade log and any SQL scripts generated on the new primary. Check extension
+versions in each database and handle any requested index rebuilds before relying on those
+indexes. Refresh planner statistics with `vacuumdb --all --analyze-in-stages --missing-stats-only`
+followed by `vacuumdb --all --analyze-only` using the new major's client.
+Check that a new base backup completes before relying on the new recovery window.
+The extension updates and both statistics passes were tested on 2027-01-02. Recovery from
+the PostgreSQL 19 archive remains untested.
 
 ### 3. Verify Recovery
 ```bash

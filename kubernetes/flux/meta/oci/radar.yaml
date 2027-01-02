@@ -10,8 +10,8 @@ spec:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: 1.25.0
-    digest: sha256:42de2fc1b9e50fb0edbb2137cd70b2ba46edc143a8477342295700816ed76295
+    tag: 1.25.1
+    digest: sha256:07997eb63d449ca6fdbfda6908b20c559343a60b4664c0c2b714668029244dad
   url: oci://ghcr.io/skyhook-io/charts/radar
   verify:
     provider: cosign

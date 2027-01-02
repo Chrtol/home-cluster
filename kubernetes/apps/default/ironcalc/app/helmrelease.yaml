@@ -25,7 +25,7 @@ spec:
           seed-db:
             image: &server-image
               repository: ghcr.io/ironcalc/ironcalc-server
-              tag: 0.9.1@sha256:3e30978764d130ba4939218cb9e23b880eb8aac03095a390aea69b629cabdb86
+              tag: 0.10.0@sha256:b429b331fb4dcd1465b6bbb17a03bb098347f0afb9aa8fd06cef46fabeb5f243
             command:
               - sh
               - -c
@@ -48,7 +48,7 @@ spec:
           app:
             image:
               repository: ghcr.io/ironcalc/ironcalc-caddy
-              tag: 0.9.1@sha256:90e6ebda9dd0a46d1910d0c459fb62e961067f5f9575b687268c0f85e51a34c4
+              tag: 0.10.0@sha256:85c632e0cd22fc7be0cd77c3b69d0890134b707396177e13cf6bcabee3c27dfc
             env:
               TZ: ${SECRET_TIMEZONE}
             probes:

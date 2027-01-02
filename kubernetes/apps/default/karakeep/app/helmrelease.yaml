@@ -77,7 +77,7 @@ spec:
           app:
             image:
               repository: docker.io/chromedp/headless-shell
-              tag: 160.0.8195.19@sha256:d37e2e4618c3c2616e71c17a22df2689c5c22ce526972fb759b60d009251832b
+              tag: 160.0.8195.45@sha256:4e0b5aa7371da0f37d5aec4287254ee074753ad220a25206332a11459ae2e0b0
             # The entrypoint already serves CDP on 0.0.0.0:9222 (socat in front of
             # the browser on 127.0.0.1:9223). Passing --remote-debugging-port here
             # would move the browser onto socat's port and break it.
@@ -134,7 +134,7 @@ spec:
           app:
             image:
               repository: docker.io/getmeili/meilisearch
-              tag: v1.59.0@sha256:159db8c7967f7443f7f4b73fe0382e31cbdc27727641d9867d246c71685ad0e5
+              tag: v1.60.2@sha256:b157ba34b1b66bd0a9bfe88a67b50bcd75048a33eea23d5b3a421b42de9fcc64
             env:
               MEILI_NO_ANALYTICS: true
               # v1.52.0 renamed --experimental-dumpless-upgrade to --upgrade-db;

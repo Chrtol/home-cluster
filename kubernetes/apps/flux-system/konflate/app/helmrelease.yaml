@@ -18,10 +18,18 @@ spec:
       publicUrl: https://{{ .Release.Name }}.${SECRET_DOMAIN}
       mcp: true
       verifyImages: true
-      # Renovate's Aqua CLI updates only change .mise.toml.
+      # Non-cluster diffs can block the single renderer for ten minutes per retry.
+      # Match exact branches outside Aqua so mixed updates like CrowdSec still run.
       prFilterExpr: >-
         !pr.headRef.startsWith("renovate/aqua-") &&
-        !pr.headRef.startsWith("renovate/major-aqua-")
+        !pr.headRef.startsWith("renovate/major-aqua-") &&
+        !(pr.headRef in [
+          "renovate/traefik-3.x",
+          "renovate/maxlerebourg-crowdsec-bouncer-traefik-plugin-1.x",
+          "renovate/major-prometheus-operator-prometheus-operator-0.x",
+          "renovate/astro-monorepo",
+          "renovate/docker.io-denniswitt-homeassistant-otbr-4.x"
+        ])
       # Startup queues every open PR. Four concurrent diffs saturated a six-core
       # controller. Limit both PRs in flight and parallel work within each diff.
       maxDiffConcurrency: 1

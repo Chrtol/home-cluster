@@ -102,7 +102,7 @@ spec:
           app:
             image:
               repository: ghcr.io/home-operations/sabnzbd
-              tag: 5.2.0@sha256:ad31f86a7bcbdb6503ccef8e1df94b02271106de9d857de4ce9f303f3a46b810
+              tag: 5.2.1@sha256:54aabb92a5d9c403bbe63ec1f6932826bf327331014a0fda86dd7acd7513b628
             env:
               CROSS_SEED_HOST: cross-seed.media.svc.cluster.local
               SABNZBD__PORT: &port 80
@@ -170,7 +170,7 @@ spec:
           vpn-watchdog:
             image:
               repository: docker.io/alpine/curl
-              tag: 8.23.0@sha256:575221cab3b1e4d302ea9babca0424d9f4eefd5a72744e578c51eddc0a9a1f8f
+              tag: 8.24.0@sha256:3aaf960619a891cf5f18d433b878ca3d8a1080edac4d5df21ac8cb566c7929c9
             command:
               - /bin/sh
               - /scripts/vpn-watchdog.sh

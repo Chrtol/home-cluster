@@ -87,7 +87,7 @@ spec:
       replicas: 1
       initContainers:
       - name: init-db
-        image: ghcr.io/home-operations/postgres-init:18.7.0@sha256:6d4cfa4b8d343eb6fa0de8dd9ec416a2007f346bb631fc8e246e1f39eee6c4aa
+        image: ghcr.io/home-operations/postgres-init:19.0.0@sha256:b49e2f1f373d932ab41614633ac89fa506e5d21bb13cc18d9c96ca026e51f502
         envFrom:
           # Rendered by components/cnpg -- creates the dedicated "authentik" role
           # instead of the shared "app" role the old inline INIT_POSTGRES_* block used.
@@ -149,7 +149,7 @@ spec:
         create: true
       extraContainers:
         - name: sidecar-blueprints
-          image: "ghcr.io/home-operations/k8s-sidecar:2.14.3@sha256:cc81b13164b15474260b8721bb6a63da2212a704fb92b5496091aabae3038487"
+          image: "ghcr.io/home-operations/k8s-sidecar:2.20.1@sha256:726bf994d82e6c0eabf9374901cc068d4443ab8f35020cece378fcd4327a97e6"
           imagePullPolicy: IfNotPresent
           env:
             - name: FOLDER
