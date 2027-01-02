@@ -12,3 +12,5 @@ resources:
   - ./scheduledbackup.yaml
   - ./service.yaml
   - ./servicemonitor.yaml
+  - ./pg19-maintenance.yaml
+  - ./pg19-backup.yaml

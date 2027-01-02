@@ -1,0 +1,116 @@
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: postgres17-pg19-maintenance
+  namespace: database
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 2700
+  template:
+    metadata:
+      labels:
+        db.home.arpa/postgres: "true"
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 26
+        runAsGroup: 26
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: maintenance
+          image: ghcr.io/cloudnative-pg/postgresql:19.0-standard-trixie@sha256:d4d779d419b39affea1877ef054e387c2738eef11e22d87ef8f0658b9fa48cf0
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+          env:
+            - name: PGHOST
+              value: postgres17-rw
+            - name: PGSSLMODE
+              value: verify-full
+            - name: PGSSLROOTCERT
+              value: /ca/ca.crt
+            - name: PGCONNECT_TIMEOUT
+              value: "10"
+            - name: PGAPPNAME
+              value: pg19-maintenance
+            - name: PGDATABASE
+              value: postgres
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: cloudnative-pg-secret
+                  key: username
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: cloudnative-pg-secret
+                  key: password
+          volumeMounts:
+            - name: ca
+              mountPath: /ca
+              readOnly: true
+          command: ["/bin/bash", "-ec"]
+          args:
+            - |
+              set -euo pipefail
+              export PGOPTIONS='-c search_path=pg_catalog -c lock_timeout=10s'
+              run_pg19_sql() { psql -X -w -v ON_ERROR_STOP=1 -qAt "$@"; }
+              test "$(run_pg19_sql -c "SELECT current_setting('server_version_num')::int / 10000, pg_is_in_recovery()")" = '19|f'
+              echo "Connected to PG19 primary"
+              run_pg19_sql -c "SELECT name FROM pg_ls_dir('.') AS name WHERE name LIKE '%.sql'"
+              run_pg19_sql -c "SELECT 'Locale', datlocprovider, datcollate, datctype, count(*) FROM pg_database GROUP BY 2,3,4"
+              mismatches=$(run_pg19_sql -c "SELECT count(*) FROM pg_database WHERE datallowconn
+                  AND datcollversion IS NOT NULL AND datcollversion IS DISTINCT FROM pg_database_collation_actual_version(oid)")
+              echo "Database collation version mismatches: $mismatches"
+              test "$mismatches" = 0
+              dbs=$(run_pg19_sql -c "SELECT datname FROM pg_database WHERE datallowconn ORDER BY datname")
+              test -n "$dbs"
+              checked=0
+              while IFS= read -r db; do
+                [[ "$db" =~ ^[a-zA-Z0-9_-]+$ ]]
+                # Only update the three installed extensions reported behind by the PG19 primary.
+                PGDATABASE="$db" run_pg19_sql <<'SQL'
+              SELECT format('ALTER EXTENSION %I UPDATE', extname)
+              FROM pg_extension e JOIN pg_available_extensions a ON a.name = e.extname
+              WHERE e.extversion <> a.default_version
+                AND e.extname IN ('btree_gin','pg_stat_statements','vector')
+              ORDER BY e.extname
+              \gexec
+              SELECT extname, extversion FROM pg_extension WHERE extname = 'vector';
+              SELECT current_database(), 'Unexpected extension version', e.extname, e.extversion, a.default_version
+              FROM pg_extension e LEFT JOIN pg_available_extensions a ON a.name = e.extname
+              WHERE e.extversion IS DISTINCT FROM a.default_version;
+              SELECT current_database(), 'Invalid indexes', count(*) FROM pg_index WHERE NOT indisvalid HAVING count(*) > 0;
+              SELECT current_database(), 'Check unconstrained bpchar btree indexes', count(DISTINCT i.indexrelid)
+              FROM pg_index i
+              JOIN pg_class c ON c.oid = i.indexrelid
+              JOIN pg_am am ON am.oid = c.relam
+              JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY(i.indkey)
+              WHERE am.amname = 'btree' AND a.atttypid = 'bpchar'::regtype AND a.atttypmod = -1
+              HAVING count(*) > 0;
+              SQL
+                checked=$((checked + 1))
+              done <<< "$dbs"
+              echo "Checked extensions in $checked databases"
+              vacuumdb --no-password --all --analyze-in-stages --missing-stats-only --quiet
+              vacuumdb --no-password --all --analyze-only --quiet
+              echo "Statistics refreshed"
+      volumes:
+        - name: ca
+          secret:
+            secretName: postgres17-ca
+            items:
+              - key: ca.crt
+                path: ca.crt
