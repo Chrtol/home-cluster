@@ -10,6 +10,6 @@ spec:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: 24.4.0
-    digest: sha256:b327a1f2fb6a7c2f561e5bf90eb109680b380c3a370c3f1f89c276b7d1ae696a
+    tag: 24.5.0
+    digest: sha256:f7526beb9f799ed1c6fa82182a7e704b3a089d1c8e3dd5eb0fd77c82dce61ab3
   url: oci://oci.trueforge.org/truecharts/outline
