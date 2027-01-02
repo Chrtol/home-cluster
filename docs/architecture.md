@@ -70,6 +70,12 @@ last good commit and Discord gets a message. Never commit to `deploy` directly.
 - **The failure wasn't your change** (a download failed, for example): re-run the failed jobs.
 - **A new kind of custom resource fails with a missing schema:** schemas come from the running cluster.
   Push the operator first, run the Schemas workflow once its CRDs are installed, then push the resource.
+- **Before an operator drops an API version**, check live objects with `--show-managed-fields` as well as
+  the CRD's stored versions. Flux can still own fields through the old API even when Git and storage use
+  the new one. This blocked a ClusterSecretStore dry run after an External Secrets upgrade. The fields
+  were compatible, so the owner used a JSON patch that tested the manager and old version before
+  replacing only that entry's `apiVersion`. Flux recovered on its next retry. Check the API version in
+  Flux health checks too.
 - **Emergency, or GitHub Actions is down:** commit on `main`, then push both branches. Flux deploys it
   right away, without validation:
 
