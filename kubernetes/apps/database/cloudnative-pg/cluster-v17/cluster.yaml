@@ -7,7 +7,7 @@ metadata:
 spec:
   instances: 3
   # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/postgresql
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie@sha256:2c01920338218c98ca3187ab7a7af35e2398dce8cfda934c37defffbb602843c
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-standard-trixie@sha256:d4d779d419b39affea1877ef054e387c2738eef11e22d87ef8f0658b9fa48cf0
   primaryUpdateStrategy: unsupervised
   storage:
     size: 80Gi
@@ -120,5 +120,5 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: postgres17
-        # Folder in the bucket. Keep it: the existing base backups and WAL are under this name
-        serverName: postgres18-v1
+        # A new major version needs a separate archive. Preserve the previous prefix for recovery.
+        serverName: postgres19-v1
