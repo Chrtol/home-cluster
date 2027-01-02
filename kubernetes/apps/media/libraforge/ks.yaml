@@ -1,0 +1,42 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app libraforge
+  namespace: &namespace media
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  components:
+    - ../../../../components/ceph-rbd
+    - ../../../../components/kopiur
+    # LibraForge has no login of its own, and anyone who can open it can rewrite
+    # the library, so Authentik forward auth sits in front of it.
+    - ../../../../components/ext-auth
+    - ../../../../components/proxy-application
+  dependsOn:
+    - name: ceph-csi-rbd
+      namespace: ceph-csi-rbd
+    - name: kopiur-repository
+      namespace: kopiur-system
+  interval: 1h
+  path: ./kubernetes/apps/media/libraforge/app
+  postBuild:
+    substitute:
+      APP: *app
+      CEPH_RBD_CAPACITY: 5Gi
+      EXT_AUTH_PORT: "5056"
+      # Default bindings only (bp-libraforge-users + authentik Admins)
+      DISPLAY_NAME: LibraForge
+      GROUP: Media
+      SUBDOMAIN: *app
+      DESCRIPTION: Audiobook metadata and tagging
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: *namespace
+  wait: false
