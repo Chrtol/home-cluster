@@ -109,8 +109,10 @@ spec:
       external:
         annotations:
           external-dns.alpha.kubernetes.io/target: external.${SECRET_DOMAIN}
+          # gatus-sidecar probes the route's first path, /api, which is a 404 here
           gatus.home-operations.com/endpoint: |
             group: external
+            path: ""
             conditions:
               - "[STATUS] < 400"
         hostnames: ["share.${SECRET_DOMAIN}"]
