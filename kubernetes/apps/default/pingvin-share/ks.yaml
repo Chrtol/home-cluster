@@ -1,0 +1,48 @@
+---
+# yaml-language-server: $schema=https://chrtol-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app pingvin-share
+  namespace: &namespace default
+spec:
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  components:
+    - ../../../../components/ceph-rbd
+    - ../../../../components/kopiur
+    - ../../../../components/nas-scaler
+    - ../../../../components/oidc-application
+    - ../../../../components/route-timeout
+  dependsOn:
+    - name: authentik
+      namespace: security
+    - name: keda
+      namespace: observability
+    - name: kopiur-repository
+      namespace: kopiur-system
+  interval: 1h
+  path: ./kubernetes/apps/default/pingvin-share/app
+  postBuild:
+    substitute:
+      APP: *app
+      CEPH_RBD_CAPACITY: 2Gi
+      SUBDOMAIN: share
+      GROUP: Default
+      DISPLAY_NAME: Pingvin Share
+      DESCRIPTION: Share files with a link
+      REDIRECT_PATH: /api/oauth/callback/oidc
+      OIDC_SECRET_NAMESPACE: *namespace
+      OIDC_SIGNING_KEY: hs256
+      # The mapping in app/blueprint-verified-email.yaml
+      OIDC_EXTRA_SCOPE: email_verified
+      # A download is one request, so any cap would cut off large files
+      ROUTE_TIMEOUT_REQUEST: 0s
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: *namespace
+  wait: false

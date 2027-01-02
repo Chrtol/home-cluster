@@ -338,6 +338,13 @@ env:
   OIDC_ISSUER: "https://sso.${SECRET_DOMAIN}/application/o/${APP}/"
 ```
 
+Authentik's stock `email` mapping always sends `email_verified: false`, and some apps
+refuse such logins. For those, set `OIDC_EXTRA_SCOPE: email_verified` and request that
+scope too. The mapping lives with Pingvin Share, in
+`kubernetes/apps/default/pingvin-share/app/blueprint-verified-email.yaml`; move it
+somewhere shared when a second app needs it. Don't use it for an app that links accounts
+by email address, because Authentik hasn't verified the address.
+
 Access control: users must be in a bound group (`bp-${APP}-users`; `authentik
 Admins` is always bound). Group bindings control both authentication and
 dashboard visibility. Common callback paths: Outline `/auth/oidc.callback`,

@@ -1,0 +1,173 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app pingvin-share
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  values:
+    controllers:
+      pingvin-share:
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        initContainers:
+          render-config:
+            image: &image
+              repository: ghcr.io/smp46/pingvin-share-x
+              tag: v2.3.0@sha256:bc396247d3e5109a0297e6adf3e37621400622735af62fecd8671a669ab93768
+            command:
+              - node
+              - -e
+              - |
+                const fs = require("fs");
+                const template = fs.readFileSync("/config-template/config.yaml", "utf8");
+                fs.writeFileSync("/config/config.yaml", template.replace(/__([A-Z_]+)__/g, (match, name) =>
+                  name in process.env ? JSON.stringify(process.env[name]) : match));
+            env:
+              OIDC_CLIENT_ID:
+                valueFrom:
+                  secretKeyRef:
+                    name: pingvin-share-oidc-authentik-application
+                    key: clientID
+              OIDC_CLIENT_SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: pingvin-share-oidc-authentik-application
+                    key: clientSecret
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+        containers:
+          app:
+            image: *image
+            env:
+              TZ: ${SECRET_TIMEZONE}
+              HOME: /scratch
+              TMPDIR: /scratch
+              CONFIG_FILE: /config/config.yaml
+              TRUST_PROXY: "true"
+              # The bundled Caddy only splits /api from the rest; the route does that here
+              CADDY_DISABLED: "true"
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec: &probe
+                  # Two processes share the container, and it keeps running if one dies
+                  exec:
+                    command:
+                      - sh
+                      - -c
+                      - curl -fsS -o /dev/null http://127.0.0.1:8080/api/health && curl -fsS -o /dev/null http://127.0.0.1:3333/
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  <<: *probe
+                  failureThreshold: 3
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  <<: *probe
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+                  failureThreshold: 5
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 25m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+    service:
+      app:
+        ports:
+          http:
+            port: &webPort 3333
+          api:
+            port: &apiPort 8080
+    route:
+      external:
+        annotations:
+          external-dns.alpha.kubernetes.io/target: external.${SECRET_DOMAIN}
+          gatus.home-operations.com/endpoint: |
+            group: external
+            conditions:
+              - "[STATUS] < 400"
+        hostnames: ["share.${SECRET_DOMAIN}"]
+        parentRefs:
+          - name: external
+            namespace: network
+            sectionName: https
+        rules:
+          - matches:
+              - path: { type: PathPrefix, value: /api }
+            backendRefs:
+              - identifier: app
+                port: *apiPort
+          - matches:
+              - path: { type: PathPrefix, value: / }
+            backendRefs:
+              - identifier: app
+                port: *webPort
+    persistence:
+      data:
+        existingClaim: *app
+        advancedMounts:
+          pingvin-share:
+            app:
+              - path: /opt/app/backend/data
+      # Not S3: in that mode browsers talk to the bucket directly, and each upload's
+      # links expire after an hour.
+      uploads:
+        existingClaim: pingvin-share-uploads
+        advancedMounts:
+          pingvin-share:
+            app:
+              - path: /opt/app/backend/data/uploads
+      config-template:
+        type: configMap
+        name: pingvin-share-config
+        advancedMounts:
+          pingvin-share:
+            render-config:
+              - path: /config-template
+                readOnly: true
+      config:
+        type: emptyDir
+        medium: Memory
+        globalMounts:
+          - path: /config
+      # Filled at startup with the default logos and the generated home screen icons
+      images:
+        type: emptyDir
+        advancedMounts:
+          pingvin-share:
+            app:
+              - path: /opt/app/frontend/public/img
+      # Not /tmp: the image keeps the default logos there
+      scratch:
+        type: emptyDir
+        advancedMounts:
+          pingvin-share:
+            app:
+              - path: /scratch

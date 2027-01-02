@@ -32,6 +32,7 @@ resources:
   - ./postiz/ks.yaml
   - ./legal/ks.yaml
   - ./zipline/ks.yaml
+  - ./pingvin-share/ks.yaml
   - ./filebrowser/ks.yaml
   - ./thelounge/ks.yaml
   - ./frigate/ks.yaml

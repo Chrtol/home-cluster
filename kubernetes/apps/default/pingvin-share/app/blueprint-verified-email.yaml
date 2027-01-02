@@ -1,0 +1,25 @@
+---
+# Authentik's stock email mapping always sends email_verified: false, and Pingvin Share
+# refuses those logins. Authentik merges claims in scope-name order, so this one is
+# applied after "email" and wins. Only providers that list this mapping are affected.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pingvin-share-verified-email-blueprint
+  labels:
+    goauthentik_blueprint: "1"
+data:
+  pingvin-share-verified-email.yaml: |
+    version: 1
+    metadata:
+      name: pingvin-share-verified-email
+    entries:
+      - model: authentik_providers_oauth2.scopemapping
+        identifiers:
+          # OIDC_EXTRA_SCOPE can only reach mappings named in this form
+          name: "authentik default OAuth Mapping: OpenID 'email_verified'"
+        state: present
+        attrs:
+          scope_name: email_verified
+          expression: |
+            return {"email_verified": True}

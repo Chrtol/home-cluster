@@ -1,0 +1,26 @@
+# With this file present, the settings in the admin UI are read-only.
+# __NAME__ is filled in from the environment by the render-config init container.
+general:
+  appName: Pingvin Share
+  appUrl: https://share.${SECRET_DOMAIN}
+security:
+  secureCookies: "true"
+  allowRegistration: "false"
+  allowUnauthenticatedShares: "false"
+share:
+  maxSize: "10000000000"
+  defaultExpiration: 7 days
+  maxExpiration: 90 days
+  # Store only: photos and video barely compress, and the zip is built after every upload
+  zipCompressionLevel: "0"
+oauth:
+  # Creates the account on first login; Authentik decides who gets that far
+  allowRegistration: "true"
+  disablePassword: "true"
+  oidc-enabled: "true"
+  oidc-discoveryUri: https://sso.${SECRET_DOMAIN}/application/o/pingvin-share/.well-known/openid-configuration
+  oidc-scope: openid email email_verified profile
+  oidc-rolePath: groups
+  oidc-roleAdminAccess: authentik Admins
+  oidc-clientId: __OIDC_CLIENT_ID__
+  oidc-clientSecret: __OIDC_CLIENT_SECRET__
