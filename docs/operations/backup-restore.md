@@ -177,7 +177,8 @@ versions in each database and handle any requested index rebuilds before relying
 indexes. Refresh planner statistics with `vacuumdb --all --analyze-in-stages --missing-stats-only`
 followed by `vacuumdb --all --analyze-only` using the new major's client.
 Check that a new base backup completes before relying on the new recovery window.
-These post-upgrade steps and recovery from the PostgreSQL 19 archive are untested here.
+The extension updates and both statistics passes were tested on 2027-01-02. Recovery from
+the PostgreSQL 19 archive remains untested.
 
 ### 3. Verify Recovery
 ```bash
