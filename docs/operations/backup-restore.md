@@ -114,6 +114,18 @@ restore above first and compare.
 The policy has the app's name. The volume usually does too; if not, `KOPIUR_PVC` in the app's
 `ks.yaml` names it.
 
+### Mydia's first start after the Rust rewrite (untested)
+
+Keep Mydia scaled to zero in Git until you have a fresh Kopiur snapshot of `/config` and a
+separate `pg_dump` of the Mydia database. The server migrates PostgreSQL on startup and
+only takes automatic backups for SQLite. Check `/config/config.yml` on a restored copy
+before starting. The new server reads this file even in Docker.
+
+Keep the existing signing keys. Schedule the first start for a quiet period and monitor
+NAS traffic while Mydia analyses the library. If you need to roll back after the new
+server writes to PostgreSQL, stop Mydia in Git and restore both backups before starting
+the Elixir release with its original startup command.
+
 ## Restore PostgreSQL
 
 This creates a second cluster next to the live one, so you can check the data or copy one database
