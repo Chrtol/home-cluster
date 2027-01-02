@@ -19,7 +19,7 @@ spec:
               repository: ghcr.io/coconautilus17/libraforge
               tag: 0.3.1@sha256:564dbcfff8bdaa35f88408fd130e9239bfda5ca6db61b50d59d8f43444f848ba
             env:
-              AUDIOBOOKS_ROOT: /audiobooks
+              AUDIOBOOKS_ROOT: &library /media/audiobooks
               # Without this, settings saved in the UI land in the image's own config folder
               LIBRAFORGE_SETTINGS_DIR: /app/settings
               TZ: ${SECRET_TIMEZONE}
@@ -93,10 +93,10 @@ spec:
       audiobooks:
         existingClaim: nas-data
         globalMounts:
-          # Read-only until the dry runs look right. Before allowing writes, make sure
-          # Shelfmark copies audiobook torrents instead of hardlinking them: tagging a
-          # hardlinked file also changes the copy that is still seeding.
-          - path: /audiobooks
+          # Same path as in Audiobookshelf: LibraForge only updates a book there when
+          # both apps see it at the same path. Read-only because the files are hardlinked
+          # to torrents that are still seeding, so metadata goes to Audiobookshelf instead.
+          - path: *library
             subPath: media/audiobooks
             readOnly: true
       tmpfs:
