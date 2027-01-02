@@ -1,0 +1,105 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app libraforge
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  values:
+    controllers:
+      libraforge:
+        containers:
+          app:
+            image:
+              repository: ghcr.io/coconautilus17/libraforge
+              tag: 0.3.1@sha256:564dbcfff8bdaa35f88408fd130e9239bfda5ca6db61b50d59d8f43444f848ba
+            env:
+              AUDIOBOOKS_ROOT: /audiobooks
+              # Without this, settings saved in the UI land in the image's own config folder
+              LIBRAFORGE_SETTINGS_DIR: /app/settings
+              TZ: ${SECRET_TIMEZONE}
+            probes:
+              # Slow to fail on purpose: a whole-library run keeps the process busy
+              liveness:
+                enabled: true
+                custom: true
+                spec: &probe
+                  httpGet:
+                    path: /health
+                    port: &port 5056
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec: *probe
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  periodSeconds: 5
+                  timeoutSeconds: 5
+                  failureThreshold: 30
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 50m
+                memory: 256Mi
+              limits:
+                memory: 2Gi
+
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+
+    service:
+      app:
+        controller: *app
+        ports:
+          http:
+            port: *port
+
+    # No route here on purpose: the ext-auth component owns the HTTPRoute for
+    # this hostname, and a second route for the same host would collide.
+
+    persistence:
+      data:
+        existingClaim: *app
+        globalMounts:
+          - path: /app/reports
+            subPath: reports
+          - path: /app/settings
+            subPath: settings
+          - path: /auth
+            subPath: auth
+      audiobooks:
+        existingClaim: nas-data
+        globalMounts:
+          # Read-only until the dry runs look right. Before allowing writes, make sure
+          # Shelfmark copies audiobook torrents instead of hardlinking them: tagging a
+          # hardlinked file also changes the copy that is still seeding.
+          - path: /audiobooks
+            subPath: media/audiobooks
+            readOnly: true
+      tmpfs:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
